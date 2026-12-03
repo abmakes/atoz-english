@@ -33,15 +33,15 @@ Teleport and ladder gains use the same barrier clamp.
 
 ## Power-ups
 
-**Each team starts with one random** enabled power-up. Every **2 correct answers** grants **another** random enabled power-up.
+**Each team starts with one random enabled power-up**, shown at the start of its first turn. Every **2 correct answers by that team** opens an offer after its movement and shortcut resolve. Choose from two distinct enabled powers (one if only one is enabled) and press Submit. After eight seconds, confirm the highlighted power or randomly choose from the offer. A finished match skips any newly earned offer.
 
 | Id | Name | Effect |
 |----|------|--------|
 | `teleport` | Shadow Teleport | +120 instantly; drop barrier at new **step** |
-| `rope` | Kunai Rope | Opponent −50; actor +50% on next 3 scoring answers. VFX: shared `RopeProjectile` extends tip A→B, grabs, retracts while opponent hops back. |
+| `rope` | Kunai Rope | Pull an opponent who is strictly ahead back up to 50; actor gets +50% on next 3 scoring answers. The projectile fires only toward a higher ledge. |
 | `smoke` | Smoke Bomb | Opponent −30% on next 2 scoring answers |
 
-Playable on your turn before answering (`Z` / `X` / `C` or per-team tray buttons). Inactive team's tray is dimmed but visible.
+Playable on your turn before answering (`Z` / `X` / `C` or the question-bar buttons). The active team's held powers and counts appear under **Use power-up**. A teacher-paced tutorial introduces the race before the first question.
 
 ## Shortcuts
 
@@ -79,7 +79,7 @@ Zoomed-out fit on both climbers (zoom `0.34`–`0.7`) so they stay in the play w
 - **Cloud frame:** `v2/clouds.png`, screen-fixed above the cliff. `v2/bush.png` stays in the asset pack but is not drawn, so the ledge flowers are not covered by the foreground blossoms.
 - **Timer:** enlarged ring on a solid white disc, dropped below the React nav cluster (right side)
 - **Middle play window:** painted cliff (`v2/base` → repeating `v2/mid` → `v2/top`) over `v2/background`, with `v2/clouds` framing the screen. Ninjas draw at about 168px so they read larger than the painted ledge flowers
-- **Bottom bar:** Splash Dash pattern — question image up to 200×200 (overlaps the play window), 20px gap to the question text, two corner power trays. Extra padding between Team 1 powers and the photo.
+- **Bottom bar:** Question text and media sit on the left and grow on larger displays. GIFs play from the same cached animation source used by Team Quiz. Buttons for the active team's held powers sit on the right beneath a label that straddles the bar's border.
 
 ## Turn model
 
@@ -90,3 +90,7 @@ After each answer/timeout, rotate `activeTeamIndex`, show turn banner, next ques
 - If the **first** team of a round reaches the summit, later teams still get **one more answer** (catch-up turn).
 - After that catch-up (or if the **last** team of the round summits), **highest score** wins.
 - Or question schedule exhausted → highest score celebrates
+
+## Future playtest
+
+Simulate win rates under the current rewards and these alternatives: guaranteed choice every full round, guaranteed choice every two full rounds, and a competitive offer rolled independently each full round (75% trailing, 50% leading or tied). Compare equally matched teams with a team that is 20% slower on average, 20% less accurate relative to its rival, and both. The simulation and alternative schedules are deferred.

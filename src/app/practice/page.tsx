@@ -33,7 +33,7 @@ const PRACTICE_GAMES = [
     beta: true,
     kicker: '2 to 4 players',
     blurb:
-      'Swim with a joystick and eat words in order. She eats an apple counts. They eats an apple does not. Most sentences in a minute wins.',
+      'Swim to word bubbles and build as many sentences as you can. A short match is three one-minute rounds.',
     art: 'swim' as const,
   },
 ]
@@ -43,7 +43,7 @@ export default function PracticePage() {
     <div className="mx-auto max-w-6xl px-6 py-10">
       <h1 className="grandstander text-4xl font-bold text-[#114257]">Practice</h1>
       <p className="mt-2 max-w-2xl text-slate-600 inclusive-sans">
-        Play alone, or gather around one screen. These games use the same grammar sentences, and they do not need a class quiz.
+        Play alone, or gather around one screen. Choose a grammar structure and start playing without a class quiz.
       </p>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-3">

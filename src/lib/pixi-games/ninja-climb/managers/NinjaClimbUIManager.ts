@@ -1,19 +1,23 @@
 import * as PIXI from 'pixi.js'
+import { GifSprite } from 'pixi.js/gif'
 import { EventBus } from '@/lib/pixi-engine/core/EventBus'
 import { ENGINE_EVENTS, TIMER_EVENTS, TimerEventPayload } from '@/lib/pixi-engine/core/EventTypes'
 import type { PixiApplication } from '@/lib/pixi-engine/core/PixiApplication'
-import type { PixiSpecificConfig } from '@/lib/themes'
+import { gameChromePalette, type PixiSpecificConfig } from '@/lib/themes'
 import { AssetLoader } from '@/lib/pixi-engine/assets/AssetLoader'
 import { AnswerCloudShape } from '@/lib/pixi-engine/fx/AnswerCloudShape'
 import { PixiTimer } from '@/lib/pixi-games/multiple-choice/ui/PixiTimer'
-import type { NinjaClimbLayoutManager } from './NinjaClimbLayoutManager'
+import { TURN_POWER_GAP, TURN_POWER_HEIGHT, TURN_POWER_LABEL_WIDTH, TURN_POWER_WIDTH, type NinjaClimbLayoutManager } from './NinjaClimbLayoutManager'
 import type { NinjaPowerupId } from '../ninjaPowerups'
-import { NINJA_POWERUP_DEFINITIONS } from '../ninjaPowerups'
-import type { ShortcutKind } from './NinjaClimbRaceManager'
+import { NINJA_POWERUP_DEFINITIONS, SHORTCUT_ART } from '../ninjaPowerups'
+import type { ShortcutKind, ShortcutNodeDef } from './NinjaClimbRaceManager'
+import { NinjaClimbGuide } from './NinjaClimbGuide'
 
 const ASSET_BASE = '/images/ninja-climb'
 export const QUESTION_TIMER_ID = 'ninja-climb-question-timer'
 const TIMER_BASE_RADIUS = 52
+
+type PowerTile = { container: PIXI.Container; label: PIXI.Text; name: string }
 
 export interface NinjaAnswerOption {
   id: string
@@ -26,29 +30,38 @@ export interface ShortcutPromptInfo {
   ladderChance: number
 }
 
-export interface TeamTrayInfo {
+interface TurnPowerInfo {
   teamId: string
-  teamName: string
   charges: Record<NinjaPowerupId, number>
   interactive: boolean
 }
 
 /**
- * Splash Dash-style bottom bar + sky answer clouds + per-team power trays.
+ * The question bar, sky answer clouds, and active team's power-up controls.
  */
 export class NinjaClimbUIManager {
   private view: PIXI.Container
   private bottomBar: PIXI.Container
   private bottomBg: PIXI.Graphics
+  private readonly questionCard = new PIXI.Graphics()
+  private readonly palette: ReturnType<typeof gameChromePalette>
   private questionContainer: PIXI.Container
   private questionText: PIXI.Text
   private questionCounter: PIXI.Text
-  private questionImage: PIXI.Sprite | null = null
+  private questionImage: ReturnType<typeof AssetLoader.getDisplayObject> = null
+  private questionImageSize: { width: number; height: number } | null = null
   private cloudPanel: PIXI.Container
   private feedbackPanel: PIXI.Container
   private shortcutPanel: PIXI.Container
-  private leftTray: PIXI.Container
-  private rightTray: PIXI.Container
+  private readonly turnPowers = new PIXI.Container()
+  private readonly turnPowerLabel = new PIXI.Container()
+  private readonly turnPowerTiles = new Map<NinjaPowerupId, PowerTile>()
+  private activePowerTeamId: string | null = null
+  private hasQuestion = false
+  private readonly icons = new Map<NinjaPowerupId, PIXI.Texture>()
+  private readonly shortcutArt = new Map<ShortcutKind, PIXI.Texture>()
+  private readonly guide: NinjaClimbGuide
+  private feedbackTimeout: ReturnType<typeof setTimeout> | null = null
   private cloudButtons: Array<{
     container: PIXI.Container
     label: PIXI.Text
@@ -56,10 +69,6 @@ export class NinjaClimbUIManager {
     baseX: number
     baseY: number
   }> = []
-  private trayButtons: Map<
-    string,
-    Map<NinjaPowerupId, { container: PIXI.Container; enabled: boolean }>
-  > = new Map()
   private timer: PixiTimer
   private answersEnabled = false
   private destroyed = false
@@ -68,7 +77,6 @@ export class NinjaClimbUIManager {
   private bobPhase = 0
   private onAnswerSelected: ((optionId: string) => void) | null = null
   private onPowerupSelected: ((teamId: string, id: NinjaPowerupId) => void) | null = null
-  private teamOrder: string[] = []
 
   constructor(
     private pixiApp: PixiApplication,
@@ -77,6 +85,8 @@ export class NinjaClimbUIManager {
     private pixiConfig: PixiSpecificConfig,
     private layoutManager: NinjaClimbLayoutManager
   ) {
+    this.palette = gameChromePalette(pixiConfig)
+    this.guide = new NinjaClimbGuide(this.icons, this.shortcutArt, this.palette)
     this.view = new PIXI.Container()
     this.bottomBar = new PIXI.Container()
     this.bottomBg = new PIXI.Graphics()
@@ -85,15 +95,13 @@ export class NinjaClimbUIManager {
     this.feedbackPanel = new PIXI.Container()
     this.shortcutPanel = new PIXI.Container()
     this.shortcutPanel.visible = false
-    this.leftTray = new PIXI.Container()
-    this.rightTray = new PIXI.Container()
 
     this.questionText = new PIXI.Text({
       text: '',
       style: {
         fontFamily: pixiConfig.fontFamilyTheme || 'Grandstander',
         fontSize: 22,
-        fill: this._hex(pixiConfig.questionTextColor || pixiConfig.textColor),
+        fill: this.palette.cardInk,
         fontWeight: 'bold',
         wordWrap: true,
         wordWrapWidth: 400,
@@ -107,7 +115,7 @@ export class NinjaClimbUIManager {
       style: {
         fontFamily: pixiConfig.fontFamilyTheme || 'Grandstander',
         fontSize: 14,
-        fill: this._hex(pixiConfig.textLight || pixiConfig.textColor),
+        fill: this.palette.cardMuted,
         fontWeight: 'bold',
       },
     })
@@ -121,21 +129,34 @@ export class NinjaClimbUIManager {
       progressBarColor: this._hex(pixiConfig.primaryAccent || '#49C8FF'),
       progressBarWidth: 11,
       backgroundAlpha: 1,
-      backgroundColor: 0xffffff,
+      backgroundColor: pixiConfig.timerBackground ?? 0xffffff,
     })
 
     this.bottomBar.addChild(this.bottomBg)
-    this.questionContainer.addChild(this.questionText)
+    this.questionContainer.addChild(this.questionCard, this.questionText)
     this.questionContainer.addChild(this.questionCounter)
-    this.bottomBar.addChild(this.questionContainer)
-    this.bottomBar.addChild(this.leftTray)
-    this.bottomBar.addChild(this.rightTray)
-
+    const powerLabel = new PIXI.Text({
+      text: 'Use power-up',
+      style: {
+        fontFamily: pixiConfig.fontFamilyTheme || 'Grandstander',
+        fill: this.palette.cardInk,
+        fontSize: 16,
+        fontWeight: 'bold',
+      },
+    })
+    powerLabel.anchor.set(0.5)
+    this.turnPowerLabel.addChild(new PIXI.Graphics()
+      .roundRect(-TURN_POWER_LABEL_WIDTH / 2, -15, TURN_POWER_LABEL_WIDTH, 30, 11)
+      .fill(0xffffff).stroke({ color: this.palette.border, width: 2 }), powerLabel)
+    this.turnPowerLabel.visible = false
+    this.bottomBar.addChild(this.questionContainer, this.turnPowers, this.turnPowerLabel)
+    this.turnPowers.visible = false
     this.view.addChild(this.cloudPanel)
     this.view.addChild(this.bottomBar)
     this.view.addChild(this.feedbackPanel)
-    this.view.addChild(this.shortcutPanel)
     this.view.addChild(this.timer)
+    this.view.addChild(this.shortcutPanel, this.guide.view)
+    this.timer.visible = false
 
     this.eventBus.on(ENGINE_EVENTS.RESIZED, this._onResize)
     this.eventBus.on(TIMER_EVENTS.TIMER_TICK, this._onTimerTick)
@@ -153,10 +174,42 @@ export class NinjaClimbUIManager {
     this.onPowerupSelected = handler
   }
 
-  public async initialize(teams: Array<{ id: string; name: string }>): Promise<void> {
-    this.teamOrder = teams.map((t) => t.id)
-    await this._buildTrays(teams)
+  public async initialize(
+    enabled: readonly NinjaPowerupId[],
+    shortcuts: readonly ShortcutNodeDef[]
+  ): Promise<void> {
+    await Promise.all([
+      ...enabled.map(async (id) => {
+        try {
+          this.icons.set(id, await PIXI.Assets.load(`${ASSET_BASE}/icon_${id}.png`))
+        } catch (error) {
+          console.warn('Ninja Climb power icon could not load', error)
+        }
+      }),
+      ...Array.from(new Set(shortcuts.map((node) => node.kind)), async (kind) => {
+        try {
+          this.shortcutArt.set(kind, await PIXI.Assets.load(SHORTCUT_ART[kind]))
+        } catch (error) {
+          console.warn('Ninja Climb shortcut art could not load', error)
+        }
+      }),
+    ])
+    if (this.destroyed) return
+    this._buildTurnPowerTiles(enabled)
     this._layoutAll()
+  }
+
+  public showTutorial(enabled: readonly NinjaPowerupId[], shortcuts: readonly ShortcutNodeDef[]): Promise<boolean> {
+    return this.guide.tutorial(enabled, shortcuts)
+  }
+
+  public offerPowerup(teamName: string, options: readonly NinjaPowerupId[]): Promise<NinjaPowerupId | null> {
+    return this.guide.offer(teamName, options)
+  }
+
+  public cancelPrompts(): void {
+    this.guide.cancel()
+    this._resolveShortcut('skip')
   }
 
   public async showQuestion(
@@ -167,6 +220,7 @@ export class NinjaClimbUIManager {
     counter: { current: number; total: number }
   ): Promise<void> {
     this.clearAnswers()
+    this.hasQuestion = true
     this.questionText.text = questionText
     this.questionCounter.text = `Question ${counter.current} of ${counter.total}`
 
@@ -176,18 +230,8 @@ export class NinjaClimbUIManager {
       try {
         const display = this.assetLoader.getDisplayObject(imageUrl)
         if (display) {
-          const layout = this.layoutManager.getLayoutParams()
-          const maxH = layout.questionImageMaxHeight
-          const maxW = layout.questionImageMaxWidth
-          const scale = Math.min(
-            maxW / Math.max(1, display.width),
-            maxH / Math.max(1, display.height),
-            1
-          )
-          display.scale.set(scale)
           display.anchor.set(0.5)
-          display.x = display.width / 2
-          display.y = -display.height * 0.22
+          this.questionImageSize = { width: display.width, height: display.height }
           this.questionImage = display
           this.questionContainer.addChild(display)
         }
@@ -197,9 +241,15 @@ export class NinjaClimbUIManager {
     }
 
     await this._buildAnswerClouds(options)
+    this.timer.visible = true
     this.updateTimerDisplay(questionDurationMs, questionDurationMs)
     this.setAnswerButtonsEnabled(true)
     this._layoutAll()
+    const media = this.questionImage
+    // Team Quiz uses the same cached source and starts playback on each new display object.
+    if ((media instanceof GifSprite || media instanceof PIXI.AnimatedSprite) && !media.playing) {
+      media.play()
+    }
   }
 
   public updateTimerDisplay(remainingMs: number, durationMs?: number): void {
@@ -215,24 +265,25 @@ export class NinjaClimbUIManager {
     }
   }
 
-  public setTeamTrays(trays: TeamTrayInfo[]): void {
-    for (const tray of trays) {
-      const map = this.trayButtons.get(tray.teamId)
-      if (!map) continue
-      for (const def of NINJA_POWERUP_DEFINITIONS) {
-        const btn = map.get(def.id)
-        if (!btn) continue
-        const hasCharge = (tray.charges[def.id] ?? 0) > 0
-        btn.enabled = tray.interactive && hasCharge
-        btn.container.alpha = hasCharge ? (tray.interactive ? 1 : 0.55) : 0.3
-        btn.container.eventMode = btn.enabled ? 'static' : 'none'
-      }
+  public setTurnPowers(active: TurnPowerInfo): void {
+    this.activePowerTeamId = active.interactive ? active.teamId : null
+    let slot = 0
+    for (const [id, tile] of this.turnPowerTiles) {
+      const count = active.charges[id]
+      tile.container.visible = count > 0
+      tile.container.eventMode = count > 0 && this.activePowerTeamId ? 'static' : 'none'
+      tile.container.cursor = this.activePowerTeamId ? 'pointer' : 'default'
+      tile.container.x = slot * (TURN_POWER_WIDTH + TURN_POWER_GAP)
+      tile.label.text = count > 1 ? `${tile.name} ×${count}` : tile.name
+      tile.label.style.fontSize = count > 1 ? 13 : 16
+      if (count > 0) slot++
     }
+    this._layoutBottomBar()
   }
 
   public showAnswerFeedback(correct: boolean, points: number): void {
-    this.feedbackPanel.removeChildren()
-    const { width, height } = this.pixiApp.getScreenSize()
+    this._clearFeedback()
+    const { width } = this.pixiApp.getScreenSize()
     const layout = this.layoutManager.getLayoutParams()
     const text = new PIXI.Text({
       text: correct ? (points > 0 ? `+${points} CLIMB!` : 'CORRECT!') : 'MISSED!',
@@ -249,14 +300,11 @@ export class NinjaClimbUIManager {
     text.x = width / 2
     text.y = layout.skyBandHeight * 0.55
     this.feedbackPanel.addChild(text)
-    setTimeout(() => {
-      if (!this.destroyed) this.feedbackPanel.removeChildren()
-    }, 1400)
-    void height
+    this.feedbackTimeout = setTimeout(() => this._clearFeedback(), 1400)
   }
 
-  public showPowerupFeedback(message: string): void {
-    this.feedbackPanel.removeChildren()
+  public showPowerupFeedback(message: string, id?: NinjaPowerupId): void {
+    this._clearFeedback()
     const { width } = this.pixiApp.getScreenSize()
     const layout = this.layoutManager.getLayoutParams()
     const text = new PIXI.Text({
@@ -265,18 +313,32 @@ export class NinjaClimbUIManager {
         fontFamily: this.pixiConfig.fontFamilyTheme || 'Grandstander',
         fontSize: 26,
         fontWeight: 'bold',
-        fill: this._hex(this.pixiConfig.primaryAccent || '#49C8FF'),
+        fill: 0x123047,
+        wordWrap: true,
+        wordWrapWidth: width * 0.68,
         align: 'center',
         stroke: { color: 0xffffff, width: 4 },
       },
     })
     text.anchor.set(0.5)
     text.x = width / 2
-    text.y = layout.skyBandHeight * 0.5
+    text.y = layout.skyBandHeight + 24
     this.feedbackPanel.addChild(text)
-    setTimeout(() => {
-      if (!this.destroyed) this.feedbackPanel.removeChildren()
-    }, 1200)
+    const texture = id ? this.icons.get(id) : undefined
+    if (texture) {
+      const icon = new PIXI.Sprite(texture)
+      icon.anchor.set(0.5)
+      icon.scale.set(34 / Math.max(texture.width, texture.height))
+      icon.position.set(text.x - text.width / 2 - 24, text.y)
+      this.feedbackPanel.addChild(icon)
+    }
+    this.feedbackTimeout = setTimeout(() => this._clearFeedback(), 1600)
+  }
+
+  private _clearFeedback(): void {
+    if (this.feedbackTimeout !== null) clearTimeout(this.feedbackTimeout)
+    this.feedbackTimeout = null
+    for (const child of this.feedbackPanel.removeChildren()) child.destroy({ children: true })
   }
 
   public promptShortcut(info: ShortcutPromptInfo): Promise<'enter' | 'skip'> {
@@ -289,6 +351,7 @@ export class NinjaClimbUIManager {
       const { width, height } = this.pixiApp.getScreenSize()
       const overlay = new PIXI.Graphics()
       overlay.rect(0, 0, width, height).fill({ color: 0x000000, alpha: 0.45 })
+      overlay.eventMode = 'static'
       this.shortcutPanel.addChild(overlay)
 
       const cardW = Math.min(320, width * 0.78)
@@ -307,9 +370,17 @@ export class NinjaClimbUIManager {
       const pieR = 48
       const ladderPct = Math.max(0, Math.min(1, info.ladderChance))
       const pie = this._makeChancePie(pieR, ladderPct)
-      pie.x = cx
+      const texture = this.shortcutArt.get(info.kind)
+      pie.x = texture ? cx + 61 : cx
       pie.y = pieY
       this.shortcutPanel.addChild(pie)
+      if (texture) {
+        const art = new PIXI.Sprite(texture)
+        art.anchor.set(0.5)
+        art.scale.set(108 / Math.max(texture.width, texture.height))
+        art.position.set(cx - 61, pieY)
+        this.shortcutPanel.addChild(art)
+      }
 
       const fwdLabel = new PIXI.Text({
         text: `${Math.round(ladderPct * 100)}% ↑`,
@@ -340,7 +411,7 @@ export class NinjaClimbUIManager {
       this.shortcutPanel.addChild(backLabel)
 
       const prompt = new PIXI.Text({
-        text: 'Take a chance?',
+        text: info.kind === 'forest' ? 'Take the forest shortcut?' : 'Take the cave shortcut?',
         style: {
           fontFamily: this.pixiConfig.fontFamilyTheme || 'Grandstander',
           fontSize: 22,
@@ -423,21 +494,27 @@ export class NinjaClimbUIManager {
   }
 
   public clearQuestionState(): void {
+    this.hasQuestion = false
+    this.questionCard.clear()
+    this.turnPowers.visible = false
+    this.turnPowerLabel.visible = false
+    this.activePowerTeamId = null
     this.clearAnswers()
+    this.timer.visible = false
     this.questionText.text = ''
     this.questionCounter.text = ''
     this._clearQuestionImage()
   }
 
   public clearAnswers(): void {
-    this.cloudPanel.removeChildren()
+    for (const child of this.cloudPanel.removeChildren()) child.destroy({ children: true })
     this.cloudButtons = []
   }
 
   public hideShortcutPrompt(): void {
     this._clearShortcutTimeout()
     this.shortcutPanel.visible = false
-    this.shortcutPanel.removeChildren()
+    for (const child of this.shortcutPanel.removeChildren()) child.destroy({ children: true })
     this.shortcutResolve = null
   }
 
@@ -466,8 +543,7 @@ export class NinjaClimbUIManager {
   }
 
   private async _buildAnswerClouds(options: NinjaAnswerOption[]): Promise<void> {
-    this.cloudPanel.removeChildren()
-    this.cloudButtons = []
+    this.clearAnswers()
     const { width } = this.pixiApp.getScreenSize()
     const layout = this.layoutManager.getLayoutParams()
     const n = options.length
@@ -535,7 +611,7 @@ export class NinjaClimbUIManager {
       container.x = x
       container.y = y
       container.zIndex = index % 2 === 0 ? 2 : 1
-      container.eventMode = 'static'
+      container.eventMode = this.answersEnabled ? 'static' : 'none'
       container.cursor = 'pointer'
       container.on('pointertap', () => {
         if (!this.answersEnabled) return
@@ -549,88 +625,51 @@ export class NinjaClimbUIManager {
     this.cloudPanel.sortableChildren = true
   }
 
-  private async _buildTrays(teams: Array<{ id: string; name: string }>): Promise<void> {
-    this.leftTray.removeChildren()
-    this.rightTray.removeChildren()
-    this.trayButtons.clear()
-    const layout = this.layoutManager.getLayoutParams()
-    const size = layout.powerupButtonSize
-
-    for (let t = 0; t < Math.min(2, teams.length); t++) {
-      const team = teams[t]
-      const tray = t === 0 ? this.leftTray : this.rightTray
-      const map = new Map<NinjaPowerupId, { container: PIXI.Container; enabled: boolean }>()
-
-      const nameLabel = new PIXI.Text({
-        text: team.name,
+  private _buildTurnPowerTiles(enabled: readonly NinjaPowerupId[]): void {
+    for (const power of NINJA_POWERUP_DEFINITIONS) {
+      if (!enabled.includes(power.id)) continue
+      const container = new PIXI.Container()
+      container.addChild(new PIXI.Graphics()
+        .roundRect(2, 4, TURN_POWER_WIDTH, TURN_POWER_HEIGHT, 14).fill({ color: this.palette.border, alpha: 0.45 })
+        .roundRect(0, 0, TURN_POWER_WIDTH, TURN_POWER_HEIGHT, 14).fill(0xffffff)
+        .stroke({ color: this.palette.border, width: 2 }))
+      const texture = this.icons.get(power.id)
+      if (texture) {
+        const icon = new PIXI.Sprite(texture)
+        icon.anchor.set(0.5)
+        icon.scale.set(56 / Math.max(texture.width, texture.height))
+        icon.position.set(TURN_POWER_WIDTH / 2, 37)
+        container.addChild(icon)
+      }
+      const label = new PIXI.Text({
+        text: power.shortName,
         style: {
           fontFamily: this.pixiConfig.fontFamilyTheme || 'Grandstander',
-          fontSize: 12,
-          fill: this._hex(this.pixiConfig.textColor),
+          fill: this.palette.cardInk,
+          fontSize: 16,
           fontWeight: 'bold',
         },
       })
-      nameLabel.y = -18
-      if (t === 1) nameLabel.anchor.set(1, 0)
-      tray.addChild(nameLabel)
-
-      for (let i = 0; i < NINJA_POWERUP_DEFINITIONS.length; i++) {
-        const def = NINJA_POWERUP_DEFINITIONS[i]
-        const container = new PIXI.Container()
-        const bg = new PIXI.Graphics()
-        bg.roundRect(0, 0, size, size, 10)
-          .fill({ color: 0x1f2937, alpha: 0.9 })
-          .stroke({ width: 2, color: 0xfbbf24 })
-        container.addChild(bg)
-
-        try {
-          const tex = await PIXI.Assets.load(`${ASSET_BASE}/icon_${def.id}.png`)
-          const icon = new PIXI.Sprite(tex)
-          icon.anchor.set(0.5)
-          icon.width = size * 0.62
-          icon.height = size * 0.62
-          icon.x = size / 2
-          icon.y = size / 2 - 4
-          container.addChild(icon)
-        } catch {
-          /* ignore */
+      label.anchor.set(0.5)
+      label.position.set(TURN_POWER_WIDTH / 2, 81)
+      container.addChild(label)
+      container.visible = false
+      container.eventMode = 'none'
+      container.on('pointertap', () => {
+        if (this.activePowerTeamId && this.hasQuestion) {
+          this.onPowerupSelected?.(this.activePowerTeamId, power.id)
         }
-
-        const keyLabel = new PIXI.Text({
-          text: def.hotkey,
-          style: {
-            fontFamily: this.pixiConfig.fontFamilyTheme || 'Grandstander',
-            fontSize: 11,
-            fill: 0xffffff,
-            fontWeight: 'bold',
-          },
-        })
-        keyLabel.anchor.set(0.5)
-        keyLabel.x = size / 2
-        keyLabel.y = size - 9
-        container.addChild(keyLabel)
-
-        container.x = t === 0 ? i * (size + 6) : -(i + 1) * (size + 6)
-        container.y = 0
-        container.eventMode = 'static'
-        container.cursor = 'pointer'
-        container.on('pointertap', () => {
-          const btn = map.get(def.id)
-          if (!btn?.enabled) return
-          this.onPowerupSelected?.(team.id, def.id)
-        })
-
-        tray.addChild(container)
-        map.set(def.id, { container, enabled: false })
-      }
-      this.trayButtons.set(team.id, map)
+      })
+      this.turnPowers.addChild(container)
+      this.turnPowerTiles.set(power.id, { container, label, name: power.shortName })
     }
   }
 
   private _layoutAll(): void {
     this._layoutBottomBar()
-    const { width } = this.pixiApp.getScreenSize()
+    const { width, height } = this.pixiApp.getScreenSize()
     const layout = this.layoutManager.getLayoutParams()
+    this.guide.resize(width, height)
     this.timer.resize(layout.timerRadius / TIMER_BASE_RADIUS)
     this.timer.x = width - layout.sidePadding - layout.timerRadius - 8
     this.timer.y = layout.timerNavClearance + layout.timerRadius
@@ -642,30 +681,63 @@ export class NinjaClimbUIManager {
 
     this.bottomBar.y = height - layout.bottomBarHeight
     this.bottomBg.clear()
-    this.bottomBg.rect(0, 0, width, layout.bottomBarHeight).fill({ color: 0xffffff, alpha: 0.96 })
+    this.bottomBg.rect(0, 0, width, layout.bottomBarHeight).fill(this.palette.bar)
+    this.bottomBg.rect(0, 0, width, 3).fill(this.palette.border)
 
-    const trayWidth =
-      NINJA_POWERUP_DEFINITIONS.length * (layout.powerupButtonSize + 6) + layout.trayPadding
-    this.leftTray.x = layout.sidePadding + layout.trayPadding
-    this.leftTray.y = layout.bottomBarHeight / 2 - layout.powerupButtonSize / 2 + 6
-    this.rightTray.x = width - layout.sidePadding - layout.trayPadding
-    this.rightTray.y = layout.bottomBarHeight / 2 - layout.powerupButtonSize / 2 + 6
+    const powerCount = this.hasQuestion ? this.turnPowers.children.filter((tile) => tile.visible).length : 0
+    const bar = this.layoutManager.getQuestionBarLayout(powerCount)
+    this.turnPowers.visible = powerCount > 0
+    this.turnPowerLabel.visible = powerCount > 0
+    this.turnPowerLabel.scale.set(bar.powerScale)
+    this.turnPowerLabel.position.set(bar.powerLabelX, 1.5)
+    this.turnPowers.scale.set(bar.powerScale)
+    const powersY = (layout.bottomBarHeight - TURN_POWER_HEIGHT * bar.powerScale) / 2
+    this.turnPowers.position.set(bar.powerX, Math.max(powersY, 19 * bar.powerScale + 2))
 
-    const leftEdge = trayWidth + layout.sidePadding + layout.questionImageGap
-    const rightEdge = width - trayWidth - layout.sidePadding - layout.questionImageGap
-    const available = Math.max(200, rightEdge - leftEdge)
-
-    this.questionContainer.x = leftEdge
+    this.questionContainer.x = bar.questionX
     this.questionContainer.y = layout.bottomBarHeight / 2
 
-    const imageW = this.questionImage ? this.questionImage.width + 20 : 0
-    this.questionText.x = imageW
-    this.questionText.y = -8
+    const image = this.questionImage
+    const imageSize = this.questionImageSize
+    let imageW = 0
+    if (image && imageSize) {
+      const maxW = Math.min(layout.questionImageMaxWidth, bar.questionWidth * 0.38)
+      const scale = Math.min(maxW / Math.max(1, imageSize.width),
+        layout.questionImageMaxHeight / Math.max(1, imageSize.height), layout.questionImageMaxUpscale)
+      image.scale.set(scale)
+      image.position.set(image.width / 2, -image.height * 0.22)
+      imageW = image.width + Math.min(20, bar.questionWidth * 0.07)
+    }
+    const cardWidth = Math.max(1, bar.questionWidth - imageW)
+    const insetX = Math.min(18, cardWidth * 0.09)
+    const insetY = 12
+    this.questionText.x = imageW + insetX
     this.questionText.style.fontSize = layout.questionFontSize
-    this.questionText.style.wordWrapWidth = Math.max(160, available - imageW - 16)
-    this.questionCounter.x = imageW
-    this.questionCounter.y = 22
+    this.questionText.style.wordWrapWidth = Math.max(1, cardWidth - insetX * 2)
+    this.questionText.style.breakWords = true
+    this.questionCounter.x = this.questionText.x
     this.questionCounter.style.fontSize = layout.questionCounterFontSize
+    this.questionCounter.style.wordWrap = true
+    this.questionCounter.style.wordWrapWidth = this.questionText.style.wordWrapWidth
+    const counterGap = 6
+    const counterHeight = this.questionCounter.height
+    const maxTextHeight = layout.bottomBarHeight - counterGap - counterHeight - 2 * insetY - 16
+    while (this.questionText.height > maxTextHeight && this.questionText.style.fontSize > 12) {
+      this.questionText.style.fontSize -= 1
+    }
+    this.questionText.y = -(counterGap + counterHeight) / 2
+    this.questionCounter.y = this.questionText.y + this.questionText.height / 2 + counterGap
+    this.questionCard.clear()
+    if (this.hasQuestion) {
+      const cardTop = this.questionText.y - this.questionText.height / 2 - insetY
+      const cardHeight = this.questionText.height + counterGap + counterHeight + 2 * insetY
+      this.questionCard
+        .roundRect(imageW + 2, cardTop + 3, cardWidth, cardHeight, 14)
+        .fill({ color: this.palette.border, alpha: 0.45 })
+        .roundRect(imageW, cardTop, cardWidth, cardHeight, 14)
+        .fill(0xffffff)
+        .stroke({ color: this.palette.border, width: 2 })
+    }
   }
 
   private _onResize = (): void => {
@@ -688,8 +760,10 @@ export class NinjaClimbUIManager {
   private _clearQuestionImage(): void {
     if (this.questionImage) {
       this.questionContainer.removeChild(this.questionImage)
-      this.questionImage.destroy({ children: true })
+      // GifSprite.destroy takes a destroy-source flag. Keep the cached frames for later turns.
+      this.questionImage.destroy()
       this.questionImage = null
+      this.questionImageSize = null
     }
   }
 
@@ -704,7 +778,9 @@ export class NinjaClimbUIManager {
 
   public destroy(): void {
     this.destroyed = true
-    this._clearShortcutTimeout()
+    this._clearFeedback()
+    this.cancelPrompts()
+    this._clearQuestionImage()
     this.eventBus.off(ENGINE_EVENTS.RESIZED, this._onResize)
     this.eventBus.off(TIMER_EVENTS.TIMER_TICK, this._onTimerTick)
     this.view.destroy({ children: true })

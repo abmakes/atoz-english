@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   CLIMB_MAX_ZOOM,
+  cliffScreenOffsetY,
   frameClimbers,
   type ClimberPoint,
 } from '@/lib/pixi-games/ninja-climb/cameraFrame'
+import { NinjaClimbLayoutManager } from '@/lib/pixi-games/ninja-climb/managers/NinjaClimbLayoutManager'
+import { buildCliffLayout } from '@/lib/pixi-games/ninja-climb/mountainPath'
 
 const playHeight = 480
 const ninjaSize = 128
@@ -55,5 +58,29 @@ describe('frameClimbers', () => {
     )
     expect(frame.offscreen).toEqual([])
     expect(frame.zoom).toBe(CLIMB_MAX_ZOOM)
+  })
+})
+
+describe('camera at the base', () => {
+  it.each([[1920, 1080], [1440, 900], [940, 705], [932, 431], [375, 667]])(
+    'keeps the painted base against the question bar or below it at %i×%i',
+    (width, height) => {
+      const layout = new NinjaClimbLayoutManager(width, height)
+      const play = layout.getPlayWindow(height)
+      const cliff = buildCliffLayout({ totalSteps: 20, screenWidth: width })
+      const base = cliff.tiles[0]
+      const paintedBottom = base.bottomY - base.height * 22 / 1024
+      const foot = cliff.waypoints[0]
+      const frame = frameClimbers([climber({ ...foot, stepIndex: 0, active: true })], play.height, layout.getLayoutParams().ninjaDisplaySize)
+      const translation = cliffScreenOffsetY(frame.y, frame.zoom, play, paintedBottom)
+      const paintedY = translation + paintedBottom * frame.zoom
+      expect(paintedY).toBeGreaterThanOrEqual(play.bottom - 0.01)
+      expect(translation + foot.y * frame.zoom).toBeLessThan(play.bottom)
+    }
+  )
+
+  it('keeps the normal camera centering once the climbers are up the cliff', () => {
+    const play = { top: 260, bottom: 850 }
+    expect(cliffScreenOffsetY(2000, 0.7, play, 3980)).toBe((260 + 850) / 2 - 2000 * 0.7)
   })
 })

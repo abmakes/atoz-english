@@ -4,7 +4,7 @@ import { GifSprite } from 'pixi.js/gif';
 import { PixiApplication } from '@/lib/pixi-engine/core/PixiApplication';
 import { EventBus } from '@/lib/pixi-engine/core/EventBus';
 import { AssetLoader } from '@/lib/pixi-engine/assets/AssetLoader';
-// import { PixiThemeConfig } from '@/themes';
+import type { PixiSpecificConfig } from '@/lib/themes';
 import { SplashDashLayoutManager } from './SplashDashLayoutManager';
 import { QuestionData } from '@/types';
 import { ENGINE_EVENTS, TIMER_EVENTS, TimerEventPayload } from '@/lib/pixi-engine/core/EventTypes';
@@ -31,7 +31,6 @@ export class SplashDashUIManager {
     private app: PixiApplication;
     private eventBus: EventBus;
     private assetLoader: typeof AssetLoader;
-    private themeConfig: Record<string, unknown>;
     private layoutManager: SplashDashLayoutManager;
     private controlsManager: ControlsManager;
     private view: PIXI.Container;
@@ -66,14 +65,13 @@ export class SplashDashUIManager {
         app: PixiApplication,
         eventBus: EventBus,
         assetLoader: typeof AssetLoader,
-        themeConfig: Record<string, unknown>,
+        themeConfig: PixiSpecificConfig,
         layoutManager: SplashDashLayoutManager,
         controlsManager: ControlsManager
     ) {
         this.app = app;
         this.eventBus = eventBus;
         this.assetLoader = assetLoader;
-        this.themeConfig = themeConfig;
         this.layoutManager = layoutManager;
         this.controlsManager = controlsManager;
         this.view = new PIXI.Container();
@@ -106,9 +104,9 @@ export class SplashDashUIManager {
         // Initialize timer
         this.pixiTimerInstance = new PixiTimer({
             radius: 48, // 20% smaller (60 * 0.8)
-            backgroundColor: 0xFFFFFF, // White background
-            backgroundAlpha: 0.8, // 50% opacity white background
-            textColor: 0x114257,
+            backgroundColor: themeConfig.timerBackground ?? 0xFFFFFF,
+            backgroundAlpha: themeConfig.timerBackground ? 1 : 0.8,
+            textColor: themeConfig.timerBackground ? themeConfig.timerColor : 0x114257,
             textSize: 38, // 20% smaller (48 * 0.8)
             fontFamily: 'Grandstander',
             fontWeight: 'bold',

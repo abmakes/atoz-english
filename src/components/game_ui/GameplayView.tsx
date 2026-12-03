@@ -293,7 +293,7 @@ const GameplayView: React.FC<GameplayViewProps> = ({
             onSfxToggle={handleSfxToggle}
             onRestartGame={handleRestartGame}
             onQuitGame={onExit}
-            className={``}
+            className={themeClassName}
           />
         )
       },
@@ -472,4 +472,4 @@ const GameplayView: React.FC<GameplayViewProps> = ({
   );
 };
 
-export default GameplayView; 
+export default GameplayView;

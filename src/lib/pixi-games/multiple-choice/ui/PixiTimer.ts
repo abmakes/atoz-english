@@ -2,7 +2,7 @@ import * as PIXI from 'pixi.js';
 
 interface PixiTimerOptions {
     radius?: number;
-    backgroundColor?: number;
+    backgroundColor?: PIXI.ColorSource;
     backgroundAlpha?: number; // Added alpha for background
     textColor?: PIXI.ColorSource; // Use ColorSource type
     textSize?: number;

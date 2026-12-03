@@ -1,24 +1,16 @@
 import { describe, expect, it } from 'vitest'
+import { swimFrames } from '@/lib/pixi-games/word-chompers/swimContent'
 import { GRAMMAR_FOCUSES, promptsForFocus } from '@/lib/pixi-games/sentence-builder/content'
-import { biteQuestions, swimFrames, swimVocabulary } from '@/lib/pixi-games/word-chompers/content'
+import { biteQuestions } from '@/lib/pixi-games/word-chompers/content'
 import {
-  buildSlots,
   keysForPlayers,
-  rejectReason,
   shuffle,
+  swimBubblePool,
   swimMatch,
-  swimRoster,
-  swimStock,
+  swimChoices,
+  swimRoundWinners,
   takeRoundQueue,
 } from '@/lib/pixi-games/word-chompers/round'
-
-function roundWith(focus: Parameters<typeof swimFrames>[0], sentence: readonly string[]) {
-  const found = swimFrames(focus).find((frame) =>
-    frame.sentences.some((row) => row.length === sentence.length && row.every((word, index) => word === sentence[index]))
-  )
-  if (!found) throw new Error(`Missing swim sentence ${sentence.join(' ')}`)
-  return found
-}
 
 describe('word chomper grammar', () => {
   it('turns each sentence into a verb-form blank and a pronoun blank', () => {
@@ -61,92 +53,97 @@ describe('word chomper grammar', () => {
     expect(question).toMatchObject({ clue: 'What is ___ eating?', answer: 'she' })
   })
 
-  it('lets any agreeing verb take any object in the round', () => {
-    const apple = roundWith('present-simple', ['She', 'eats', 'an apple'])
-    expect(apple.sentences).toContainEqual(['She', 'eats', 'an apple'])
-    expect(apple.sentences).toContainEqual(['She', 'eats', 'some soup'])
-    expect(apple.sentences).toContainEqual(['He', 'rides', 'a book'])
-    expect(apple.sentences).toContainEqual(['They', 'read', 'an apple'])
-    expect(apple.sentences).toContainEqual(['I', 'cook', 'a bike'])
-    expect(apple.sentences).not.toContainEqual(['She', 'read', 'some soup'])
-    expect(apple.sentences).not.toContainEqual(['They', 'eats', 'an apple'])
-    expect(swimMatch(apple.sentences, ['She', 'eats'])).toBe('prefix')
-    expect(swimMatch(apple.sentences, ['She', 'eats', 'some soup'])).toBe('complete')
-    expect(swimMatch(apple.sentences, ['She', 'cook'])).toBe('reject')
-    expect(buildSlots(apple.sentences, apple.focus)).toEqual(['person', 'verb', 'object'])
-    expect(rejectReason(apple.sentences, ['She'], 'cook', apple.focus)).toBe('verb')
-    expect(rejectReason(apple.sentences, ['She', 'eats'], 'soccer', apple.focus)).toBe('object')
-    const people = ['She', 'He', 'They', 'I']
-    const stock = swimStock(apple.sentences, swimVocabulary(apple), 2, () => 0.2)
-    for (const person of people) expect(stock.filter((word) => word === person)).toHaveLength(1)
-    expect(stock.some((word) => !people.includes(word))).toBe(true)
-    const trio = swimStock(apple.sentences, swimVocabulary(apple), 3, () => 0.2)
-    for (const person of people) expect(trio.filter((word) => word === person)).toHaveLength(2)
-    expect(trio.filter((word) => word === 'eats')).toHaveLength(2)
-    expect(trio.filter((word) => word === 'eat')).toHaveLength(2)
-    const shown = swimRoster(apple.sentences, swimVocabulary(apple), 3, () => 0.2)
-    const shownFamilies = new Set(shown.active.filter((item) => item.kind === 'verb').map((item) => item.family))
-    expect(shownFamilies.size).toBeLessThanOrEqual(2)
-    if (shown.active.some((item) => item.text === 'eats')) {
-      expect(shown.active.some((item) => item.text === 'eat')).toBe(true)
-    }
-    expect(shown.reserve.some((item) => item.kind === 'verb')).toBe(true)
-    expect(shown.active.filter((item) => item.kind === 'decoy')).toHaveLength(1)
-    const offTense = swimVocabulary(apple).filter((word) => !apple.sentences.flat().includes(word))
-    expect(offTense).not.toContain('been')
-    expect(offTense).not.toContain('being')
+  it('accepts sensible combinations and rejects mismatched objects and verb forms', () => {
+    const present = swimFrames('present-simple')[0].sentences
+    expect(swimMatch(present, ['She', 'eats', 'some soup'])).toBe('complete')
+    expect(swimMatch(present, ['They', 'eat', 'an apple'])).toBe('complete')
+    expect(swimMatch(present, ['They', 'eats', 'an apple'])).toBe('reject')
+    expect(swimMatch(present, ['He', 'rides', 'a bike'])).toBe('complete')
+    expect(swimMatch(present, ['He', 'rides', 'a book'])).toBe('reject')
 
-    const continuous = roundWith('present-continuous', ['She', 'is', 'eating', 'an apple'])
-    const continuousRoster = swimRoster(continuous.sentences, swimVocabulary(continuous), 3, () => 0.2)
-    const continuousActive = continuousRoster.active.map((item) => item.text)
-    expect(continuousActive).toEqual(expect.arrayContaining(['I', 'They', 'am', 'are', 'is']))
-    expect(continuousRoster.active.filter((item) => item.text === 'am')).toHaveLength(2)
-    expect(continuousRoster.active.filter((item) => item.text === 'are')).toHaveLength(2)
-    expect(continuousRoster.active.filter((item) => item.text === 'is')).toHaveLength(2)
-    const shownIng = [...new Set(continuousRoster.active.filter((item) => item.kind === 'verb').map((item) => item.text))]
-    expect(shownIng.length).toBeLessThanOrEqual(2)
-    const quad = swimStock(apple.sentences, swimVocabulary(apple), 4, () => 0.2)
-    for (const person of people) expect(quad.filter((word) => word === person)).toHaveLength(3)
-    expect(apple.title.includes('/')).toBe(false)
-    expect(keysForPlayers(2)).toEqual({ bottom: 'Space', top: 'CapsLock' })
-    expect(keysForPlayers(3)).toMatchObject({ bottom: 'Space', right: 'Digit6', top: 'CapsLock' })
-    expect(keysForPlayers(4)).toMatchObject({ left: 'ShiftLeft' })
+    const past = swimFrames('past-simple-irregular')[0].sentences
+    expect(swimMatch(past, ['He', 'rode', 'a bike'])).toBe('complete')
+    expect(swimMatch(past, ['He', 'rode', 'some soup'])).toBe('reject')
 
-    const soccer = roundWith('present-simple', ['She', 'plays', 'soccer'])
-    expect(soccer).not.toBe(apple)
-    expect(soccer.sentences.length).toBeGreaterThan(4)
+    const continuous = swimFrames('present-continuous')[0].sentences
+    expect(swimMatch(continuous, ['I', 'am', 'riding', 'a bike'])).toBe('complete')
+    expect(swimMatch(continuous, ['I', 'is', 'riding', 'a bike'])).toBe('reject')
+    expect(swimMatch(continuous, ['I', 'am', 'riding', 'a book'])).toBe('reject')
+  })
 
-    expect(roundWith('present-continuous', ['She', 'is', 'eating', 'an apple']).sentences).toContainEqual([
-      'She',
-      'is',
-      'eating',
-      'an apple',
-    ])
-    expect(roundWith('has-have', ['She', 'has', 'an apple']).sentences.length).toBeGreaterThan(1)
-    expect(roundWith('be-past', ['She', "wasn't", 'sad']).sentences.length).toBeGreaterThan(1)
-    expect(roundWith('wh-question', ['What', 'is', 'she', 'eating']).sentences.length).toBeGreaterThan(1)
-
+  it('keeps five ordered levels with progressively larger action and object pools', () => {
     for (const focus of GRAMMAR_FOCUSES) {
       const frames = swimFrames(focus)
       expect(frames).toHaveLength(5)
+      let previous: string[][] = []
       for (const frame of frames) {
-        expect(frame.sentences.length).toBeGreaterThanOrEqual(3)
-        const used = new Set(frame.sentences.flat())
-        expect(frame.decoys.length).toBeGreaterThanOrEqual(2)
-        for (const decoy of frame.decoys) expect(used.has(decoy)).toBe(false)
-        for (const sentence of frame.sentences) {
-          const longer = frame.sentences.find(
-            (other) => other.length > sentence.length && sentence.every((word, index) => other[index] === word)
-          )
-          expect(longer).toBeUndefined()
-        }
-        expect(swimVocabulary(frame).length).toBeGreaterThan(frame.sentences[0].length)
+        expect(frame.sentences).toEqual(expect.arrayContaining(previous))
+        expect(frame.sentences.every((sentence) => sentence.length === frame.slots.length)).toBe(true)
+        expect(new Set(frame.sentences.map((row) => row.join(' '))).size).toBe(frame.sentences.length)
+        previous = frame.sentences
       }
     }
+    for (const focus of ['present-simple', 'present-continuous', 'past-simple-irregular', 'past-simple-regular'] as const) {
+      const frames = swimFrames(focus)
+      const byFirstSubject = frames.map((frame) => frame.sentences.filter(([subject]) => subject === 'She'))
+      const verbIndex = focus === 'present-continuous' ? 2 : 1
+      expect(byFirstSubject.map((rows) => new Set(rows.map((row) => row[verbIndex])).size)).toEqual([3, 5, 5, 7, 7])
+      expect(byFirstSubject.map((rows) => new Set(rows.map((row) => row.at(-1))).size)).toEqual([5, 7, 8, 9, 10])
+    }
+  })
+
+  it('offers continuations that lead to a new sentence for each player', () => {
+    const { sentences } = swimFrames('past-simple-irregular')[0]
+    const done = new Set(['She ate an apple', 'She ate some soup'])
+    expect(swimChoices(sentences, ['She'], done, Infinity)).not.toContain('ate')
+    expect(swimChoices(sentences, ['He', 'rode'], done, 2)).toEqual(['a bike'])
+    expect(swimChoices(sentences, ['She', 'ate'], done, 2)).toEqual([])
+    expect(swimChoices(sentences, ['He', 'ate'], done, 2)).toEqual(expect.arrayContaining(['an apple', 'some soup']))
+    expect(swimChoices(sentences, ['She'], new Set(), 2)).toHaveLength(2)
   })
 })
 
 describe('word chomper round rules', () => {
+  it('awards the highest sentence count and shares tied wins', () => {
+    expect(swimRoundWinners([{ built: 4 }, { built: 6 }, { built: 3 }])).toEqual([1])
+    expect(swimRoundWinners([{ built: 3 }, { built: 3 }, { built: 2 }])).toEqual([0, 1])
+    expect(swimRoundWinners([{ built: 0 }, { built: 0 }])).toEqual([])
+  })
+
+  it('fills the pool with distinct bubbles, useful words and real distractors for each player count', () => {
+    const gameSizes = [[2, 8], [3, 10], [4, 12]]
+    for (const focus of GRAMMAR_FOCUSES) {
+      for (const frame of swimFrames(focus)) {
+        for (const [playerCount, bubbleCount] of gameSizes) {
+          const players = Array.from({ length: playerCount }, (_, index) => {
+            const seq = frame.sentences[index].slice(0, index % frame.slots.length)
+            return { seq, choices: swimChoices(frame.sentences, seq, new Set(), Infinity, () => 0.3) }
+          })
+          const pool = swimBubblePool(frame.vocabularyBySlot, players, [], () => 0.5)
+          expect(new Set(pool).size).toBe(bubbleCount)
+          expect(pool.filter((word) => players.every((player) => !player.choices.includes(word))).length).toBeGreaterThanOrEqual(4)
+          for (const player of players) expect(pool.some((word) => player.choices.includes(word))).toBe(true)
+        }
+      }
+    }
+  })
+
+  it('offers mismatched objects alongside the correct ones', () => {
+    const frame = swimFrames('past-simple-irregular')[0]
+    const seq = ['He', 'rode']
+    const player = { seq, choices: swimChoices(frame.sentences, seq, new Set(), Infinity) }
+    const pool = swimBubblePool(frame.vocabularyBySlot, [player, player], [], () => 0.99)
+    expect(pool).toContain('a bike')
+    expect(pool).toContain('some soup')
+    expect(player.choices).not.toContain('some soup')
+  })
+
+  it('assigns one key to each occupied edge', () => {
+    expect(keysForPlayers(2)).toEqual({ bottom: 'Space', top: 'CapsLock' })
+    expect(keysForPlayers(3)).toMatchObject({ bottom: 'Space', right: 'Digit6', top: 'CapsLock' })
+    expect(keysForPlayers(4)).toMatchObject({ left: 'ShiftLeft' })
+  })
+
   const apple = [
     ['She', 'eats', 'an apple'],
     ['They', 'eat', 'an apple'],

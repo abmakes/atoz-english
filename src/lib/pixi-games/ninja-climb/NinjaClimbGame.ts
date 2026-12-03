@@ -71,7 +71,9 @@ export class NinjaClimbGame extends BaseGame<NinjaClimbGameState> {
   /** Teams still owed a reply turn after someone first reaches the summit. */
   private catchUpTurnsRemaining = 0
   private ropeProjectile: RopeProjectile | null = null
-  private ropeVfxBusy = false
+  private playingPower = false
+  private disposed = false
+  private readonly startingPowers = new Map<string, NinjaPowerupId>()
 
   constructor(config: GameConfig, managers: PixiEngineManagers) {
     super(config, managers)
@@ -138,7 +140,9 @@ export class NinjaClimbGame extends BaseGame<NinjaClimbGameState> {
     // Each team starts with one random enabled power-up.
     const powerPool = getEnabledNinjaPowerupIds(this.ninjaPowerupsConfig)
     for (const team of this.config.teams) {
-      this.raceManager.grantRandomCharge(String(team.id), powerPool)
+      const id = String(team.id)
+      const power = this.raceManager.grantRandomCharge(id, powerPool)
+      if (power) this.startingPowers.set(id, power)
     }
 
     const rules = this.config.rules?.rules ?? []
@@ -191,7 +195,8 @@ export class NinjaClimbGame extends BaseGame<NinjaClimbGameState> {
       this.layoutManager
     )
     await this.uiManager.initialize(
-      this.config.teams.map((t) => ({ id: String(t.id), name: t.name }))
+      powerPool,
+      this.ninjaPowerupsConfig.shortcuts ? this.raceManager.getNodes() : []
     )
     this.uiManager.setAnswerHandler((optionId) => {
       void this._handleAnswerSelected(optionId)
@@ -202,10 +207,24 @@ export class NinjaClimbGame extends BaseGame<NinjaClimbGameState> {
     this.view.addChild(this.uiManager.getView())
 
     this.playerManager.setActiveTeam(String(this.getState().activeTeam))
-    this._syncPowerTrays(true)
+    this._syncTurnPowers(false)
     this._syncCamera(true)
     this._pulseNextLedges()
+  }
 
+  public start(): void {
+    if (this.gameState !== GameState.INITIALIZED) return
+    this.gameState = GameState.STARTED
+    void this._startFirstTurn()
+  }
+
+  private async _startFirstTurn(): Promise<void> {
+    this.setState({ phase: 'tutorial' })
+    const start = await this.uiManager.showTutorial(
+      getEnabledNinjaPowerupIds(this.ninjaPowerupsConfig),
+      this.ninjaPowerupsConfig.shortcuts ? this.raceManager.getNodes() : []
+    )
+    if (!start || this.disposed || this.getState().hasTriggeredGameOver) return
     const firstTeam = this.config.teams[0]
     const totalQuestions = this.dataManager.getTotalQuestionsToAsk()
     await this.showTransition({
@@ -219,14 +238,9 @@ export class NinjaClimbGame extends BaseGame<NinjaClimbGameState> {
       },
     })
 
+    if (this.disposed || this.getState().hasTriggeredGameOver) return
     this._bindGameEvents()
-    this.setState({ phase: 'playing' })
     await this._showQuestion()
-  }
-
-  public start(): void {
-    if (this.gameState !== GameState.INITIALIZED) return
-    this.gameState = GameState.STARTED
   }
 
   public update(delta: number): void {
@@ -245,10 +259,12 @@ export class NinjaClimbGame extends BaseGame<NinjaClimbGameState> {
   protected endImplementation(): void {
     this.timerManager?.removeTimer(QUESTION_TIMER_ID)
     this.uiManager?.setAnswerButtonsEnabled(false)
+    this.uiManager?.cancelPrompts()
     this.uiManager?.clearQuestionState()
   }
 
   protected destroyImplementation(): void {
+    this.disposed = true
     this._unbindGameEvents()
     this.ropeProjectile?.destroy()
     this.ropeProjectile = null
@@ -297,7 +313,7 @@ export class NinjaClimbGame extends BaseGame<NinjaClimbGameState> {
 
   private _onTimerCompleted = (payload: TimerEventPayload): void => {
     if (payload.timerId !== QUESTION_TIMER_ID) return
-    if (this.answeringLocked || this.processingTurn) return
+    if (this.answeringLocked || this.processingTurn || this.playingPower) return
     void this._handleTimeout()
   }
 
@@ -322,7 +338,7 @@ export class NinjaClimbGame extends BaseGame<NinjaClimbGameState> {
   }
 
   private async _showQuestion(): Promise<void> {
-    if (this.getState().hasTriggeredGameOver) return
+    if (this.disposed || this.getState().hasTriggeredGameOver) return
 
     const question = this.dataManager.getNextQuestion()
     if (!question) {
@@ -330,8 +346,6 @@ export class NinjaClimbGame extends BaseGame<NinjaClimbGameState> {
       return
     }
 
-    this.answeringLocked = false
-    this.processingTurn = false
     this.currentAnswerOptions = this._createAnswerOptions(question)
     this.setState({
       currentQuestion: question,
@@ -355,9 +369,20 @@ export class NinjaClimbGame extends BaseGame<NinjaClimbGameState> {
       { current, total: totalQuestions }
     )
 
-    this._syncPowerTrays(true)
+    if (this.disposed || this.getState().hasTriggeredGameOver) return
+    this.answeringLocked = false
+    this.processingTurn = false
+    this.setState({ phase: 'playing' })
+    this._syncTurnPowers(!this.playingPower)
     this._pulseNextLedges()
     this._startQuestionTimer()
+    const teamId = String(this.getState().activeTeam)
+    const starter = this.startingPowers.get(teamId)
+    if (starter) {
+      const name = NINJA_POWERUP_DEFINITIONS.find((def) => def.id === starter)?.shortName
+      this.startingPowers.delete(teamId)
+      this.uiManager.showPowerupFeedback(`Starting power: ${name}`, starter)
+    }
   }
 
   private _createAnswerOptions(question: QuestionData): NinjaAnswerOption[] {
@@ -381,42 +406,52 @@ export class NinjaClimbGame extends BaseGame<NinjaClimbGameState> {
     this.uiManager.updateTimerDisplay(this.questionDurationMs, this.questionDurationMs)
   }
 
-  private _syncPowerTrays(interactive: boolean): void {
-    const activeId = String(this.getState().activeTeam)
-    this.uiManager.setTeamTrays(
-      this.config.teams.map((t) => {
-        const id = String(t.id)
-        const state = this.raceManager.getTeamState(id)
-        return {
-          teamId: id,
-          teamName: t.name,
-          charges: state?.charges ?? { teleport: 0, rope: 0, smoke: 0 },
-          interactive:
-            interactive &&
-            this.ninjaPowerupsConfig.enabled &&
-            id === activeId,
-        }
-      })
-    )
+  private _syncTurnPowers(interactive: boolean): void {
+    const teamId = String(this.getState().activeTeam)
+    this.uiManager.setTurnPowers({
+      teamId,
+      charges: this.raceManager.getCharges(teamId),
+      interactive: interactive && this.ninjaPowerupsConfig.enabled,
+    })
   }
 
   private async _handlePowerupPlay(
     teamId: string,
     powerup: NinjaPowerupId
   ): Promise<void> {
-    if (this.answeringLocked || this.processingTurn || this.ropeVfxBusy) return
+    if (this.disposed || this.getState().phase !== 'playing') return
+    if (this.answeringLocked || this.processingTurn || this.playingPower) return
     if (!this.ninjaPowerupsConfig.enabled) return
     if (teamId !== String(this.getState().activeTeam)) return
     if (!this.raceManager.canPlayPowerup(teamId, powerup)) return
 
+    const question = this.getState().currentQuestion
+    this.playingPower = true
+    this.timerManager.pauseTimer(QUESTION_TIMER_ID)
+    this.uiManager.setAnswerButtonsEnabled(false)
+    this._syncTurnPowers(false)
+    try {
+      await this._applyPowerup(teamId, powerup)
+    } finally {
+      this.playingPower = false
+      if (!this.disposed && this.getState().phase === 'playing') {
+        this.uiManager.setAnswerButtonsEnabled(true)
+        this._syncTurnPowers(true)
+        if (this.getState().currentQuestion === question && String(this.getState().activeTeam) === teamId &&
+            this.gameState === GameState.STARTED) {
+          this.timerManager.resumeTimer(QUESTION_TIMER_ID)
+        }
+      }
+    }
+  }
+
+  private async _applyPowerup(teamId: string, powerup: NinjaPowerupId): Promise<void> {
     if (powerup === 'rope') {
       await this._playRopePowerup(teamId)
       return
     }
 
-    const previousScores = new Map(
-      this.config.teams.map((t) => [String(t.id), this.raceManager.getScore(String(t.id))])
-    )
+    const before = this.raceManager.getScore(teamId)
 
     const result = this.raceManager.applyPowerup(teamId, powerup)
     if (!result.ok) return
@@ -429,14 +464,15 @@ export class NinjaClimbGame extends BaseGame<NinjaClimbGameState> {
         this.scoringManager.addScore(teamId, delta)
       }
       await this._syncTeamSteps(true)
+      if (this.disposed) return
       await this.mountainManager.setBarrierAtStep(this.raceManager.getBarrierStep())
       this.uiManager.showPowerupFeedback(`Shadow Teleport! +${delta}`)
-      await this._maybeHandleShortcut(teamId, previousScores.get(teamId) ?? 0)
+      await this._maybeHandleShortcut(teamId, before)
     } else if (powerup === 'smoke') {
       this.uiManager.showPowerupFeedback('Smoke Bomb! Opponent −30% for 2 answers')
     }
 
-    this._syncPowerTrays(true)
+    if (this.disposed) return
     this._pulseNextLedges()
 
     if (this.raceManager.hasReachedSummit(teamId)) {
@@ -450,63 +486,51 @@ export class NinjaClimbGame extends BaseGame<NinjaClimbGameState> {
    */
   private async _playRopePowerup(teamId: string): Promise<void> {
     const targetId = this.raceManager.getOpponentId(teamId)
-    if (!targetId || !this.ropeProjectile) {
+    let targetDelta = 0
+    let applied = false
+    let hop: Promise<void> = Promise.resolve()
+    const applyRope = () => {
+      if (applied || this.disposed) return
+      applied = true
       const result = this.raceManager.applyPowerup(teamId, 'rope')
       if (!result.ok) return
-      const targetDelta = result.targetScoreDelta ?? 0
+      targetDelta = result.targetScoreDelta ?? 0
       if (targetId && targetDelta < 0) {
-        this.scoringManager.subtractScore(targetId, Math.abs(targetDelta))
-      } else if (targetId && targetDelta > 0) {
-        this.scoringManager.addScore(targetId, targetDelta)
+        this.scoringManager.subtractScore(targetId, -targetDelta)
+        hop = this._syncTeamSteps(true)
       }
-      await this._syncTeamSteps(true)
-      this.uiManager.showPowerupFeedback('Kunai Rope! Opponent −50, you boost ×3')
-      this._syncPowerTrays(true)
-      return
     }
-
-    this.ropeVfxBusy = true
-    this.playerManager.playAction(teamId, 'rope', 1400)
-
-    let hopPromise: Promise<void> = Promise.resolve()
-    let applied = false
-
-    try {
+    const from = this.playerManager.getAttachPoint(teamId)
+    const to = targetId ? this.playerManager.getAttachPoint(targetId) : null
+    if (this.ropeProjectile && targetId && from && to && to.y < from.y - 4 &&
+        this.raceManager.getStepIndex(targetId) > this.raceManager.getStepIndex(teamId)) {
+      this.playerManager.playAction(teamId, 'rope', 1400)
       await this.ropeProjectile.play({
-        getPointA: () =>
-          this.playerManager.getAttachPoint(teamId) ?? { x: 0, y: 0 },
-        getPointB: () =>
-          this.playerManager.getAttachPoint(targetId) ?? { x: 0, y: 0 },
-        pullTargetDuringRetract: true,
-        onReachB: () => {
-          if (applied) return
-          applied = true
-          const result = this.raceManager.applyPowerup(teamId, 'rope')
-          if (!result.ok) return
-          const targetDelta = result.targetScoreDelta ?? 0
-          if (targetDelta < 0) {
-            this.scoringManager.subtractScore(targetId, Math.abs(targetDelta))
-          } else if (targetDelta > 0) {
-            this.scoringManager.addScore(targetId, targetDelta)
-          }
-          hopPromise = this._syncTeamSteps(true)
-          this._syncPowerTrays(true)
-          this._pulseNextLedges()
+        getPointA: () => from,
+        getPointB: () => {
+          const point = this.playerManager.getAttachPoint(targetId) ?? to
+          return { x: point.x, y: Math.min(point.y, from.y - 4) }
         },
+        pullTargetDuringRetract: true,
+        onReachB: applyRope,
       })
-      await hopPromise
-      this.uiManager.showPowerupFeedback('Kunai Rope! Opponent −50, you boost ×3')
-    } finally {
-      this.ropeVfxBusy = false
     }
+    applyRope()
+    await hop
+    if (this.disposed) return
+    const message = targetDelta < 0
+      ? `Rope! Rival −${-targetDelta} · Boost for 3 scores`
+      : 'Rope! Boost for 3 scores'
+    this.uiManager.showPowerupFeedback(message, 'rope')
   }
 
   private async _handleAnswerSelected(optionId: string): Promise<void> {
-    if (this.answeringLocked || this.processingTurn) return
+    if (this.disposed || this.getState().phase !== 'playing' ||
+        this.answeringLocked || this.processingTurn || this.playingPower) return
     this.answeringLocked = true
     this.processingTurn = true
     this.uiManager.setAnswerButtonsEnabled(false)
-    this._syncPowerTrays(false)
+    this._syncTurnPowers(false)
 
     const question = this.getState().currentQuestion
     const selected = this.currentAnswerOptions.find((o) => o.id === optionId)
@@ -530,7 +554,7 @@ export class NinjaClimbGame extends BaseGame<NinjaClimbGameState> {
     this.answeringLocked = true
     this.processingTurn = true
     this.uiManager.setAnswerButtonsEnabled(false)
-    this._syncPowerTrays(false)
+    this._syncTurnPowers(false)
     this.timerManager.removeTimer(QUESTION_TIMER_ID)
 
     const question = this.getState().currentQuestion
@@ -569,6 +593,7 @@ export class NinjaClimbGame extends BaseGame<NinjaClimbGameState> {
     } satisfies AnswerSelectedPayload)
 
     let applied = 0
+    let offer: NinjaPowerupId[] = []
     if (isCorrect) {
       const previousScore = this.raceManager.getScore(teamId)
       const base = computeCorrectGain({
@@ -583,6 +608,7 @@ export class NinjaClimbGame extends BaseGame<NinjaClimbGameState> {
       }
 
       await this._syncTeamSteps(true)
+      if (this.disposed) return
 
       if (gain.barrierShattered) {
         this.mountainManager.shatterBarrier()
@@ -592,25 +618,32 @@ export class NinjaClimbGame extends BaseGame<NinjaClimbGameState> {
       this.uiManager.showAnswerFeedback(true, applied)
       await new Promise((r) => setTimeout(r, 900))
 
-      const granted = this.raceManager.registerCorrectAnswer(
+      if (this.disposed) return
+      offer = this.raceManager.registerCorrectAnswer(
         teamId,
         getEnabledNinjaPowerupIds(this.ninjaPowerupsConfig)
       )
-      if (granted) {
-        const label =
-          NINJA_POWERUP_DEFINITIONS.find((d) => d.id === granted)?.label ?? granted
-        this.uiManager.showPowerupFeedback(`Power gained: ${label}!`)
-        this._syncPowerTrays(true)
-        await new Promise((r) => setTimeout(r, 900))
-      }
-
       await this._maybeHandleShortcut(teamId, previousScore)
     } else {
       this.uiManager.showAnswerFeedback(false, 0)
       await new Promise((r) => setTimeout(r, 1000))
     }
 
-    if (this.raceManager.hasReachedSummit(teamId)) {
+    if (this.disposed || this.getState().hasTriggeredGameOver) return
+    const atSummit = this.raceManager.hasReachedSummit(teamId)
+    const hasReply = this.getState().activeTeamIndex < this.config.teams.length - 1
+    if (offer.length && !this.dataManager.isSequenceFinished() &&
+        this.catchUpTurnsRemaining !== 1 && (!atSummit || hasReply)) {
+      const team = this.config.teams[this.getState().activeTeamIndex]
+      const selected = await this.uiManager.offerPowerup(team.name, offer)
+      if (this.disposed || this.getState().hasTriggeredGameOver) return
+      if (selected) {
+        this.raceManager.grantCharge(teamId, selected)
+        this._syncTurnPowers(false)
+      }
+    }
+
+    if (atSummit) {
       await this._onSummitReached(teamId)
       return
     }
@@ -620,6 +653,7 @@ export class NinjaClimbGame extends BaseGame<NinjaClimbGameState> {
 
   /** After a non-summit turn: finish catch-up if owed, else rotate. */
   private async _continueAfterTurn(): Promise<void> {
+    if (this.disposed) return
     if (this.catchUpTurnsRemaining > 0) {
       this.catchUpTurnsRemaining -= 1
       if (this.catchUpTurnsRemaining === 0) {
@@ -639,6 +673,7 @@ export class NinjaClimbGame extends BaseGame<NinjaClimbGameState> {
       kind: node.kind,
       ladderChance: node.ladderChance,
     })
+    if (this.disposed || this.getState().hasTriggeredGameOver) return
 
     if (choice === 'skip') {
       this.raceManager.skipShortcut(teamId, node.id)
@@ -654,6 +689,7 @@ export class NinjaClimbGame extends BaseGame<NinjaClimbGameState> {
     else if (syncDelta < 0) this.scoringManager.subtractScore(teamId, Math.abs(syncDelta))
 
     await this._syncTeamSteps(true)
+    if (this.disposed) return
     await this.mountainManager.setBarrierAtStep(this.raceManager.getBarrierStep())
     this.mountainManager.dimGate(node.id)
 
@@ -673,6 +709,7 @@ export class NinjaClimbGame extends BaseGame<NinjaClimbGameState> {
       hops.push(this.playerManager.setStepIndex(id, step, animate))
     }
     await Promise.all(hops)
+    if (this.disposed) return
     this.playerManager.recomputeOccupancy()
     this._pulseNextLedges()
   }
@@ -704,7 +741,10 @@ export class NinjaClimbGame extends BaseGame<NinjaClimbGameState> {
   }
 
   private async _advanceTurn(): Promise<void> {
-    if (this.getState().hasTriggeredGameOver) return
+    if (this.disposed || this.getState().hasTriggeredGameOver) return
+    this.answeringLocked = true
+    this.timerManager.removeTimer(QUESTION_TIMER_ID)
+    this.uiManager.clearQuestionState()
 
     if (this.dataManager.isSequenceFinished()) {
       this._finishRaceByScore()
@@ -723,6 +763,7 @@ export class NinjaClimbGame extends BaseGame<NinjaClimbGameState> {
     })
 
     this.playerManager.setActiveTeam(nextTeamId)
+    this._syncTurnPowers(false)
 
     const nextQuestionIndex = this.dataManager.getCurrentProgressIndex()
     const totalQuestions = this.dataManager.getTotalQuestionsToAsk()

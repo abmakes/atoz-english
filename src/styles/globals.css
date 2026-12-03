@@ -234,6 +234,13 @@
     --sidebar-ring: #49c8ff;
 
     /* Variables from themes.module.css .themeDark (Prioritized) */
+    --game-nav-bg: #111827;
+    --game-nav-hover-bg: #25364c;
+    --game-nav-ink: #f3f4f6;
+    --game-menu-bg: #1f2937;
+    --game-timer-bg: #111827;
+    --game-timer-ink: #f3f4f6;
+    --game-timer-border: #49c8ff;
     --primary-bg: #1f2937;
     --secondary-bg: #ffffff;
     --panel-bg: rgba(55, 65, 81, 0.85);
@@ -413,6 +420,17 @@
 }
 
 /* Buttons */
+button.game-nav-control {
+  background-color: var(--game-nav-bg, var(--secondary-bg));
+  color: var(--game-nav-ink, var(--text-color));
+}
+
+button.game-nav-control:hover,
+button.game-nav-control:focus-visible,
+button.game-nav-control[data-state='open'] {
+  background-color: var(--game-nav-hover-bg, var(--primary-bg));
+}
+
 .button {
   display: inline-flex;
   align-items: center;

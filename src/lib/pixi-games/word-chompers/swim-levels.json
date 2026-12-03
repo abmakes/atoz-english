@@ -1,0 +1,20 @@
+{
+  "everyday": [
+    { "base": "eat", "singular": "eats", "continuous": "eating", "past": "ate", "objectsByLevel": [["an apple", "some soup"]] },
+    { "base": "ride", "singular": "rides", "continuous": "riding", "past": "rode", "objectsByLevel": [["a bike"]] },
+    { "base": "read", "singular": "reads", "continuous": "reading", "past": "read", "objectsByLevel": [["a book", "a letter"], [], ["a menu"], [], ["a map"]] },
+    { "base": "drink", "singular": "drinks", "continuous": "drinking", "past": "drank", "objectsByLevel": [[], ["some water", "some juice"]] },
+    { "base": "write", "singular": "writes", "continuous": "writing", "past": "wrote", "objectsByLevel": [[], ["a letter"], [], [], ["a menu"]] },
+    { "base": "make", "singular": "makes", "continuous": "making", "past": "made", "objectsByLevel": [[], [], [], ["some soup", "some juice"]] },
+    { "base": "draw", "singular": "draws", "continuous": "drawing", "past": "drew", "objectsByLevel": [[], [], [], ["a picture"], ["a map"]] }
+  ],
+  "regularPast": [
+    { "past": "painted", "objectsByLevel": [["a picture", "a door"]] },
+    { "past": "cleaned", "objectsByLevel": [["a window", "a table"], [], ["a bike"], [], ["a desk"]] },
+    { "past": "washed", "objectsByLevel": [["the dishes"], [], ["a bike"]] },
+    { "past": "opened", "objectsByLevel": [[], ["a bag", "a box"]] },
+    { "past": "carried", "objectsByLevel": [[], ["a bag", "a box"], ["a bike"], [], ["a book"]] },
+    { "past": "closed", "objectsByLevel": [[], [], [], ["a door", "a window", "a book"]] },
+    { "past": "packed", "objectsByLevel": [[], [], [], ["a bag", "a book"]] }
+  ]
+}

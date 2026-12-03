@@ -1,4 +1,4 @@
-import type { NinjaPowerupId } from '../ninjaPowerups'
+import { drawNinjaPowerupOffer, type NinjaPowerupId } from '../ninjaPowerups'
 
 export type ShortcutKind = 'forest' | 'cave'
 
@@ -25,7 +25,7 @@ export interface TeamRaceState {
   /** Barrier step index placed by this team. Null if none. */
   barrierStep: number | null
   consumedShortcuts: string[]
-  /** Correct answers this race — every 2nd grants a random power-up. */
+  /** Correct answers this race — every 2nd earns a power-up choice. */
   correctAnswers: number
 }
 
@@ -265,23 +265,25 @@ export class NinjaClimbRaceManager {
     const team = this.teams.get(teamId)
     if (!team || pool.length === 0) return null
     const pick = pool[Math.floor(this.rng() * pool.length)]!
-    team.charges[pick] = (team.charges[pick] ?? 0) + 1
+    this.grantCharge(teamId, pick)
     return pick
   }
 
-  /**
-   * Record a correct answer. Every 2nd correct grants one random charge
-   * from `pool` (enabled power-ups). Returns the granted id, or null.
-   */
+  public grantCharge(teamId: string, powerup: NinjaPowerupId): void {
+    const team = this.teams.get(teamId)
+    if (team) team.charges[powerup] += 1
+  }
+
+  /** Record a correct answer and return the offer earned on every second one. */
   public registerCorrectAnswer(
     teamId: string,
     pool: readonly NinjaPowerupId[]
-  ): NinjaPowerupId | null {
+  ): NinjaPowerupId[] {
     const team = this.teams.get(teamId)
-    if (!team) return null
+    if (!team) return []
     team.correctAnswers += 1
-    if (team.correctAnswers % 2 !== 0) return null
-    return this.grantRandomCharge(teamId, pool)
+    if (team.correctAnswers % 2 !== 0) return []
+    return drawNinjaPowerupOffer(pool, this.rng)
   }
 
   /**
@@ -343,7 +345,7 @@ export class NinjaClimbRaceManager {
     if (powerup === 'rope') {
       actor.ropeBoostRemaining = ROPE_BOOST_ANSWERS
       let targetDelta = 0
-      if (target) {
+      if (target && target.score > actor.score) {
         const before = target.score
         target.score = Math.max(0, target.score - ROPE_PULL)
         targetDelta = target.score - before

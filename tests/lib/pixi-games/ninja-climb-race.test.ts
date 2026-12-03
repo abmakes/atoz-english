@@ -106,18 +106,28 @@ describe('power-up earning', () => {
     expect(race.getCharges('blue').rope).toBe(0)
   })
 
-  it('grants a random power every 2 correct answers', () => {
+  it('offers two distinct powers on each team’s second correct answer and grants only the pick', () => {
     const pool = ['teleport', 'rope', 'smoke'] as const
     const race = makeRace({
       rng: () => 0,
     })
-    expect(race.registerCorrectAnswer('blue', pool)).toBeNull()
+    expect(race.registerCorrectAnswer('blue', pool)).toEqual([])
     expect(race.getTeamState('blue')?.correctAnswers).toBe(1)
-    expect(race.registerCorrectAnswer('blue', pool)).toBe('teleport')
-    expect(race.getCharges('blue').teleport).toBe(1)
-    expect(race.registerCorrectAnswer('blue', pool)).toBeNull()
-    expect(race.registerCorrectAnswer('blue', pool)).toBe('teleport')
-    expect(race.getCharges('blue').teleport).toBe(2)
+    expect(race.registerCorrectAnswer('red', pool)).toEqual([])
+    expect(race.registerCorrectAnswer('blue', pool)).toEqual(['teleport', 'rope'])
+    expect(race.getCharges('blue')).toEqual({ teleport: 0, rope: 0, smoke: 0 })
+    race.grantCharge('blue', 'rope')
+    expect(race.getCharges('blue')).toEqual({ teleport: 0, rope: 1, smoke: 0 })
+    expect(race.registerCorrectAnswer('blue', pool)).toEqual([])
+    expect(race.registerCorrectAnswer('blue', pool)).toEqual(['teleport', 'rope'])
+  })
+
+  it('supports single-power offers and disabled powers', () => {
+    const race = makeRace()
+    expect(race.registerCorrectAnswer('blue', ['smoke'])).toEqual([])
+    expect(race.registerCorrectAnswer('blue', ['smoke'])).toEqual(['smoke'])
+    expect(race.registerCorrectAnswer('red', [])).toEqual([])
+    expect(race.registerCorrectAnswer('red', [])).toEqual([])
   })
 })
 
@@ -171,6 +181,26 @@ describe('NinjaClimbRaceManager gain pipeline', () => {
     expect(result.ok).toBe(true)
     expect(result.targetScoreDelta).toBe(-50)
     expect(race.getScore('red')).toBe(30)
+  })
+
+  it.each([80, 100])('Rope grants its boost without pulling a rival at 80 when the actor is at %i', (score) => {
+    const race = makeRace({ charges: ['rope'] })
+    race.setScore('blue', score)
+    race.setScore('red', 80)
+    expect(race.applyPowerup('blue', 'rope')).toMatchObject({ ok: true, targetScoreDelta: 0 })
+    expect(race.getScore('red')).toBe(80)
+    expect(race.getCharges('blue').rope).toBe(0)
+    expect(race.getTeamState('blue')?.ropeBoostRemaining).toBe(3)
+  })
+
+  it('lets the trailing team pull a rival off the summit', () => {
+    const race = makeRace({ charges: ['rope'] })
+    const summit = race.getSummitPoints()
+    race.setScore('red', summit)
+    race.setScore('blue', summit - 40)
+    expect(race.applyPowerup('blue', 'rope').targetScoreDelta).toBe(-50)
+    expect(race.hasReachedSummit('red')).toBe(false)
+    expect(race.getLeadingTeamId()).toBe('blue')
   })
 })
 

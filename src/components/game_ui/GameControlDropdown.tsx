@@ -135,15 +135,15 @@ const GameControlDropdown: React.FC<GameControlDropdownProps> = ({
     <DropdownMenu onOpenChange={handleOpenChange}>
       <DropdownMenuTrigger asChild className={className}>
         {/* Use a simple Button or just the icon as the trigger */}
-        <Button variant="navIcon" className={`border-2 border-primary-accent hover:bg-transparent hover:border-2 hover:border-primary-accent rounded-full h-8 w-8 p-1.5 sm:h-10 sm:w-10 sm:p-2`} aria-label="Game Settings">
+        <Button variant="navIcon" className="h-8 w-8 p-1.5 sm:h-10 sm:w-10 sm:p-2" aria-label="Game Settings">
            <Settings className="h-4 w-4 sm:h-5 sm:w-5" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className={`${className} font-[var(--font-theme)] w-60 p-2 bg-white border-2 border-[var(--primary-accent)] text-[var(--text-color)]`}
+        className={`${className} font-[var(--font-theme)] w-60 p-2 border-2 border-[color:var(--primary-accent)] bg-[var(--game-menu-bg,#ffffff)] text-[color:var(--game-nav-ink,var(--text-color))] [&_[data-highlighted]]:bg-[var(--game-nav-hover-bg,var(--primary-bg))] [&_[data-highlighted]]:text-[color:var(--game-nav-ink,var(--text-color))]`}
       >
-        <DropdownMenuLabel className="px-2 text-[var(--heading-color)]"> {/* Apply text color here too */}
+        <DropdownMenuLabel className="px-2 text-[color:var(--game-nav-ink,var(--heading-color))]">
             Audio Settings
         </DropdownMenuLabel>
         <DropdownMenuSeparator className="bg-[var(--border-color)]" /> {/* Apply border color */}
@@ -177,11 +177,11 @@ const GameControlDropdown: React.FC<GameControlDropdownProps> = ({
         <DropdownMenuSeparator className="bg-[--primary-accent]" />
         
         <div className="px-2 py-1.5"> {/* Add padding similar to label */}
-            <Label htmlFor="dropdown-volume" className="text-sm font-medium text-[color:var(--text-color)] mb-1 block">
+            <Label htmlFor="dropdown-volume" className="text-sm font-medium mb-1 block">
               Volume: {Math.round(globalVolume * 100)}%
             </Label>
             <div className="flex items-center gap-2">
-                <Volume2 className="h-4 w-4 flex-shrink-0 text-[color:var(--text-color)]" />
+                <Volume2 className="h-4 w-4 flex-shrink-0" />
                 <Slider
                   id="dropdown-volume" // Unique ID
                   min={0}
@@ -201,7 +201,7 @@ const GameControlDropdown: React.FC<GameControlDropdownProps> = ({
         {/* --- End Volume Control Section --- */}
 
         <DropdownMenuSeparator className="bg-[color:var(--border-color)]" />
-        <DropdownMenuLabel className="px-2 text-[color:var(--heading-color)]">
+        <DropdownMenuLabel className="px-2 text-[color:var(--game-nav-ink,var(--heading-color))]">
             Game Controls
         </DropdownMenuLabel>
         

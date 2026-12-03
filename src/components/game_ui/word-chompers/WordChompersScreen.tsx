@@ -4,12 +4,21 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Application } from 'pixi.js'
 import { WordChompersGame } from '@/lib/pixi-games/word-chompers/WordChompersGame'
+import { SentenceSwimGuide, SentenceSwimResults } from './SentenceSwimPanels'
 import {
   type BiteKind,
   type ChomperMode,
   type PlayerCount,
 } from '@/lib/pixi-games/word-chompers/content'
-import { type SwimInput } from '@/lib/pixi-games/word-chompers/round'
+import {
+  DEFAULT_SWIM_MATCH,
+  SWIM_ROUND_COUNTS,
+  SWIM_ROUND_SECONDS,
+  type SwimInput,
+  type SwimMatchSettings,
+  type SwimScore,
+} from '@/lib/pixi-games/word-chompers/round'
+import { swimFrames } from '@/lib/pixi-games/word-chompers/swimContent'
 import {
   GRAMMAR_BLURBS,
   GRAMMAR_FOCUSES,
@@ -38,7 +47,7 @@ const COPY = {
   swim: {
     kicker: 'Same screen · 2 to 4 players',
     title: 'Sentence Swim',
-    body: 'Each round has four pictures in the pool. Match the person to the verb, then eat any object. She eats some soup counts. She eat an apple does not. Most sentences in one minute wins the round.',
+    body: 'Swim to word bubbles in order and build as many sentences as you can before the timer runs out.',
     otherHref: '/practice/word-bite',
     otherLabel: 'Try Word Bite',
   },
@@ -46,11 +55,14 @@ const COPY = {
 
 export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
   const copy = COPY[mode]
-  const [phase, setPhase] = useState<'setup' | 'play'>('setup')
+  const [phase, setPhase] = useState<'setup' | 'guide' | 'play' | 'results'>('setup')
+  const [swimRound, setSwimRound] = useState(1)
+  const [swimScores, setSwimScores] = useState<SwimScore[]>([])
   const [focus, setFocus] = useState<GrammarFocus>('present-simple')
   const [biteKind, setBiteKind] = useState<BiteKind>('verb')
   const [players, setPlayers] = useState<PlayerCount>(2)
   const [swimInput, setSwimInput] = useState<SwimInput>('touch')
+  const [swimMatchSettings, setSwimMatchSettings] = useState(DEFAULT_SWIM_MATCH)
   const [sounds, setSounds] = useState(true)
   const [status, setStatus] = useState('')
   const [startError, setStartError] = useState('')
@@ -67,6 +79,12 @@ export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
     setPhase('setup')
     setStatus('')
   }, [])
+
+  const startSwim = () => {
+    setStatus('')
+    setSwimRound(1)
+    setPhase('play')
+  }
 
   useEffect(() => {
     if (phase !== 'play' || !mountRef.current) return
@@ -99,8 +117,16 @@ export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
       mount.appendChild(app.canvas)
       game = new WordChompersGame(
         app,
-        { mode, focus, biteKind, players, sounds: soundsRef.current, swimInput },
-        { onStatus: setStatus }
+        { mode, focus, biteKind, players, sounds: soundsRef.current, swimInput, swimMatchSettings },
+        {
+          onStatus: setStatus,
+          onSwimRound: setSwimRound,
+          onSwimComplete: (scores) => {
+            setSwimScores(scores)
+            setStatus(`Swim complete. All ${swimMatchSettings.rounds} rounds finished.`)
+            setPhase('results')
+          },
+        }
       )
       gameRef.current = game
       await game.init()
@@ -122,7 +148,7 @@ export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
       gameRef.current = null
       destroyApp()
     }
-  }, [phase, mode, focus, biteKind, players, swimInput])
+  }, [phase, mode, focus, biteKind, players, swimInput, swimMatchSettings])
 
   useEffect(() => {
     if (gameRef.current) gameRef.current.sounds = sounds
@@ -214,13 +240,43 @@ export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
                   </button>
                 </div>
                 <p className="mt-2 text-sm text-[--text-light] inclusive-sans">
-                  {swimInput === 'touch'
-                    ? 'Drag the joystick in your corner. The crocodile swims the way you push.'
-                    : 'The crocodile spins. Hold Space, Shift, 6, or Caps Lock, or hold the button on your edge.'}
+                  {swimInput === 'touch' ? 'One joystick per player.' : 'One key per player, shown before the race.'}
                 </p>
               </div>
             ) : null}
           </div>
+
+          {mode === 'swim' && (
+            <fieldset className="neo-card flex flex-wrap gap-x-6 gap-y-3 bg-white px-4 pb-4">
+              <legend className="px-2 text-xl font-black grandstander">Match settings</legend>
+              <label className="flex flex-col gap-1 font-bold inclusive-sans">
+                Rounds
+                <select
+                  className="rounded-lg border-2 border-[#114257] bg-[#f7fbff] px-3 py-2"
+                  value={swimMatchSettings.rounds}
+                  onChange={(event) => {
+                    const rounds = Number(event.target.value) as SwimMatchSettings['rounds']
+                    setSwimMatchSettings((previous) => ({ ...previous, rounds }))
+                  }}
+                >
+                  {SWIM_ROUND_COUNTS.map((value) => <option key={value} value={value}>{value} rounds</option>)}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 font-bold inclusive-sans">
+                Time per round
+                <select
+                  className="rounded-lg border-2 border-[#114257] bg-[#f7fbff] px-3 py-2"
+                  value={swimMatchSettings.secondsPerRound}
+                  onChange={(event) => {
+                    const secondsPerRound = Number(event.target.value) as SwimMatchSettings['secondsPerRound']
+                    setSwimMatchSettings((previous) => ({ ...previous, secondsPerRound }))
+                  }}
+                >
+                  {SWIM_ROUND_SECONDS.map((seconds) => <option key={seconds} value={seconds}>{seconds} seconds</option>)}
+                </select>
+              </label>
+            </fieldset>
+          )}
 
           {mode === 'bite' && (
             <div className="grid gap-4 md:grid-cols-2">
@@ -257,14 +313,14 @@ export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
             </div>
           </div>
 
-          <HowTo mode={mode} />
+          {mode === 'bite' && <BiteHowTo />}
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <button
               type="button"
               onClick={() => {
                 setStartError('')
-                setPhase('play')
+                setPhase(mode === 'swim' ? 'guide' : 'play')
               }}
               className="neo-button bg-[--primary-accent] px-8 text-white"
             >
@@ -277,6 +333,20 @@ export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
         </div>
       )}
 
+      {phase === 'guide' && (
+        <SentenceSwimGuide
+          structure={GRAMMAR_LABELS[focus]}
+          frame={swimFrames(focus)[0]}
+          players={players}
+          input={swimInput}
+          match={swimMatchSettings}
+          onBack={leaveToSetup}
+          onStart={startSwim}
+        />
+      )}
+      {phase === 'results' && (
+        <SentenceSwimResults scores={swimScores} rounds={swimMatchSettings.rounds} onAgain={startSwim} onSetup={leaveToSetup} />
+      )}
       {phase === 'play' && (
         <div className="relative flex h-full min-h-0 flex-col overflow-hidden">
           <div className="relative flex h-14 shrink-0 items-center justify-between px-4">
@@ -290,6 +360,11 @@ export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
             >
               Back
             </button>
+            {mode === 'swim' && (
+              <p className="text-center text-sm font-black grandstander">
+                Round {swimRound} of {swimMatchSettings.rounds} <span aria-hidden="true">·</span> {GRAMMAR_LABELS[focus]}
+              </p>
+            )}
             <SoundButton sounds={sounds} onClick={() => setSounds((value) => !value)} />
           </div>
           <div ref={mountRef} className="relative min-h-0 flex-1 overflow-hidden" />
@@ -317,21 +392,13 @@ export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
   )
 }
 
-function HowTo({ mode }: { mode: ChomperMode }) {
-  const steps =
-    mode === 'bite'
-      ? [
-          'Read the sentence on your side of the screen.',
-          'Tap near your crocodile. It stretches and bites the word in front of it.',
-          'A wrong bite costs a point, if you have one, and you wait 2 seconds.',
-          'A blue card turns the words around. A red card gives last place a head start.',
-        ]
-      : [
-          'Touch uses the joystick in your corner. Keyboard spins the crocodile: hold your key, or hold the button on your edge.',
-          'Eat a person, a matching verb, then any object. The grammar card says which structure to build.',
-          'A wrong word knocks you back for 2 seconds. You then have a second to swim clear. Your sentence stays.',
-          'You have one minute. The most finished sentences wins the round.',
-        ]
+function BiteHowTo() {
+  const steps = [
+    'Read the sentence on your side of the screen.',
+    'Tap near your crocodile. It stretches and bites the word in front of it.',
+    'A wrong bite costs a point, if you have one, and you wait 2 seconds.',
+    'A blue card turns the words around. A red card gives last place a head start.',
+  ]
   return (
     <div className="neo-card bg-white p-5">
       <h2 className="text-xl font-black grandstander">How to play</h2>

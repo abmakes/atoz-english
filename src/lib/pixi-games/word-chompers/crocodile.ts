@@ -7,7 +7,7 @@ const MOUTH = 0xc4453c
 const TOOTH = 0xfff7e8
 const EYE = 0x6b3a1f
 
-function mixWhite(color: number, amount: number): number {
+export function mixWhite(color: number, amount: number): number {
   const mix = (channel: number) => Math.round(channel + (255 - channel) * amount)
   return (mix((color >> 16) & 255) << 16) | (mix((color >> 8) & 255) << 8) | mix(color & 255)
 }

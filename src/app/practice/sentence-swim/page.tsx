@@ -4,7 +4,7 @@ import WordChompersScreen from '@/components/game_ui/word-chompers/WordChompersS
 export const metadata: Metadata = {
   title: 'Sentence Swim (Beta) — PlaytoZ',
   description:
-    'Two to four players share one screen, swim with joysticks, and eat words in order to build grammar sentences.',
+    'Two to four players share one screen and race to build sentences from word bubbles. Choose the number and length of rounds.',
 }
 
 export default function SentenceSwimPage() {

@@ -4,11 +4,14 @@ import { ENGINE_EVENTS } from '@/lib/pixi-engine/core/EventTypes'
 import type { PixiApplication } from '@/lib/pixi-engine/core/PixiApplication'
 import type { NinjaClimbLayoutManager } from './NinjaClimbLayoutManager'
 import type { ShortcutNodeDef } from './NinjaClimbRaceManager'
+import { SHORTCUT_ART } from '../ninjaPowerups'
 import { buildCliffLayout, type CliffLayout, type Waypoint } from '../mountainPath'
-import { frameClimbers, type ClimberPoint, type OffscreenRival } from '../cameraFrame'
+import { cliffScreenOffsetY, frameClimbers, type ClimberPoint, type OffscreenRival } from '../cameraFrame'
 
 const SCENE_BASE = '/images/ninja-climb/v2'
 const PROP_BASE = '/images/ninja-climb'
+// The base sprite has 22 transparent rows below the painted rock.
+const BASE_BOTTOM_TRANSPARENT_FRACTION = 22 / 1024
 
 /**
  * Painted cliff: distant vista, base → tiled mid zigzag → summit,
@@ -170,17 +173,16 @@ export class NinjaClimbMountainManager {
     for (const node of nodes) {
       const wp = this.getWaypoint(node.stepIndex)
       if (!wp) continue
-      const src =
-        node.kind === 'forest'
-          ? `${PROP_BASE}/gate_forest.png`
-          : `${PROP_BASE}/gate_cave.png`
+      const src = SHORTCUT_ART[node.kind]
       try {
         const tex = await PIXI.Assets.load(src)
         const sprite = new PIXI.Sprite(tex)
         sprite.anchor.set(0.5, 1)
-        sprite.scale.set(0.4)
-        sprite.x = wp.x
-        sprite.y = wp.y - 10
+        const size = this.layoutManager.getLayoutParams().ninjaDisplaySize
+        sprite.scale.set(size * 0.63 / Math.max(tex.width, tex.height))
+        sprite.x = wp.x + wp.dir * size * 0.52
+        sprite.y = wp.y + 2
+        sprite.zIndex = 3
         this.world.addChild(sprite)
         this.gateSprites.set(node.id, sprite)
       } catch (e) {
@@ -272,10 +274,11 @@ export class NinjaClimbMountainManager {
   private _applyCameraTransform(): void {
     const play = this.layoutManager.getPlayWindow(this.screenH)
     const midX = this.screenW / 2
-    const midY = (play.top + play.bottom) / 2
+    const base = this.cliff?.tiles[0]
+    const baseBottomY = base ? base.bottomY - base.height * BASE_BOTTOM_TRANSPARENT_FRACTION : Infinity
     this.world.scale.set(this.cameraZoom)
     this.world.x = midX - this.cameraX * this.cameraZoom
-    this.world.y = midY - this.cameraY * this.cameraZoom
+    this.world.y = cliffScreenOffsetY(this.cameraY, this.cameraZoom, play, baseBottomY)
   }
 
   private _drawTrail(): void {

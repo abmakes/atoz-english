@@ -26,6 +26,7 @@ export interface PixiSpecificConfig {
   fontFamilyTheme: string; // Specific theme font if needed
   // Add other values as needed...
   timerColor: string;
+  timerBackground?: string;
   questionTextColor: string;
   buttonFillColor: string;
   buttonTextColor: string;
@@ -95,7 +96,8 @@ export const THEMES: Record<string, PixiThemeConfig> = {
           buttonTextDark: '#ffffff',      // Light text
           fontFamily: 'Poppins',
           fontFamilyTheme: 'Grandstander',
-          timerColor: '#d1d5db',
+          timerColor: '#f3f4f6',
+          timerBackground: '#111827',
           questionTextColor: '#ffffff',
           buttonFillColor: '#4b5563',
           buttonTextColor: '#ffffff',
@@ -158,4 +160,28 @@ export function sceneThemeId(theme: string | null | undefined): SceneThemeId {
 
 export function sceneBackgroundUrl(theme: string | null | undefined): string {
   return `${getThemeConfig(sceneThemeId(theme)).imagesBasePath}bg_image.webp`
+}
+
+/** Keep themed surfaces and white cards on separate text palettes. */
+export function gameChromePalette(theme: PixiSpecificConfig) {
+  const dark = isDarkThemeColor(theme.panelBg)
+  const action = dark ? theme.buttonFillColor : theme.primaryAccent
+
+  return {
+    panel: theme.panelBg,
+    panelInk: theme.headingColor,
+    bar: theme.secondaryBg,
+    border: theme.primaryAccentHover,
+    accent: theme.primaryAccent,
+    action,
+    actionInk: isDarkThemeColor(action) ? '#ffffff' : '#142d43',
+    cardInk: dark ? '#172b40' : theme.buttonTextDark,
+    cardMuted: dark ? '#475569' : theme.textLight,
+  }
+}
+
+function isDarkThemeColor(hex: string): boolean {
+  const color = hex.replace('#', '')
+  const [red, green, blue] = [0, 2, 4].map((offset) => parseInt(color.slice(offset, offset + 2), 16))
+  return (red * 299 + green * 587 + blue * 114) / 1000 < 128
 }

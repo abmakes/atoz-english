@@ -7,6 +7,7 @@ import { PowerUpManager, SelectablePowerupInfo } from '../game/PowerUpManager';
 import { PowerupSpinWheel } from './PowerupSpinWheel';
 import { GameStateManager } from '../core/GameStateManager';
 import { AssetLoader } from '../assets/AssetLoader';
+import { gameChromePalette, getThemeConfig, type PixiThemeConfig } from '@/lib/themes';
 
 // Define the list of power-ups available for random selection
 // const SELECTABLE_POWERUPS: string[] = ['double_points', 'time_extension', 'fifty_fifty']; // Replaced skip_question
@@ -29,6 +30,9 @@ export interface TransitionScreenConfig {
  * Displays as a full-screen overlay with centered text elements.
  */
 export class TransitionScreen extends PIXI.Container {
+  private readonly themeBackground = new PIXI.Sprite(PIXI.Texture.EMPTY);
+  private readonly palette: ReturnType<typeof gameChromePalette>;
+  private backgroundRequested = false;
   private panelBackground: PIXI.Graphics; // Changed from background
   private messageText: Text;
   private questionText: Text; // For question preview
@@ -62,7 +66,8 @@ export class TransitionScreen extends PIXI.Container {
     eventBus: EventBus,
     powerUpManager: PowerUpManager,
     gameStateManager: GameStateManager,
-    assetLoader: typeof AssetLoader
+    assetLoader: typeof AssetLoader,
+    private readonly theme: PixiThemeConfig = getThemeConfig('default')
   ) {
     super();
     this.app = app;
@@ -70,6 +75,7 @@ export class TransitionScreen extends PIXI.Container {
     this.powerUpManager = powerUpManager;
     this.gameStateManager = gameStateManager;
     this.assetLoader = assetLoader;
+    this.palette = gameChromePalette(theme.pixiConfig);
     console.log('[TransitionScreen Constructor] PowerUpManager received:', this.powerUpManager);
 
     this.interactive = true;
@@ -78,7 +84,10 @@ export class TransitionScreen extends PIXI.Container {
 
     // Create Panel Background - Draw/Position later in show/resize
     this.panelBackground = new PIXI.Graphics();
-    this.addChild(this.panelBackground);
+    this.themeBackground.anchor.set(0.5);
+    this.themeBackground.eventMode = 'none';
+    this.themeBackground.visible = false;
+    this.addChild(this.themeBackground, this.panelBackground);
 
     // Message Text Styling
     this.messageText = new Text({ 
@@ -87,7 +96,7 @@ export class TransitionScreen extends PIXI.Container {
         fontFamily: 'Grandstander',
         fontSize: 64, // Keep size 64
         fontWeight: 'bold',
-        fill: 0x114257, // Main text color
+        fill: this.palette.panelInk,
         align: 'center',
         wordWrap: true,
         wordWrapWidth: 1 // Placeholder, will be set in show/resize
@@ -103,7 +112,7 @@ export class TransitionScreen extends PIXI.Container {
         fontFamily: 'Grandstander',
         fontSize: 48,
         fontWeight: 'bold',
-        fill: 0x114257,
+        fill: this.palette.panelInk,
         align: 'center',
         wordWrap: true,
         wordWrapWidth: 1 // Placeholder, will be set in show/resize
@@ -149,7 +158,7 @@ export class TransitionScreen extends PIXI.Container {
         fontFamily: 'Grandstander',
         fontSize: 24,
         fontWeight: 'bold',
-        fill: 0x114257,
+        fill: this.palette.panelInk,
         align: 'center'
       }
     });
@@ -169,10 +178,29 @@ export class TransitionScreen extends PIXI.Container {
   }
 
   private _drawPanelBackground(): void {
+    const hasImage = this.themeBackground.visible;
+    if (hasImage) {
+      const { width, height } = this.themeBackground.texture;
+      this.themeBackground.scale.set(Math.max(this.panelWidth / width, this.panelHeight / height));
+      this.themeBackground.position.set(this.panelWidth / 2, this.panelHeight / 2);
+    }
     this.panelBackground.clear()
-       // Use rect for full screen, no radius
        .rect(0, 0, this.panelWidth, this.panelHeight)
-       .fill({ color: 0xe8f8ff, alpha: 0.95 }); // Slightly less transparent
+       .fill({ color: this.palette.panel, alpha: hasImage ? 0.86 : 1 });
+  }
+
+  private _loadThemeBackground(): void {
+    if (this.backgroundRequested) return;
+    this.backgroundRequested = true;
+    const url = `${this.theme.imagesBasePath}bg_image.webp`;
+    void PIXI.Assets.load<PIXI.Texture>(url).then((texture) => {
+      if (this.destroyed) return;
+      this.themeBackground.texture = texture;
+      this.themeBackground.visible = true;
+      this._drawPanelBackground();
+    }).catch(() => {
+      // The solid theme color is also the fallback when the image is unavailable.
+    });
   }
 
   private _centerPanel(): void {
@@ -482,6 +510,7 @@ export class TransitionScreen extends PIXI.Container {
   public async show(config: TransitionScreenConfig): Promise<void> {
     console.log(`[TransitionScreen] show() called. Config:`, config);
     this.currentConfig = config;
+    this._loadThemeBackground();
 
     const willRollPowerups = Boolean(config.triggerPowerupRoll);
 

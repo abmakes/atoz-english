@@ -66,6 +66,10 @@ export class MultipleChoiceUIManager {
         this.pixiTimerInstance = new PixiTimer({
              textColor: this.themeConfig.timerColor,
              progressBarColor: this.themeConfig.primaryAccent,
+             ...(this.themeConfig.timerBackground ? {
+                 backgroundColor: this.themeConfig.timerBackground,
+                 backgroundAlpha: 1,
+             } : {}),
         });
         this.pixiTimerInstance.label = 'PixiTimerInstance';
 
@@ -836,4 +840,4 @@ export class MultipleChoiceUIManager {
 
         console.log("UIManager: Destroy complete.");
     }
-} 
+}

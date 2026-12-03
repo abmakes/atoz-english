@@ -230,7 +230,7 @@ export class SplashDashGame extends BaseGame<SplashDashGameState> {
                 this.pixiApp,
                 this.eventBus,
                 this.assetLoader,
-                this.themeConfig.pixiConfig as unknown as Record<string, unknown>,
+                this.themeConfig.pixiConfig,
                 this.layoutManager,
                 this.controlsManager
             );

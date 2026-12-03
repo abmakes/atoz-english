@@ -33,6 +33,17 @@ export const CLIMB_MAX_ZOOM = 0.7
 /** Widest view. Past this, follow the active climber instead of shrinking everyone. */
 export const CLIMB_MIN_ZOOM = 0.34
 
+/** Keep the terrain meeting the question bar at the foot of the climb. */
+export function cliffScreenOffsetY(
+  cameraY: number,
+  zoom: number,
+  play: { top: number; bottom: number },
+  baseBottomY: number
+): number {
+  const followed = (play.top + play.bottom) / 2 - cameraY * zoom
+  return Math.max(followed, play.bottom - baseBottomY * zoom)
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value))
 }
