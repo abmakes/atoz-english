@@ -27,6 +27,21 @@ export const TOWER_FLOORS: readonly TowerFloor[] = [
   { name: 'Race to the gong', color: '#f3bc5e', landing: 299, hazards: ['fire', 'smoke', 'shake'], actor: 'both' },
 ]
 
+export type TowerCelebration = { kind: 'fist' | 'aura'; label: string }
+
+export function towerAnswerCelebrations(correct: boolean, correctCount: number, recentTimes: readonly number[], timeUsedMs: number) {
+  const celebrations: TowerCelebration[] = []
+  if (!correct) return { recentTimes: [], celebrations }
+
+  if (correctCount % 5 === 0) celebrations.push({ kind: 'fist', label: correctCount + ' done' })
+  const times = [...recentTimes.slice(-2), timeUsedMs]
+  if (times.length === 3 && times.reduce((sum, time) => sum + time, 0) < 5000) {
+    celebrations.push({ kind: 'aura', label: 'Super fast!' })
+    return { recentTimes: [], celebrations }
+  }
+  return { recentTimes: times.slice(-2), celebrations }
+}
+
 export type TowerScene = { kind: 'intro' | 'climb' | 'finale'; floor: number }
 
 export function floorForCorrect(correct: number): number {

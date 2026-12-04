@@ -173,16 +173,19 @@ function drawHazard(ctx: CanvasRenderingContext2D, kind: TowerHazard, time: numb
 }
 
 const fistFrames = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-const auraFrames = [0, 2, 5, 7, 8, 10, 12, 14, 0, 2, 5, 7]
+const auraFrames = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 const scaredFrames = [1, 2, 3, 2]
 const reactionFrames = { fist: fistFrames, aura: auraFrames, scared: scaredFrames }
 
-function drawReaction(ctx: CanvasRenderingContext2D, type: TowerReactionKind, elapsed: number, target: Point, width: number, height: number, reduced: boolean) {
+type Reaction = { type: TowerReactionKind; label?: string; start: number }
+
+function drawReaction(ctx: CanvasRenderingContext2D, reaction: Reaction, elapsed: number, target: Point, width: number, height: number, reduced: boolean) {
+  const { type, label } = reaction
   const frames = reactionFrames[type]
   const progress = clamp(elapsed / CELEBRATION_MS)
   const frame = reduced ? (type === 'fist' ? 5 : type === 'scared' ? 2 : 0)
     : frames[Math.min(frames.length - 1, Math.floor(progress * frames.length))]
-  const tileWidth = type === 'fist' ? .85 : type === 'aura' ? .76 : .42
+  const tileWidth = type === 'fist' ? .85 : type === 'aura' ? .82 : .42
   const size = Math.min(width * tileWidth, height * .65) * (reduced ? 1 : between(.90, 1, ease(progress * 7)))
   const y = Math.max(size * .47, Math.min(height - size * .53, target.y - 11))
   ctx.save()
@@ -190,15 +193,35 @@ function drawReaction(ctx: CanvasRenderingContext2D, type: TowerReactionKind, el
   ctx.shadowBlur = 9
   sprite(ctx, type, frame, target.x, y + size * .42, size)
   ctx.restore()
+
+  if (label) {
+    ctx.save()
+    ctx.font = 'bold 24px Grandstander, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    const labelWidth = ctx.measureText(label).width + 32
+    const top = Math.max(8, y - size * .46 - 36)
+    const left = Math.max(4, Math.min(width - labelWidth - 4, target.x - labelWidth / 2))
+    ctx.beginPath()
+    ctx.roundRect(left, top, labelWidth, 38, 16)
+    ctx.fillStyle = type === 'fist' ? '#ffe8aa' : '#d8f3ff'
+    ctx.fill()
+    ctx.lineWidth = 2
+    ctx.strokeStyle = type === 'fist' ? '#8a531c' : '#176080'
+    ctx.stroke()
+    ctx.fillStyle = '#114257'
+    ctx.fillText(label, left + labelWidth / 2, top + 20)
+    ctx.restore()
+  }
 }
 
-export function TowerQuizEffects({ floor, reaction }: { floor: number; reaction: TowerReactionKind | null }) {
+export function TowerQuizEffects({ floor, reaction, label }: { floor: number; reaction: TowerReactionKind | null; label?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const current = useRef<{ type: TowerReactionKind; start: number } | null>(null)
+  const current = useRef<Reaction | null>(null)
 
   useEffect(() => {
-    current.current = reaction ? { type: reaction, start: performance.now() } : null
-  }, [reaction])
+    current.current = reaction ? { type: reaction, label, start: performance.now() } : null
+  }, [reaction, label])
 
   useEffect(() => {
     const node = canvas.current
@@ -234,12 +257,17 @@ export function TowerQuizEffects({ floor, reaction }: { floor: number; reaction:
       ctx.clearRect(0, 0, width, height)
       const elapsed = Math.max(0, now - start)
       for (const hazard of hazards) drawHazard(ctx, hazard, elapsed, targets, width, height, reduced)
-      if (celebration) drawReaction(ctx, celebration.type, now - celebration.start, targets.question, width, height, reduced)
+      if (celebration) drawReaction(ctx, celebration, now - celebration.start, targets.question, width, height, reduced)
       drawn = Boolean(hazards.length || celebration)
     }
     animation = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(animation)
   }, [floor])
 
-  return <canvas ref={canvas} className={styles.effects} aria-hidden="true" />
+  return (
+    <>
+      <canvas ref={canvas} className={styles.effects} aria-hidden="true" />
+      {label ? <span className="sr-only" role="status">{label}</span> : null}
+    </>
+  )
 }

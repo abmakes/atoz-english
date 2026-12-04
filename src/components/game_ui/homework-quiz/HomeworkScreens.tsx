@@ -285,6 +285,13 @@ function ZoomedPicture({
   )
 }
 
+const towerAnswerEdges = [
+  { border: '#7dd3fc', shadow: '#0284c7' },
+  { border: '#facc6b', shadow: '#b76a16' },
+  { border: '#c4b5fd', shadow: '#7c3aed' },
+  { border: '#f9a8d4', shadow: '#be185d' },
+]
+
 export function QuizScreen({
   palette,
   title,
@@ -303,6 +310,7 @@ export function QuizScreen({
   shake,
   busy,
   tower,
+  onBack,
   onChoose,
 }: {
   palette: ScreenPalette
@@ -322,6 +330,7 @@ export function QuizScreen({
   shake: boolean
   busy: boolean
   tower?: { number: number; name: string; color: string; effects: ReactNode }
+  onBack?: () => void
   onChoose: (answer: string) => void
 }) {
   const pills = Math.max(1, Math.min(total, 24))
@@ -339,7 +348,21 @@ export function QuizScreen({
           paddingBottom: 'max(2rem, calc(env(safe-area-inset-bottom) + 1.25rem))',
         }}
       >
-      <header className="shrink-0">
+      <header className="relative shrink-0">
+        {onBack ? (
+          <button
+            type="button"
+            aria-label="Back to assignment"
+            onClick={onBack}
+            disabled={busy}
+            className="absolute left-0 top-0 grid size-11 place-items-center rounded-full border-[3px] bg-white disabled:opacity-50"
+            style={{ color: palette.cardInk, borderColor: palette.border, boxShadow: `3px 3px 0 ${palette.shadow}` }}
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m12 5-7 7 7 7M5 12h14" />
+            </svg>
+          </button>
+        ) : null}
         {tower ? (
           <div className="mb-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm font-bold" style={{ color: palette.ink }}>
             <span className="grandstander rounded-full border border-black/15 px-3 py-1 text-[#26372c]" style={{ background: tower.color }}>
@@ -348,7 +371,7 @@ export function QuizScreen({
             <span>{tower.name}</span>
           </div>
         ) : null}
-        <h1 className="grandstander text-center text-2xl font-black leading-tight" style={{ color: palette.ink }}>{title}</h1>
+        <h1 className={`grandstander text-center text-2xl font-black leading-tight ${onBack ? 'px-12' : ''}`} style={{ color: palette.ink }}>{title}</h1>
         {!tower ? <p className="mt-1 text-center text-sm font-semibold" style={{ color: palette.muted }}>Due {dueLabel}</p> : null}
         <div className="mt-4 flex items-center gap-2">
           <span className={`grandstander ${tower ? '' : 'w-12'} shrink-0 text-sm font-black`} style={{ color: palette.ink }}>{progressLabel}</span>
@@ -416,10 +439,10 @@ export function QuizScreen({
           const show = selected !== null && correctAnswer !== null
           const right = show && answer === correctAnswer
           const wrong = show && picked && answer !== correctAnswer
-          const border = right ? '#15803d' : wrong ? '#be123c' : palette.border
-          const shadow = right ? '#166534' : wrong ? '#9f1239' : palette.shadow
-          const colors = ['#fff2cc', '#e6f3ff', '#f3eaff', '#fff0df']
-          const fill = right ? '#dcfce7' : wrong ? '#ffe4e6' : tower ? colors[answerIndex % colors.length] : '#ffffff'
+          const edges = tower ? towerAnswerEdges[answerIndex % towerAnswerEdges.length] : palette
+          const border = right ? '#15803d' : wrong ? '#be123c' : edges.border
+          const shadow = right ? '#166534' : wrong ? '#9f1239' : edges.shadow
+          const fill = tower ? '#ffffff' : right ? '#dcfce7' : wrong ? '#ffe4e6' : '#ffffff'
           return (
             <button
               key={`${answer}-${answerIndex}`}
@@ -427,7 +450,7 @@ export function QuizScreen({
               disabled={busy}
               onClick={() => onChoose(answer)}
               data-tower-target={tower ? 'answer' : undefined}
-              className="grandstander w-full rounded-full border-[3px] px-4 py-3.5 text-lg font-bold transition active:translate-x-1 active:translate-y-1 disabled:opacity-80"
+              className={`grandstander w-full rounded-full border-[3px] px-4 py-3.5 text-lg font-bold transition active:translate-x-1 active:translate-y-1 ${tower ? '' : 'disabled:opacity-80'}`}
               style={{ color: '#114257', background: fill, borderColor: border, boxShadow: `4px 5px 0 0 ${shadow}` }}
             >
               {answer}

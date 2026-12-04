@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { challengeSeconds, CHALLENGE_GOAL, shouldShake } from '@/lib/homework/rules'
-import { floorForCorrect, QUESTIONS_PER_FLOOR, sceneAfterCorrect, TOWER_FLOORS } from '@/lib/homework/tower'
+import { floorForCorrect, QUESTIONS_PER_FLOOR, sceneAfterCorrect, towerAnswerCelebrations, TOWER_FLOORS } from '@/lib/homework/tower'
 
 describe('homework tower progression', () => {
   it('keeps each set of ten correct answers on its floor before climbing', () => {
@@ -21,5 +21,25 @@ describe('homework tower progression', () => {
     TOWER_FLOORS.forEach((floor, index) => {
       expect(floor.hazards.includes('shake')).toBe(shouldShake(challengeSeconds(index * QUESTIONS_PER_FLOOR)))
     })
+  })
+})
+
+describe('homework tower celebrations', () => {
+  it('reserves the fist pump for every fifth correct answer', () => {
+    expect(towerAnswerCelebrations(true, 4, [], 2000).celebrations).toEqual([])
+    expect(towerAnswerCelebrations(true, 5, [], 2000).celebrations).toEqual([{ kind: 'fist', label: '5 done' }])
+    expect(towerAnswerCelebrations(true, 10, [1400, 1200], 1400)).toEqual({
+      recentTimes: [],
+      celebrations: [{ kind: 'fist', label: '10 done' }, { kind: 'aura', label: 'Super fast!' }],
+    })
+  })
+
+  it('requires three consecutive correct answers in less than five seconds total', () => {
+    const exactlyFiveSeconds = towerAnswerCelebrations(true, 3, [1700, 1700], 1600)
+    expect(exactlyFiveSeconds).toEqual({ recentTimes: [1700, 1600], celebrations: [] })
+    const speed = towerAnswerCelebrations(true, 4, exactlyFiveSeconds.recentTimes, 1600)
+    expect(speed).toEqual({ recentTimes: [], celebrations: [{ kind: 'aura', label: 'Super fast!' }] })
+    expect(towerAnswerCelebrations(true, 6, speed.recentTimes, 200)).toEqual({ recentTimes: [200], celebrations: [] })
+    expect(towerAnswerCelebrations(false, 9, [900, 1100], 300)).toEqual({ recentTimes: [], celebrations: [] })
   })
 })

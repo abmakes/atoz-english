@@ -1,5 +1,5 @@
 const ROOT = '/images/homework-tower'
-export const TOWER_IMAGE = `${ROOT}/tower.webp`
+const TOWER_IMAGE = `${ROOT}/tower.webp`
 export const TOWER_FOREST = `${ROOT}/forest-ground.webp`
 export const TILE = 320
 export const CELEBRATION_MS = 820
@@ -18,7 +18,7 @@ const sources = {
   gong: `${ROOT}/gong.webp`,
   celebrate: `${ROOT}/celebrate.webp`,
   fist: `${ROOT}/fist-pump-hold.webp`,
-  aura: `${ROOT}/aura-farming-slap-and-roll.webp`,
+  aura: `${ROOT}/aura-farming.webp`,
   pig: `${ROOT}/pig.webp`,
   crocodile: `${ROOT}/crocodile.webp`,
   splat: `${ROOT}/tomato-splat.webp`,
