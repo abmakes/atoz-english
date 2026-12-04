@@ -12,11 +12,12 @@ No timer and no lives. A tap turns green or red immediately, then the next quest
 
 Same questions, repeating. The run stays on this device. The next picture is loaded ahead of time, and the database is written once, when the run ends.
 
+- The homework page descends from its assignment backdrop into the valley. Every 10 correct answers, Capybara climbs to the next floor and the pig or crocodile introduces that floor's obstacle. The next question clock starts after the scene.
+- The quiz uses fist-pump and aura-farming reactions for correct answers. At 100 correct, Capybara rings the gong before the results appear.
 - 1 life. A miss or a timeout costs it. At 0 the run ends.
 - At 20 correct, one extra life, once.
 - 15 seconds through 49 correct. From 50, every 10 correct takes 2 seconds off: 13, 11, 9, 7, then 5 seconds from 90 to 99.
-- The frame shakes while the limit is under 10 seconds.
-- Flames start at 30 correct and change color every 10. A miss does not put them out.
+- The tower quiz shakes on floors 8 through 10. Other obstacles follow the floor plan in [`tower.ts`](../../homework/tower.ts).
 - At 100 correct the run ends (Mega Chad). Those runs rank by time to 100. Everyone else ranks by how many they got right.
 
 Rules live in [`src/lib/homework/rules.ts`](../../homework/rules.ts). The server is the scorekeeper.

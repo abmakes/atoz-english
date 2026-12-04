@@ -23,3 +23,7 @@
   75% { transform: translateX(3px); }
   100% { transform: translateX(0); }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .shake { animation: none; }
+}

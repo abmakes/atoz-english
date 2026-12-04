@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { SceneThemeId } from '@/lib/themes'
 import styles from './homework-screens.module.css'
 
@@ -298,6 +298,7 @@ export function QuizScreen({
   timerRatio,
   shake,
   busy,
+  tower,
   onChoose,
 }: {
   palette: ScreenPalette
@@ -316,6 +317,7 @@ export function QuizScreen({
   timerRatio: number | null
   shake: boolean
   busy: boolean
+  tower?: { number: number; name: string; color: string; reaction: ReactNode }
   onChoose: (answer: string) => void
 }) {
   const pills = Math.max(1, Math.min(total, 24))
@@ -334,10 +336,18 @@ export function QuizScreen({
         }}
       >
       <header className="shrink-0">
+        {tower ? (
+          <div className="mb-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm font-bold" style={{ color: palette.ink }}>
+            <span className="grandstander rounded-full border border-black/15 px-3 py-1 text-[#26372c]" style={{ background: tower.color }}>
+              Floor {tower.number} of 10
+            </span>
+            <span>{tower.name}</span>
+          </div>
+        ) : null}
         <h1 className="grandstander text-center text-2xl font-black leading-tight" style={{ color: palette.ink }}>{title}</h1>
-        <p className="mt-1 text-center text-sm font-semibold" style={{ color: palette.muted }}>Due {dueLabel}</p>
+        {!tower ? <p className="mt-1 text-center text-sm font-semibold" style={{ color: palette.muted }}>Due {dueLabel}</p> : null}
         <div className="mt-4 flex items-center gap-2">
-          <span className="grandstander w-12 shrink-0 text-sm font-black" style={{ color: palette.ink }}>{progressLabel}</span>
+          <span className={`grandstander ${tower ? '' : 'w-12'} shrink-0 text-sm font-black`} style={{ color: palette.ink }}>{progressLabel}</span>
           <div className="flex min-w-0 flex-1 gap-1">
             {Array.from({ length: pills }, (_, index) => (
               <span
@@ -354,7 +364,7 @@ export function QuizScreen({
           ) : null}
         </div>
       </header>
-      <div key={question} className={`${styles.rise} flex min-h-0 flex-1 flex-col justify-evenly overflow-hidden`}>
+      <div key={question} className={`${styles.rise} relative flex min-h-0 flex-1 flex-col justify-evenly overflow-hidden`}>
         <div className="mx-auto flex min-h-0 w-full max-w-full flex-col items-center" style={{ maxHeight: '48%' }}>
           {imageUrl ? (
             <button
@@ -385,7 +395,10 @@ export function QuizScreen({
             {question}
           </h2>
           {note ? (
-            <p className="grandstander mt-2 text-center text-lg font-black" style={{ color: palette.ink }}>{note}</p>
+            <div className="mt-2 flex items-center justify-center gap-2">
+              {tower?.reaction}
+              <p className="grandstander text-center text-lg font-black" role={tower ? 'status' : undefined} style={{ color: palette.ink }}>{note}</p>
+            </div>
           ) : null}
         </div>
       </div>
@@ -397,7 +410,8 @@ export function QuizScreen({
           const wrong = show && picked && answer !== correctAnswer
           const border = right ? '#15803d' : wrong ? '#be123c' : palette.border
           const shadow = right ? '#166534' : wrong ? '#9f1239' : palette.shadow
-          const fill = right ? '#dcfce7' : wrong ? '#ffe4e6' : '#ffffff'
+          const colors = ['#fff2cc', '#e6f3ff', '#f3eaff', '#fff0df']
+          const fill = right ? '#dcfce7' : wrong ? '#ffe4e6' : tower ? colors[answerIndex % colors.length] : '#ffffff'
           return (
             <button
               key={`${answer}-${answerIndex}`}

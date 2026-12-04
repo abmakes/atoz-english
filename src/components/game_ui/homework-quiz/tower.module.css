@@ -1,0 +1,179 @@
+.cutscene {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  background: #4da4d6;
+  animation: settle var(--scene-duration) linear both;
+}
+
+.panorama {
+  animation: descend 1750ms cubic-bezier(.46, .02, .34, 1) both;
+}
+
+.sky, .valley {
+  height: 100dvh;
+  position: relative;
+}
+
+.valley {
+  isolation: isolate;
+  display: flex;
+  justify-content: center;
+  background: #194e44 url('/images/homework-tower/valley.webp') center 67% / cover;
+}
+
+.valley::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  backdrop-filter: blur(12px) brightness(.8);
+}
+
+.panorama .sky::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 20dvh;
+  background: linear-gradient(transparent, #56a9e0);
+}
+
+.panorama .valley { margin-top: -2px; height: calc(100dvh + 2px); }
+
+.panorama .valley::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 0 0 auto;
+  height: min(11dvh, 5.5rem);
+  background: linear-gradient(#56a9e0, #56a9e000);
+}
+
+.stage { width: min(100%, 660px); height: 100%; }
+
+.sceneCaption {
+  position: absolute;
+  inset: auto 1rem max(1.2rem, env(safe-area-inset-bottom));
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  margin-inline: auto;
+  padding: .48rem 1.25rem .54rem;
+  border: 2px solid #eece8b;
+  border-radius: 1.15rem;
+  background: #fff8e6;
+  color: #2c4837;
+  text-align: center;
+  box-shadow: 0 4px 0 #30231480;
+}
+
+.sceneCaption p { font-size: .78rem; font-weight: 700; }
+.sceneCaption strong { display: block; font-size: 1.15rem; line-height: 1.3; }
+.entranceCaption { animation: reveal 350ms ease 1850ms both; }
+
+.effects {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  overflow: hidden;
+}
+
+.effects > div { position: absolute; inset: 0; }
+.effects span { position: absolute; }
+
+.crack { opacity: .47; animation: reveal 400ms ease-out both; }
+.crack path { stroke: #293d45; stroke-width: 1.4; filter: drop-shadow(1px 1px 0 #ecf5ee); }
+
+.tomato span {
+  width: clamp(2.8rem, 13vw, 6rem);
+  aspect-ratio: 1.16;
+  border-radius: 69% 43% 67% 38%;
+  background: radial-gradient(ellipse at 34% 30%, #ffa183 4%, #e96b45 48%, #c9362b 90%);
+  box-shadow: -.9rem .8rem 0 -.48rem #ed734f, .9rem -.7rem 0 -.5rem #ef7551;
+  animation: splat 3.45s ease-out infinite;
+}
+.tomato span:nth-child(1) { top: 23%; left: 6%; }
+.tomato span:nth-child(2) { top: 50%; right: 5%; animation-delay: -1.14s; }
+.tomato span:nth-child(3) { bottom: 10%; left: 11%; animation-delay: -2.23s; }
+
+.smoke span {
+  width: min(65vw, 32rem);
+  height: 28vh;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #c9b9dc8c, #c9b9dc00 72%);
+  animation: drift 6s ease-in-out infinite alternate;
+}
+.smoke span:nth-child(1) { left: -28%; top: 16%; }
+.smoke span:nth-child(2) { right: -28%; top: 45%; animation-delay: -2s; }
+.smoke span:nth-child(3) { left: -18%; bottom: -13%; animation-delay: -4s; }
+
+.fire span {
+  width: min(11vw, 4.8rem);
+  height: clamp(3.4rem, 14vh, 7rem);
+  bottom: -1.5rem;
+  border-radius: 95% 14% 46% 49%;
+  transform-origin: 50% 90%;
+  background: radial-gradient(ellipse at 48% 70%, #ffe6a3, #fa9f42 45%, #ec5d39 74%, #ec5d3900);
+  animation: flame 730ms ease-in-out infinite alternate;
+}
+.fire span:nth-child(1) { left: 1%; }
+.fire span:nth-child(2) { right: 2%; animation-delay: -250ms; }
+.fire span:nth-child(3) { right: 9%; height: 4.5rem; animation-delay: -470ms; }
+
+.water span {
+  width: clamp(1.2rem, 7vw, 3rem);
+  height: clamp(.8rem, 5vw, 2rem);
+  border-radius: 60% 18% 50% 50%;
+  background: #77daf280;
+  box-shadow: inset 3px 3px 0 #d6faff9c;
+  transform: rotate(-25deg);
+  animation: splat 2.7s ease-out infinite;
+}
+.water span:nth-child(1) { right: 14%; top: 22%; }
+.water span:nth-child(2) { left: 13%; top: 47%; animation-delay: -.9s; }
+.water span:nth-child(3) { right: 5%; top: 64%; animation-delay: -1.8s; }
+
+.bamboo span {
+  width: min(30vw, 13rem);
+  height: .8rem;
+  right: -4%;
+  top: 39%;
+  border-radius: 999px 0 0 999px;
+  border: 1px solid #745020;
+  background: repeating-linear-gradient(90deg, #e8bc67 0 2.25rem, #aa7837 2.26rem 2.4rem);
+  animation: poke 2.65s ease-in-out infinite;
+}
+.bamboo span:nth-child(2) { top: 56%; animation-delay: -1.3s; }
+.bamboo span:nth-child(3) { display: none; }
+
+.reaction {
+  pointer-events: none;
+  flex: none;
+  width: clamp(3.5rem, 16vw, 5rem);
+  height: auto;
+  filter: drop-shadow(0 3px 1px #38251740);
+}
+
+@keyframes descend { to { transform: translateY(-100dvh); } }
+@keyframes reveal { from { opacity: 0; } to { opacity: 1; } }
+@keyframes settle { 0%, 93% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes splat {
+  0%, 10%, 100% { opacity: 0; scale: .5; }
+  16% { opacity: .66; scale: 1.07; }
+  35% { opacity: .35; scale: 1; }
+  53% { opacity: 0; scale: 1; }
+}
+@keyframes drift { from { transform: translate(-5%, 0); } to { transform: translate(26%, -18%); } }
+@keyframes flame { from { transform: rotate(-8deg) scaleY(.86); } to { transform: rotate(7deg) scaleY(1.06); } }
+@keyframes poke {
+  0%, 18%, 100% { transform: translate(110%, 14px) rotate(-15deg); }
+  28%, 37% { transform: translate(0, 0) rotate(-15deg); }
+  57% { transform: translate(110%, 14px) rotate(-15deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panorama { animation: none; transform: translateY(-100dvh); }
+  .entranceCaption, .effects span, .crack { animation: none; }
+  .effects span { opacity: .44; }
+}
