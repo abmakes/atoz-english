@@ -9,7 +9,9 @@ import { readChallengeTry, rememberChallengeTry, submitChallengeTry } from '@/li
 import { flushHomeworkTry, readHomeworkTry, rememberHomeworkTry } from '@/lib/homework/localProgress'
 import { sceneBackgroundUrl, sceneThemeId } from '@/lib/themes'
 import { EndScreen, QuizScreen, sceneShell, screenPalette, StartScreen } from '@/components/game_ui/homework-quiz/HomeworkScreens'
-import { CELEBRATION_MS, preloadTowerArt, preloadTowerEntrance, TowerCutscene, TowerQuizEffects, TowerReaction, TOWER_VALLEY } from './TowerScene'
+import { TowerCutscene } from './TowerScene'
+import { TowerQuizEffects } from './TowerHazards'
+import { CELEBRATION_MS, preloadTowerArt, preloadTowerEntrance, TOWER_IMAGE } from './towerArt'
 
 const CLIENT_KEY = 'playtoz-homework-client'
 
@@ -491,9 +493,10 @@ export default function HomeworkPlay({ token }: { token: string }) {
   const valleyLevel = valleyFloor ? TOWER_FLOORS[valleyFloor - 1] : null
   const palette = towerLevel ? { ...screenPalette('forest'), pillOn: '#4f8a66', pillOff: '#d8e8da' } : screenPalette(scene)
   const pageBackground = valleyLevel ? {
-    ...sceneShell(TOWER_VALLEY),
-    backgroundImage: `linear-gradient(145deg, #fff8e8ee, #e8f4e8df), url(${TOWER_VALLEY})`,
-    backgroundPosition: `center, center ${Math.round(valleyLevel.landing / 1536 * 100)}%`,
+    ...sceneShell(background),
+    backgroundImage: `linear-gradient(145deg, #fff8e8ee, #e8f4e8df), url(${TOWER_IMAGE}), url(${background})`,
+    backgroundPosition: `center, center ${Math.round(valleyLevel.landing / 1536 * 100)}%, left top`,
+    backgroundSize: 'cover, auto 165vh, cover',
   } : sceneShell(background)
   const question = play
     ? play.mode === 'HOMEWORK'
@@ -535,7 +538,6 @@ export default function HomeworkPlay({ token }: { token: string }) {
           onComplete={() => void finishTowerScene()}
         />
       ) : null}
-      {towerFloor !== null && <TowerQuizEffects key={towerFloor} floor={towerFloor} />}
       {phase === 'play' && session && play && question ? (
         <QuizScreen
           palette={palette}
@@ -558,7 +560,13 @@ export default function HomeworkPlay({ token }: { token: string }) {
             number: towerFloor,
             color: towerLevel.color,
             name: towerLevel.name,
-            reaction: verdict ? <TowerReaction reaction={verdict.correct ? (play.correctCount % 3 === 2 ? 'aura' : 'fist') : 'scared'} /> : null,
+            effects: (
+              <TowerQuizEffects
+                key={towerFloor}
+                floor={towerFloor}
+                reaction={verdict ? (verdict.correct ? (play.correctCount % 3 === 2 ? 'aura' : 'fist') : 'scared') : null}
+              />
+            ),
           } : undefined}
           onChoose={(answer) => void choose(answer)}
         />

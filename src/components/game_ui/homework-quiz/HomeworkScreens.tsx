@@ -194,11 +194,13 @@ function ZoomedPicture({
   src,
   border,
   shadow,
+  effects,
   onClose,
 }: {
   src: string
   border: string
   shadow: string
+  effects?: ReactNode
   onClose: () => void
 }) {
   const scrollerRef = useRef<HTMLDivElement>(null)
@@ -256,6 +258,7 @@ function ZoomedPicture({
           <img
             src={src}
             alt=""
+            data-tower-target={effects ? 'image' : undefined}
             className="h-[50dvh] w-auto max-w-none shrink-0 rounded-[24px] border-[3px] bg-white"
             style={{ borderColor: border }}
             onClick={(event) => event.stopPropagation()}
@@ -277,6 +280,7 @@ function ZoomedPicture({
           Close
         </button>
       </div>
+      {effects}
     </div>
   )
 }
@@ -317,7 +321,7 @@ export function QuizScreen({
   timerRatio: number | null
   shake: boolean
   busy: boolean
-  tower?: { number: number; name: string; color: string; reaction: ReactNode }
+  tower?: { number: number; name: string; color: string; effects: ReactNode }
   onChoose: (answer: string) => void
 }) {
   const pills = Math.max(1, Math.min(total, 24))
@@ -329,7 +333,7 @@ export function QuizScreen({
     <>
     <div className={`fixed inset-0 z-10 flex justify-center ${shake ? styles.shake : ''}`}>
       <div
-        className="flex h-full w-full max-w-md flex-col px-4"
+        className="relative flex h-full w-full max-w-md flex-col px-4"
         style={{
           paddingTop: 'max(2rem, calc(env(safe-area-inset-top) + 0.75rem))',
           paddingBottom: 'max(2rem, calc(env(safe-area-inset-bottom) + 1.25rem))',
@@ -373,6 +377,7 @@ export function QuizScreen({
               className="relative block min-h-0 max-h-full max-w-full overflow-hidden rounded-[24px] border-[3px] bg-white p-0"
               style={{ borderColor: palette.border }}
               aria-label="Make the picture bigger"
+              data-tower-target={tower ? 'image' : undefined}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={imageUrl} alt="" className="block max-h-full max-w-full object-contain" />
@@ -391,12 +396,15 @@ export function QuizScreen({
           ) : null}
         </div>
         <div className="shrink-0">
-          <h2 className="grandstander text-center text-3xl font-black leading-tight" style={{ color: palette.ink }}>
+          <h2
+            className="grandstander text-center text-3xl font-black leading-tight"
+            style={{ color: palette.ink }}
+            data-tower-target={tower ? 'question' : undefined}
+          >
             {question}
           </h2>
           {note ? (
             <div className="mt-2 flex items-center justify-center gap-2">
-              {tower?.reaction}
               <p className="grandstander text-center text-lg font-black" role={tower ? 'status' : undefined} style={{ color: palette.ink }}>{note}</p>
             </div>
           ) : null}
@@ -418,6 +426,7 @@ export function QuizScreen({
               type="button"
               disabled={busy}
               onClick={() => onChoose(answer)}
+              data-tower-target={tower ? 'answer' : undefined}
               className="grandstander w-full rounded-full border-[3px] px-4 py-3.5 text-lg font-bold transition active:translate-x-1 active:translate-y-1 disabled:opacity-80"
               style={{ color: '#114257', background: fill, borderColor: border, boxShadow: `4px 5px 0 0 ${shadow}` }}
             >
@@ -426,6 +435,7 @@ export function QuizScreen({
           )
         })}
       </div>
+      {tower?.effects}
       </div>
     </div>
     {zoomed && imageUrl ? (
@@ -433,6 +443,7 @@ export function QuizScreen({
         src={imageUrl}
         border={palette.border}
         shadow={palette.shadow}
+        effects={tower?.effects}
         onClose={() => setZoomed(false)}
       />
     ) : null}
