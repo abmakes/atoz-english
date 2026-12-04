@@ -1,6 +1,5 @@
-import { CHALLENGE_GOAL } from './rules'
-
 export const QUESTIONS_PER_FLOOR = 10
+export const QUICK_QUESTIONS_PER_FLOOR = 3
 
 export type TowerHazard = 'none' | 'tomato' | 'crack' | 'smoke' | 'fire' | 'water' | 'bamboo' | 'shake'
 export type TowerActor = 'pig' | 'crocodile' | 'both'
@@ -42,16 +41,16 @@ export function towerAnswerCelebrations(correct: boolean, correctCount: number, 
   return { recentTimes: times.slice(-2), celebrations }
 }
 
-export type TowerScene = { kind: 'intro' | 'climb' | 'finale'; floor: number }
+export type TowerScene = { kind: 'intro' | 'climb' | 'finale' | 'caught'; floor: number }
 
-export function floorForCorrect(correct: number): number {
-  return Math.min(TOWER_FLOORS.length, Math.max(1, Math.floor(correct / QUESTIONS_PER_FLOOR) + 1))
+export function floorForCorrect(correct: number, questionsPerFloor = QUESTIONS_PER_FLOOR): number {
+  return Math.min(TOWER_FLOORS.length, Math.max(1, Math.floor(correct / questionsPerFloor) + 1))
 }
 
-export function sceneAfterCorrect(correct: number): TowerScene | undefined {
-  if (correct >= CHALLENGE_GOAL) return { kind: 'finale', floor: TOWER_FLOORS.length }
-  if (correct > 0 && correct % QUESTIONS_PER_FLOOR === 0) {
-    return { kind: 'climb', floor: floorForCorrect(correct) }
+export function sceneAfterCorrect(correct: number, questionsPerFloor = QUESTIONS_PER_FLOOR): TowerScene | undefined {
+  if (correct >= TOWER_FLOORS.length * questionsPerFloor) return { kind: 'finale', floor: TOWER_FLOORS.length }
+  if (correct > 0 && correct % questionsPerFloor === 0) {
+    return { kind: 'climb', floor: floorForCorrect(correct, questionsPerFloor) }
   }
   return undefined
 }

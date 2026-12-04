@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { challengeSeconds, CHALLENGE_GOAL, shouldShake } from '@/lib/homework/rules'
-import { floorForCorrect, QUESTIONS_PER_FLOOR, sceneAfterCorrect, towerAnswerCelebrations, TOWER_FLOORS } from '@/lib/homework/tower'
+import { floorForCorrect, QUESTIONS_PER_FLOOR, QUICK_QUESTIONS_PER_FLOOR, sceneAfterCorrect, towerAnswerCelebrations, TOWER_FLOORS } from '@/lib/homework/tower'
 
 describe('homework tower progression', () => {
   it('keeps each set of ten correct answers on its floor before climbing', () => {
@@ -15,6 +15,19 @@ describe('homework tower progression', () => {
     }
     expect(floorForCorrect(CHALLENGE_GOAL)).toBe(10)
     expect(sceneAfterCorrect(CHALLENGE_GOAL)).toEqual({ kind: 'finale', floor: 10 })
+  })
+
+  it('uses all ten floors in a thirty-answer quick challenge', () => {
+    const perFloor = QUICK_QUESTIONS_PER_FLOOR
+    expect(perFloor * TOWER_FLOORS.length).toBe(30)
+    for (let floor = 1; floor <= 10; floor += 1) {
+      const correct = (floor - 1) * perFloor
+      expect(floorForCorrect(correct, perFloor)).toBe(floor)
+      expect(sceneAfterCorrect(correct + 2, perFloor)).toBeUndefined()
+      if (floor > 1) expect(sceneAfterCorrect(correct, perFloor)).toEqual({ kind: 'climb', floor })
+    }
+    expect(sceneAfterCorrect(30, perFloor)).toEqual({ kind: 'finale', floor: 10 })
+    expect(sceneAfterCorrect(30)).toEqual({ kind: 'climb', floor: 4 })
   })
 
   it('lines up tower shake with the existing quiz clock', () => {

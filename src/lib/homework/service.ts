@@ -537,7 +537,7 @@ function unsavedChallenge(studentName: string, questions: QuestionRow[], queue: 
 
 export async function startAttempt(
   token: string,
-  input: { studentName: string; clientKey: string; mode: AttemptMode }
+  input: { studentName: string; clientKey: string; mode: AttemptMode | 'QUICK_CHALLENGE' }
 ) {
   const assignment = await loadAssignmentByToken(token)
   const questions = questionsOf(assignment)
@@ -565,6 +565,8 @@ export async function startAttempt(
   }
 
   assertOpen(assignment)
+  if (input.mode === 'QUICK_CHALLENGE') return { ...unsavedChallenge(studentName, questions, queue), quick: true }
+
   const prior = await prisma.homeworkAttempt.findFirst({
     where: {
       assignmentId: assignment.id,

@@ -125,6 +125,7 @@ export function StartScreen({
   onName,
   onStartQuiz,
   onStartChallenge,
+  onStartQuickChallenge,
 }: {
   palette: ScreenPalette
   title: string
@@ -137,6 +138,7 @@ export function StartScreen({
   onName: (value: string) => void
   onStartQuiz: () => void
   onStartChallenge: () => void
+  onStartQuickChallenge: () => void
 }) {
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-md flex-col px-5 py-8">
@@ -183,6 +185,11 @@ export function StartScreen({
             onClick={onStartChallenge}
           >
             Start Challenge
+          </PillButton>
+        ) : null}
+        {!closed ? (
+          <PillButton border={palette.border} shadow={palette.shadow} disabled={busy || name.trim().length === 0} onClick={onStartQuickChallenge}>
+            Quick Challenge
           </PillButton>
         ) : null}
       </div>
@@ -479,24 +486,30 @@ export function EndScreen({
   title,
   dueLabel,
   score,
+  scoreGoal,
   mode,
   misses,
   canRetry,
   busy,
   onAgain,
   onChallenge,
+  onQuickChallenge,
+  onBack,
   leaderboard,
 }: {
   palette: ScreenPalette
   title: string
   dueLabel: string
   score: string
+  scoreGoal?: number
   mode: 'homework' | 'challenge'
   misses: { questionText: string; selectedAnswer: string; correctAnswer: string }[]
   canRetry: boolean
   busy: boolean
   onAgain: () => void
   onChallenge: () => void
+  onQuickChallenge?: () => void
+  onBack?: () => void
   leaderboard: { name: string; detail: string }[] | null
 }) {
   const [showMistakes, setShowMistakes] = useState(false)
@@ -512,6 +525,7 @@ export function EndScreen({
       </div>
       <div className="mt-4">
         <ChunkyNumber value={score} stroke={palette.chunkyStroke} />
+        {scoreGoal ? <p className="mt-1 text-center font-bold" style={{ color: palette.ink }}>out of {scoreGoal}</p> : null}
       </div>
       <div className="mt-8 flex flex-col gap-4">
         {mode === 'challenge' ? (
@@ -531,8 +545,18 @@ export function EndScreen({
             <PillButton border={palette.challengeBorder} shadow={palette.challengeShadow} disabled={busy || !canRetry} onClick={onChallenge}>
               Challenge
             </PillButton>
+            {onQuickChallenge ? (
+              <PillButton border={palette.border} shadow={palette.shadow} disabled={busy || !canRetry} onClick={onQuickChallenge}>
+                Quick Challenge
+              </PillButton>
+            ) : null}
           </>
         )}
+        {onBack ? (
+          <PillButton border={palette.border} shadow={palette.shadow} disabled={busy} onClick={onBack}>
+            Back to assignment
+          </PillButton>
+        ) : null}
       </div>
       {mode === 'homework' && misses.length > 0 ? (
         <div className="mt-6">

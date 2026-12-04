@@ -73,10 +73,11 @@ export function frameForCorrect(correct: number): {
 export function livesAfterCorrect(
   correctCount: number,
   livesLeft: number,
-  extraLifeGranted: boolean
+  extraLifeGranted: boolean,
+  extraLifeAt = EXTRA_LIFE_AT,
 ): { livesLeft: number; extraLifeGranted: boolean; reachedHundred: boolean } {
   const reachedHundred = correctCount >= CHALLENGE_GOAL
-  if (!extraLifeGranted && correctCount >= EXTRA_LIFE_AT && !reachedHundred) {
+  if (!extraLifeGranted && correctCount >= extraLifeAt && !reachedHundred) {
     return { livesLeft: livesLeft + 1, extraLifeGranted: true, reachedHundred }
   }
   return { livesLeft, extraLifeGranted, reachedHundred }
@@ -112,6 +113,7 @@ export function gradeChallengeTap(input: {
   timedOut: boolean
   selectedAnswer: string
   correctAnswer: string
+  extraLifeAt?: number
 }): ChallengeGrade {
   const elapsed = Math.max(0, input.nowMs - input.questionStartedAtMs)
   const timedOut = input.timedOut || answerIsLate(elapsed, input.timeLimitMs)
@@ -125,7 +127,7 @@ export function gradeChallengeTap(input: {
   let timeToHundredMs: number | null = null
   if (correct) {
     correctCount += 1
-    const next = livesAfterCorrect(correctCount, livesLeft, extraLifeGranted)
+    const next = livesAfterCorrect(correctCount, livesLeft, extraLifeGranted, input.extraLifeAt)
     livesLeft = next.livesLeft
     extraLifeGranted = next.extraLifeGranted
     reachedHundred = next.reachedHundred

@@ -17,6 +17,8 @@ const GONG_Y = 232
 const GONG_HIT_MS = 534
 const PAN_START = 970
 const ARRIVAL = 2190
+const CHASE_START = 2630
+const CHASE_SCARE = 3230
 
 const towerPieces = [
   ['topPair', 0], ['upperPair', 463], ['middlePair', 709], ['lowerPair', 944], ['basePair', 1175],
@@ -140,6 +142,36 @@ function drawGroundAttack(ctx: CanvasRenderingContext2D, scene: TowerScene, time
   }
 }
 
+function drawPursuers(ctx: CanvasRenderingContext2D, visibleWidth: number, feet: number, offset: number, size: number, elapsed: number, reduced: boolean) {
+  if (elapsed < 0 && !reduced) return
+  const approach = reduced ? 1 : ease(elapsed / 740)
+  const frame = approach < 1 ? 1 + Math.floor(elapsed / 125) % 2 : 0
+  const distance = between(visibleWidth / 2 + size * .45, offset, approach)
+  sprite(ctx, 'pig', frame, CENTER - distance, feet, size)
+  sprite(ctx, 'crocodile', frame, CENTER + distance, feet, size)
+}
+
+function scaredFrame(elapsed: number, reduced: boolean) {
+  const frames = [1, 2, 3, 2]
+  return reduced ? 2 : frames[Math.floor(Math.max(0, elapsed) / 140) % frames.length]
+}
+
+function drawEntrance(ctx: CanvasRenderingContext2D, visibleWidth: number, time: number, reduced: boolean) {
+  const approach = reduced ? 1 : ease((time - 2040) / 650)
+  const running = approach > 0 && approach < 1
+  const scared = reduced || time >= CHASE_SCARE
+  const frame = scared ? scaredFrame(time - CHASE_SCARE, reduced) : running ? Math.floor(time / 100) % 4 : 0
+  sprite(ctx, scared ? 'scared' : running ? 'running' : 'standing', frame,
+    between(362, CENTER, approach), between(GROUND, ENTRY + 5, approach), 125)
+  drawPursuers(ctx, visibleWidth, GROUND, 242, 150, time - CHASE_START, reduced)
+}
+
+function drawCaught(ctx: CanvasRenderingContext2D, visibleWidth: number, landing: number, time: number, reduced: boolean) {
+  const scared = reduced || time >= 520
+  sprite(ctx, scared ? 'scared' : 'standing', scared ? scaredFrame(time - 520, reduced) : 0, CENTER, landing, 119)
+  drawPursuers(ctx, visibleWidth, landing, 118, 134, time - 150, reduced)
+}
+
 function drawFinale(ctx: CanvasRenderingContext2D, time: number, reduced: boolean) {
   const landing = floor(TOWER_FLOORS.length).landing
   if (time < 1070) {
@@ -206,29 +238,31 @@ function drawTower(ctx: CanvasRenderingContext2D, width: number, height: number,
   if (width <= 0 || height <= 0) return
   const goal = floor(scene.floor)
   const intro = scene.kind === 'intro'
-  const finale = scene.kind === 'finale'
+  const caught = scene.kind === 'caught'
   const overview = Math.min(width / WIDTH, height / HEIGHT)
   const groundScale = Math.min(width / 1000, height / 695)
-  const closeScale = Math.min(width / 705, height / 620)
+  const closeScale = Math.min(width / (caught ? 515 : 705), height / 620)
   const pan = reduced ? 1 : ease((time - PAN_START) / (ARRIVAL - PAN_START))
   const zoom = reduced ? 1 : ease((time - 1450) / 750)
-  const scale = intro ? between(overview, closeScale, zoom) : finale ? closeScale : between(groundScale, closeScale, pan)
+  const scale = intro ? between(overview, closeScale, zoom)
+    : scene.kind === 'climb' ? between(groundScale, closeScale, pan) : closeScale
   const introY = between(-height / (2 * overview) - 35, ENTRY - 178, reduced ? 1 : ease(time / 2230))
-  const cameraY = intro ? introY : finale ? goal.landing - 69 : between(GROUND - 165, goal.landing - 63, pan)
+  const cameraY = intro ? introY
+    : scene.kind === 'climb' ? between(GROUND - 165, goal.landing - 63, pan) : goal.landing - 69
+  const visibleWidth = width / scale
 
   ctx.clearRect(0, 0, width, height)
   ctx.save()
   ctx.translate((width - WIDTH * scale) / 2, height * .49 - cameraY * scale)
   ctx.scale(scale, scale)
-  drawForest(ctx, width / scale, cameraY + height * .51 / scale)
+  drawForest(ctx, visibleWidth, cameraY + height * .51 / scale)
   drawStructure(ctx, !reduced && scene.kind === 'climb' && goal.hazards.includes('shake') && time > 680, time)
 
   if (intro) {
-    const approach = reduced ? 1 : ease((time - 2040) / 650)
-    const move = approach > 0 && approach < 1
-    sprite(ctx, move ? 'running' : 'standing', move ? Math.floor(time / 100) % 4 : 0,
-      between(362, CENTER, approach), between(GROUND, ENTRY + 5, approach), 125)
-  } else if (finale) {
+    drawEntrance(ctx, visibleWidth, time, reduced)
+  } else if (caught) {
+    drawCaught(ctx, visibleWidth, goal.landing, time, reduced)
+  } else if (scene.kind === 'finale') {
     drawFinale(ctx, time, reduced)
   } else {
     drawGroundAttack(ctx, scene, time, reduced)
@@ -240,7 +274,7 @@ function drawTower(ctx: CanvasRenderingContext2D, width: number, height: number,
   ctx.restore()
 }
 
-const sceneLength = { intro: 3300, climb: 3270, finale: 3100 }
+const sceneLength = { intro: 4400, climb: 3270, finale: 3100, caught: 2520 }
 
 export function TowerCutscene({ scene, sky, onComplete }: { scene: TowerScene; sky: string; onComplete: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -248,6 +282,8 @@ export function TowerCutscene({ scene, sky, onComplete }: { scene: TowerScene; s
   complete.current = onComplete
   const { kind, floor: number } = scene
   const goal = floor(number)
+  const caught = kind === 'caught'
+  const caption = caught ? `Caught on level ${number}` : kind === 'finale' ? 'Tower cleared' : `Level ${number}`
 
   useEffect(() => {
     preloadTowerArt()
@@ -288,13 +324,20 @@ export function TowerCutscene({ scene, sky, onComplete }: { scene: TowerScene; s
   }, [kind, number])
 
   return (
-    <section className={styles.cutscene} aria-label="Tower cutscene" style={{ ...sceneShell(sky), '--scene-duration': `${sceneLength[kind]}ms` } as CSSProperties}>
+    <section
+      className={`${styles.cutscene} ${caught ? styles.caughtScene : ''}`}
+      aria-label="Tower cutscene"
+      style={{ ...sceneShell(sky), '--scene-duration': `${sceneLength[kind]}ms` } as CSSProperties}
+    >
       <canvas ref={canvas} className={styles.stage} aria-hidden="true" />
-      <div className={`${styles.sceneCaption} ${kind === 'finale' ? '' : styles.arrivalCaption}`} role="status">
-        <strong>{kind === 'finale' ? 'Tower cleared' : `Level ${number}`}</strong>
-        <p>{kind === 'finale' ? 'The ninjas heard the gong!' : goal.name}</p>
+      <div className={`${styles.sceneCaption} ${kind === 'intro' || kind === 'climb' ? styles.arrivalCaption : ''}`} role="status">
+        <strong>{caption}</strong>
+        {kind === 'finale' && <p>The ninjas heard the gong!</p>}
+        {kind === 'climb' && <p>{goal.name}</p>}
+        {kind === 'intro' && <p className={styles.chaseCaption}>Run to the gong!</p>}
         {kind === 'climb' && number === 3 && <p>Extra life earned</p>}
       </div>
+      {caught && <div className={styles.blackout} aria-hidden="true" />}
     </section>
   )
 }
