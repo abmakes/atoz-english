@@ -19,8 +19,11 @@ afterEach(() => {
 describe('Ninja Climb prompts', () => {
   it('waits for Start Climb and hides the tutorial when it is pressed', async () => {
     const guide = new NinjaClimbGuide(new Map())
-    const tutorial = guide.tutorial([], [])
+    const tutorial = guide.tutorial([], [], 1_000)
     expect(guide.view.visible).toBe(true)
+    expect(guide.view.children[1].children.some((item) =>
+      item instanceof Text && item.text.includes('Summit at 1,000 pts')
+    )).toBe(true)
     control(guide, 'Start Climb').emit('pointertap', undefined as never)
     await expect(tutorial).resolves.toBe(true)
     expect(guide.view.visible).toBe(false)

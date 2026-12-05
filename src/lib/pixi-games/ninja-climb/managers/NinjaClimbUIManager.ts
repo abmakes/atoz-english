@@ -33,6 +33,7 @@ export interface ShortcutPromptInfo {
 interface TurnPowerInfo {
   teamId: string
   charges: Record<NinjaPowerupId, number>
+  ropePullPoints: number
   interactive: boolean
 }
 
@@ -199,8 +200,12 @@ export class NinjaClimbUIManager {
     this._layoutAll()
   }
 
-  public showTutorial(enabled: readonly NinjaPowerupId[], shortcuts: readonly ShortcutNodeDef[]): Promise<boolean> {
-    return this.guide.tutorial(enabled, shortcuts)
+  public showTutorial(
+    enabled: readonly NinjaPowerupId[],
+    shortcuts: readonly ShortcutNodeDef[],
+    summitPoints: number
+  ): Promise<boolean> {
+    return this.guide.tutorial(enabled, shortcuts, summitPoints)
   }
 
   public offerPowerup(teamName: string, options: readonly NinjaPowerupId[]): Promise<NinjaPowerupId | null> {
@@ -274,8 +279,10 @@ export class NinjaClimbUIManager {
       tile.container.eventMode = count > 0 && this.activePowerTeamId ? 'static' : 'none'
       tile.container.cursor = this.activePowerTeamId ? 'pointer' : 'default'
       tile.container.x = slot * (TURN_POWER_WIDTH + TURN_POWER_GAP)
-      tile.label.text = count > 1 ? `${tile.name} ×${count}` : tile.name
-      tile.label.style.fontSize = count > 1 ? 13 : 16
+      const name = count > 1 ? `${tile.name} ×${count}` : tile.name
+      const showPull = id === 'rope' && active.interactive && active.ropePullPoints > 0
+      tile.label.text = showPull ? `${name}\nPull ${active.ropePullPoints}` : name
+      tile.label.style.fontSize = showPull || count > 1 ? 13 : 16
       if (count > 0) slot++
     }
     this._layoutBottomBar()
@@ -648,6 +655,7 @@ export class NinjaClimbUIManager {
           fill: this.palette.cardInk,
           fontSize: 16,
           fontWeight: 'bold',
+          align: 'center',
         },
       })
       label.anchor.set(0.5)

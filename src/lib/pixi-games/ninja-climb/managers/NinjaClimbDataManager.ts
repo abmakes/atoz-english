@@ -2,10 +2,8 @@ import { QuestionHandlingConfig } from '@/lib/pixi-engine/config/GameConfig'
 import { AssetLoader } from '@/lib/pixi-engine/assets/AssetLoader'
 import { BaseQuizDataManager } from '@/lib/pixi-engine/game/BaseQuizDataManager'
 import { QuestionData } from '@/types'
-import {
-  NinjaClimbQuestionSequencer,
-  estimateTurnsForSummit,
-} from '../ninjaClimbQuestionSequencer'
+import { NinjaClimbQuestionSequencer } from '../ninjaClimbQuestionSequencer'
+import { DEFAULT_NINJA_TARGET_SCORE, ninjaTurnLimit } from '@/lib/game-length'
 
 /**
  * Ninja Climb data manager — uses coverage-cycle sequencing so both teams
@@ -13,7 +11,7 @@ import {
  */
 export class NinjaClimbDataManager extends BaseQuizDataManager {
   private ninjaSequencer?: NinjaClimbQuestionSequencer
-  private summitPointsForSchedule = 480
+  private summitPointsForSchedule: number = DEFAULT_NINJA_TARGET_SCORE
 
   constructor(
     quizId: string,
@@ -40,14 +38,13 @@ export class NinjaClimbDataManager extends BaseQuizDataManager {
       return
     }
 
-    const minTurns = estimateTurnsForSummit(this.summitPointsForSchedule, numTeams)
     this.ninjaSequencer = new NinjaClimbQuestionSequencer(this.questionsData, numTeams, {
-      minTurns,
+      turnLimit: ninjaTurnLimit(this.summitPointsForSchedule, numTeams),
       randomize: this.questionHandlingConfig.randomizeOrder !== false,
     })
     // Keep base sequencer unset — we override accessors below.
     console.log(
-      `${this.logPrefix}: Ninja climb sequencer ready — ${this.ninjaSequencer.getTotalQuestionsToAsk()} turns (min ${minTurns}) for summit ${this.summitPointsForSchedule}.`
+      `${this.logPrefix}: Ninja climb sequencer ready — up to ${this.ninjaSequencer.getTotalQuestionsToAsk()} turns for summit ${this.summitPointsForSchedule}.`
     )
   }
 

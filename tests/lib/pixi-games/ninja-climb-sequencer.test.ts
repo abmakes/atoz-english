@@ -61,7 +61,7 @@ describe('NinjaClimbQuestionSequencer', () => {
   it('deals different questions to the two teams on consecutive turns', () => {
     const questions = [q('1'), q('2'), q('3')]
     const seq = new NinjaClimbQuestionSequencer(questions, 2, {
-      minTurns: 6,
+      turnLimit: 6,
       randomize: false,
     })
     expect(seq.getScheduledQuestionIds()).toEqual(['1', '2', '3', '1', '2', '3'])
@@ -70,7 +70,7 @@ describe('NinjaClimbQuestionSequencer', () => {
   it('appends more cycles when summit needs more turns', () => {
     const questions = [q('1'), q('2')]
     const seq = new NinjaClimbQuestionSequencer(questions, 2, {
-      minTurns: 12,
+      turnLimit: 12,
       randomize: false,
       rng: () => 0, // stable shuffle
     })
@@ -84,7 +84,7 @@ describe('NinjaClimbQuestionSequencer', () => {
   it('does not hand the second team the question the first team just answered', () => {
     const questions = [q('a'), q('b')]
     const seq = new NinjaClimbQuestionSequencer(questions, 2, {
-      minTurns: 4,
+      turnLimit: 4,
       randomize: false,
     })
     expect(seq.getNextQuestion()?.id).toBe('a') // team 0
@@ -98,5 +98,18 @@ describe('NinjaClimbQuestionSequencer', () => {
     expect(() => new NinjaClimbQuestionSequencer([], 2)).toThrow(
       /non-empty question list/
     )
+  })
+
+  it('caps a large pool or a partial repeat cycle in full team rounds', () => {
+    const bigPool = Array.from({ length: 100 }, (_, index) => q(String(index + 1)))
+    const bigQuiz = new NinjaClimbQuestionSequencer(bigPool, 2, { turnLimit: 51, randomize: false })
+    expect(bigQuiz.getTotalQuestionsToAsk()).toBe(50)
+    expect(new Set(bigQuiz.getScheduledQuestionIds()).size).toBe(50)
+
+    const smallQuiz = new NinjaClimbQuestionSequencer(bigPool.slice(0, 15), 2, { turnLimit: 50 })
+    const ids = smallQuiz.getScheduledQuestionIds()
+    expect(ids).toHaveLength(50)
+    expect(new Set(teamQuestions(ids.slice(0, 30), 2, 0)).size).toBe(15)
+    expect(new Set(teamQuestions(ids.slice(0, 30), 2, 1)).size).toBe(15)
   })
 })

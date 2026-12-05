@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { drawNinjaPowerupOffer } from '@/lib/pixi-games/ninja-climb/ninjaPowerups'
 import {
   NinjaClimbRaceManager,
   computeCorrectGain,
@@ -129,6 +130,49 @@ describe('power-up earning', () => {
     expect(race.registerCorrectAnswer('red', [])).toEqual([])
     expect(race.registerCorrectAnswer('red', [])).toEqual([])
   })
+
+  it('favors Rope when behind and makes Teleport rarer for a large lead', () => {
+    const pool = ['teleport', 'rope', 'smoke'] as const
+    const behind = makeRace({ rng: () => 0.75 })
+    behind.setScore('red', 240)
+    behind.registerCorrectAnswer('blue', pool)
+    expect(behind.registerCorrectAnswer('blue', pool)).toContain('rope')
+
+    const ahead = makeRace({ rng: () => 0.5 })
+    ahead.setScore('blue', 240)
+    ahead.registerCorrectAnswer('blue', pool)
+    expect(ahead.registerCorrectAnswer('blue', pool)).toEqual(['smoke', 'rope'])
+    expect(drawNinjaPowerupOffer(['rope', 'teleport'], () => 0, 240)).toEqual(['rope', 'teleport'])
+  })
+
+  it('uses the same start-of-round gap for both teams’ offers', () => {
+    const pool = ['teleport', 'rope', 'smoke'] as const
+    const race = makeRace({ rng: () => 0.5 })
+    race.registerCorrectAnswer('blue', pool)
+    race.registerCorrectAnswer('red', pool)
+    race.startTurn('blue')
+    race.setScore('blue', 240)
+    expect(race.registerCorrectAnswer('blue', pool)).toEqual(['rope', 'smoke'])
+    race.startTurn('red')
+    expect(race.registerCorrectAnswer('red', pool)).toEqual(['rope', 'smoke'])
+
+    race.startTurn('blue')
+    race.registerCorrectAnswer('blue', pool)
+    // A wide opening lead switches to the weighted draw even if the score ties mid-round.
+    race.setScore('red', 240)
+    expect(race.registerCorrectAnswer('blue', pool)).toEqual(['smoke', 'rope'])
+  })
+
+  it('keeps spare charges but permits only one power per question turn', () => {
+    const race = makeRace({ charges: ['teleport', 'rope'] })
+    race.grantCharge('blue', 'teleport')
+    expect(race.applyPowerup('blue', 'teleport').ok).toBe(true)
+    expect(race.applyPowerup('blue', 'teleport').reason).toBe('already-played')
+    expect(race.applyPowerup('blue', 'rope').reason).toBe('already-played')
+    expect(race.getCharges('blue')).toEqual({ teleport: 1, rope: 1, smoke: 0 })
+    race.startTurn('blue')
+    expect(race.applyPowerup('blue', 'teleport').ok).toBe(true)
+  })
 })
 
 describe('NinjaClimbRaceManager gain pipeline', () => {
@@ -144,43 +188,47 @@ describe('NinjaClimbRaceManager gain pipeline', () => {
     race.applyPowerup('blue', 'rope')
     race.applyPowerup('red', 'smoke')
     const result = race.applyGain('blue', 100)
-    expect(result.afterBoost).toBe(150)
-    expect(result.afterSmoke).toBe(105)
-    expect(result.applied).toBe(105)
+    expect(result.afterBoost).toBe(135)
+    expect(result.afterSmoke).toBe(95)
+    expect(result.applied).toBe(95)
   })
 
-  it('zero gain does not burn rope or smoke charges', () => {
+  it('counts missed turns for Rope but keeps Smoke until a scoring answer', () => {
     const race = makeRace({ charges: ['rope', 'smoke'] })
     race.applyPowerup('blue', 'rope')
     race.applyPowerup('red', 'smoke')
-    expect(race.getTeamState('blue')?.ropeBoostRemaining).toBe(3)
+    expect(race.getTeamState('blue')?.ropeBoostRemaining).toBe(2)
     const result = race.applyGain('blue', 0)
     expect(result.applied).toBe(0)
-    expect(race.getTeamState('blue')?.ropeBoostRemaining).toBe(3)
+    expect(race.getTeamState('blue')?.ropeBoostRemaining).toBe(1)
     expect(race.getTeamState('blue')?.smokeDebuffRemaining).toBe(2)
+    expect(race.applyGain('blue', 100).afterBoost).toBe(135)
+    expect(race.applyGain('blue', 100).afterBoost).toBe(100)
   })
 
-  it('clamps gain at opponent barrier step and shatters it', () => {
+  it('shatters the opposing barrier but loses up to 30 points', () => {
     const race = makeRace({ charges: ['teleport'] })
     race.applyPowerup('red', 'teleport')
-    expect(race.getScore('red')).toBe(120)
-    expect(race.getTeamState('red')?.barrierStep).toBe(3)
+    expect(race.getScore('red')).toBe(80)
+    expect(race.getTeamState('red')?.barrierStep).toBe(2)
 
-    race.setScore('blue', 90)
+    race.setScore('blue', 50)
     const result = race.applyGain('blue', 100)
     expect(result.barrierClamped).toBe(true)
-    expect(result.applied).toBe(30)
+    expect(result.applied).toBe(70)
     expect(result.newScore).toBe(120)
     expect(race.getTeamState('red')?.barrierStep).toBeNull()
   })
 
-  it('rope pulls opponent back 50', () => {
+  it.each([[1, 0], [81, 40], [200, 100], [400, 200], [900, 450]])('Rope closes a %i point gap by %i points', (gap, pull) => {
     const race = makeRace({ charges: ['rope'] })
-    race.setScore('red', 80)
+    race.setScore('red', gap)
+    expect(race.getRopePullPoints('blue')).toBe(pull)
+    expect(race.getRopePullPoints('red')).toBe(0)
     const result = race.applyPowerup('blue', 'rope')
     expect(result.ok).toBe(true)
-    expect(result.targetScoreDelta).toBe(-50)
-    expect(race.getScore('red')).toBe(30)
+    expect(result.targetScoreDelta).toBe(0 - pull)
+    expect(race.getScore('red')).toBe(gap - pull)
   })
 
   it.each([80, 100])('Rope grants its boost without pulling a rival at 80 when the actor is at %i', (score) => {
@@ -190,7 +238,7 @@ describe('NinjaClimbRaceManager gain pipeline', () => {
     expect(race.applyPowerup('blue', 'rope')).toMatchObject({ ok: true, targetScoreDelta: 0 })
     expect(race.getScore('red')).toBe(80)
     expect(race.getCharges('blue').rope).toBe(0)
-    expect(race.getTeamState('blue')?.ropeBoostRemaining).toBe(3)
+    expect(race.getTeamState('blue')?.ropeBoostRemaining).toBe(2)
   })
 
   it('lets the trailing team pull a rival off the summit', () => {
@@ -198,9 +246,25 @@ describe('NinjaClimbRaceManager gain pipeline', () => {
     const summit = race.getSummitPoints()
     race.setScore('red', summit)
     race.setScore('blue', summit - 40)
-    expect(race.applyPowerup('blue', 'rope').targetScoreDelta).toBe(-50)
+    expect(race.applyPowerup('blue', 'rope').targetScoreDelta).toBe(-20)
     expect(race.hasReachedSummit('red')).toBe(false)
-    expect(race.getLeadingTeamId()).toBe('blue')
+    expect(race.getLeadingTeamId()).toBe('red')
+  })
+
+  it('keeps actual scores past the summit when both teams reach it', () => {
+    const race = makeRace()
+    const summit = race.getSummitPoints()
+    race.setScore('blue', summit - 10)
+    race.setScore('red', summit - 20)
+    race.applyGain('blue', 55)
+    race.applyGain('red', 70)
+    expect(race.getScore('blue')).toBe(summit + 45)
+    expect(race.getScore('red')).toBe(summit + 50)
+    expect(race.hasReachedSummit('blue')).toBe(true)
+    expect(race.hasReachedSummit('red')).toBe(true)
+    expect(race.getLeadingTeamId()).toBe('red')
+    race.applyGain('blue', 5)
+    expect(race.getLeadingTeamId()).toBeNull()
   })
 })
 

@@ -1,4 +1,11 @@
-import { drawNinjaPowerupOffer, type NinjaPowerupId } from '../ninjaPowerups'
+import {
+  BARRIER_MAX_LOSS,
+  ROPE_BONUS_PERCENT,
+  ROPE_BOOST_TURNS,
+  TELEPORT_POINTS,
+  drawNinjaPowerupOffer,
+  type NinjaPowerupId,
+} from '../ninjaPowerups'
 
 export type ShortcutKind = 'forest' | 'cave'
 
@@ -20,6 +27,7 @@ export interface TeamRaceState {
   teamId: string
   score: number
   charges: Record<NinjaPowerupId, number>
+  playedPowerThisTurn: boolean
   ropeBoostRemaining: number
   smokeDebuffRemaining: number
   /** Barrier step index placed by this team. Null if none. */
@@ -55,10 +63,6 @@ export interface ApplyPowerupResult {
   barrierPlacedAtStep?: number | null
 }
 
-const TELEPORT_JUMP = 120
-const ROPE_PULL = 50
-const ROPE_BOOST_MULTIPLIER = 1.5
-const ROPE_BOOST_ANSWERS = 3
 const SMOKE_MULTIPLIER = 0.7
 const SMOKE_ANSWERS = 2
 
@@ -126,6 +130,7 @@ export class NinjaClimbRaceManager {
   private nodes: ShortcutNodeDef[]
   private teams: Map<string, TeamRaceState> = new Map()
   private teamOrder: string[] = []
+  private roundOpeningScores = new Map<string, number>()
   private rng: () => number
 
   constructor(options: {
@@ -167,6 +172,7 @@ export class NinjaClimbRaceManager {
         teamId,
         score: 0,
         charges,
+        playedPowerThisTurn: false,
         ropeBoostRemaining: 0,
         smokeDebuffRemaining: 0,
         barrierStep: null,
@@ -243,9 +249,28 @@ export class NinjaClimbRaceManager {
     return this.teamOrder.find((id) => id !== teamId) ?? null
   }
 
-  public canPlayPowerup(teamId: string, powerup: NinjaPowerupId): boolean {
+  public getRopePullPoints(teamId: string): number {
     const team = this.teams.get(teamId)
-    return !!team && (team.charges[powerup] ?? 0) > 0
+    const opponent = this.getOpponentId(teamId)
+    if (!team || !opponent) return 0
+    return Math.max(0, Math.floor((this.getScore(opponent) - team.score) / 2))
+  }
+
+  public startTurn(teamId: string): void {
+    const team = this.teams.get(teamId)
+    if (team) team.playedPowerThisTurn = false
+    if (teamId === this.teamOrder[0]) {
+      // Both teams' offers use the gap before anyone answered in this round.
+      for (const id of this.teamOrder) {
+        this.roundOpeningScores.set(id, this.getScore(id))
+      }
+    }
+  }
+
+  public canPlayPowerup(teamId: string, powerup?: NinjaPowerupId): boolean {
+    const team = this.teams.get(teamId)
+    return !!team && !team.playedPowerThisTurn &&
+      (powerup === undefined || team.charges[powerup] > 0)
   }
 
   public getCharges(teamId: string): Record<NinjaPowerupId, number> {
@@ -283,7 +308,12 @@ export class NinjaClimbRaceManager {
     if (!team) return []
     team.correctAnswers += 1
     if (team.correctAnswers % 2 !== 0) return []
-    return drawNinjaPowerupOffer(pool, this.rng)
+    const opponent = this.getOpponentId(teamId)
+    const openingScore = this.roundOpeningScores.get(teamId) ?? team.score
+    const scoreLead = opponent
+      ? openingScore - (this.roundOpeningScores.get(opponent) ?? this.getScore(opponent))
+      : 0
+    return drawNinjaPowerupOffer(pool, this.rng, scoreLead)
   }
 
   /**
@@ -315,7 +345,7 @@ export class NinjaClimbRaceManager {
       return { applied: proposedDelta, barrierClamped: false, barrierShattered: false }
     }
 
-    const applied = Math.max(0, barrierScore - currentScore)
+    const applied = Math.max(proposedDelta - BARRIER_MAX_LOSS, barrierScore - currentScore)
     opponent.barrierStep = null
     return { applied, barrierClamped: true, barrierShattered: true }
   }
@@ -323,32 +353,33 @@ export class NinjaClimbRaceManager {
   public applyPowerup(actorId: string, powerup: NinjaPowerupId): ApplyPowerupResult {
     const actor = this.teams.get(actorId)
     if (!actor) return { ok: false, reason: 'unknown-team' }
-    if ((actor.charges[powerup] ?? 0) <= 0) return { ok: false, reason: 'no-charge' }
+    if (actor.playedPowerThisTurn) return { ok: false, reason: 'already-played' }
+    if (!(actor.charges[powerup] > 0)) return { ok: false, reason: 'no-charge' }
 
     const targetId = this.getOpponentId(actorId)
     const target = targetId ? this.teams.get(targetId) : null
 
     actor.charges[powerup] -= 1
+    actor.playedPowerThisTurn = true
 
     if (powerup === 'teleport') {
-      const before = actor.score
-      const clamp = this._clampAgainstBarrier(actorId, actor.score, TELEPORT_JUMP)
-      actor.score = Math.min(this.summitPoints, actor.score + clamp.applied)
+      const clamp = this._clampAgainstBarrier(actorId, actor.score, TELEPORT_POINTS)
+      actor.score += clamp.applied
       actor.barrierStep = this.getStepIndex(actorId)
       return {
         ok: true,
-        actorScoreDelta: actor.score - before,
+        actorScoreDelta: clamp.applied,
         barrierPlacedAtStep: actor.barrierStep,
       }
     }
 
     if (powerup === 'rope') {
-      actor.ropeBoostRemaining = ROPE_BOOST_ANSWERS
+      actor.ropeBoostRemaining = ROPE_BOOST_TURNS
       let targetDelta = 0
-      if (target && target.score > actor.score) {
-        const before = target.score
-        target.score = Math.max(0, target.score - ROPE_PULL)
-        targetDelta = target.score - before
+      const pull = this.getRopePullPoints(actorId)
+      if (target && pull > 0) {
+        target.score -= pull
+        targetDelta = -pull
       }
       return { ok: true, actorScoreDelta: 0, targetScoreDelta: targetDelta }
     }
@@ -377,6 +408,9 @@ export class NinjaClimbRaceManager {
       }
     }
 
+    const ropeBoosted = team.ropeBoostRemaining > 0
+    if (ropeBoosted) team.ropeBoostRemaining -= 1
+
     if (base <= 0) {
       return {
         base: 0,
@@ -390,9 +424,8 @@ export class NinjaClimbRaceManager {
     }
 
     let afterBoost = base
-    if (team.ropeBoostRemaining > 0) {
-      afterBoost = Math.round(base * ROPE_BOOST_MULTIPLIER)
-      team.ropeBoostRemaining -= 1
+    if (ropeBoosted) {
+      afterBoost = Math.round(base * (1 + ROPE_BONUS_PERCENT / 100))
     }
 
     let afterSmoke = afterBoost
@@ -402,7 +435,8 @@ export class NinjaClimbRaceManager {
     }
 
     const clamp = this._clampAgainstBarrier(teamId, team.score, afterSmoke)
-    team.score = Math.min(this.summitPoints, Math.max(0, team.score + clamp.applied))
+    // Keep the actual points after the summit so the reply turn can break a tie.
+    team.score += clamp.applied
 
     return {
       base,
@@ -418,7 +452,7 @@ export class NinjaClimbRaceManager {
   public setScore(teamId: string, score: number): void {
     const team = this.teams.get(teamId)
     if (!team) return
-    team.score = Math.min(this.summitPoints, Math.max(0, Math.floor(score)))
+    team.score = Math.max(0, Math.floor(score))
   }
 
   public findCrossedShortcut(
@@ -478,7 +512,7 @@ export class NinjaClimbRaceManager {
       applied = clamp.applied
     }
 
-    team.score = Math.min(this.summitPoints, Math.max(0, team.score + applied))
+    team.score = Math.max(0, team.score + applied)
 
     return {
       nodeId: node.id,
@@ -501,6 +535,8 @@ export class NinjaClimbRaceManager {
       if (score > bestScore) {
         bestScore = score
         bestId = id
+      } else if (score === bestScore) {
+        bestId = null
       }
     }
     return bestId

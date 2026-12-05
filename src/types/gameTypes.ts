@@ -88,6 +88,8 @@ export interface GameSetupData {
   intensityTimeLimit: number;
   /** Ninja Climb and Tug of War match length. Regular is the classroom default. */
   gameLength?: 'short' | 'regular' | 'long';
+  /** Score needed to reach the Ninja Climb summit. */
+  ninjaTargetScore?: number;
   limitedGuesses: number | null;
   powerups: PowerupsData;
   splashPowerups?: SplashPowerupsData;

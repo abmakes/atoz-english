@@ -299,6 +299,7 @@ const GameContainer: React.FC<GameContainerProps> = ({ quizId, gameSlug, quizSum
           powerups: powerupConfig,
           intensityTimeLimit: setupData.intensityTimeLimit,
           gameLength: setupData.gameLength,
+          ninjaTargetScore: setupData.ninjaTargetScore,
           splashPowerups: setupData.splashPowerups,
           ninjaPowerups: setupData.ninjaPowerups,
           rules: ruleConfig, // Assign the RuleConfig object
@@ -447,4 +448,4 @@ const GameContainer: React.FC<GameContainerProps> = ({ quizId, gameSlug, quizSum
   return <>{renderView()}</>;
 };
 
-export default GameContainer; 
+export default GameContainer;

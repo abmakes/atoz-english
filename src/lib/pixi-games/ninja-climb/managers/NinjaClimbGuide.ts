@@ -37,7 +37,11 @@ export class NinjaClimbGuide {
     this.content.position.set((width - this.contentWidth * scale) / 2, (height - this.contentHeight * scale) / 2)
   }
 
-  tutorial(enabled: readonly NinjaPowerupId[], shortcuts: readonly ShortcutNodeDef[]): Promise<boolean> {
+  tutorial(
+    enabled: readonly NinjaPowerupId[],
+    shortcuts: readonly ShortcutNodeDef[],
+    summitPoints: number
+  ): Promise<boolean> {
     const powers = NINJA_POWERUP_DEFINITIONS.filter((def) => enabled.includes(def.id))
     const width = 1120
     const inset = 32
@@ -60,7 +64,7 @@ export class NinjaClimbGuide {
     const tip = new AnswerCloudShape({ width: 310, height: 76, seed: 3 })
     tip.position.set(width - inset - 165, 57)
     this.content.addChild(tip)
-    this.label('Answer fast.\nClimb higher.', tip.x, tip.y, 22)
+    this.label(`Answer fast.\nSummit at ${summitPoints.toLocaleString('en-US')} pts`, tip.x, tip.y, 22)
 
     if (powers.length) {
       const cardWidth = (innerWidth - gap * (powers.length - 1)) / powers.length
@@ -99,7 +103,7 @@ export class NinjaClimbGuide {
       const left = shortcuts.length ? inset + shortcutWidth + gap : inset
       this.tutorialCard(left, lowerY, width - inset - left, lowerHeight)
       this.label('Using power-ups', left + 25, lowerY + 33, 23).anchor.x = 0
-      const steps = ['Pick a cloud', 'Press Submit', 'Choose when to use power-ups']
+      const steps = ['Pick a cloud', 'Press Submit', 'Use one power per turn']
       steps.forEach((step, index) => {
         const y = lowerY + 77 + index * 41
         this.label('•', left + 29, y, 22, undefined, this.palette.accent)

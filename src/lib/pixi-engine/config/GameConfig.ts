@@ -280,6 +280,8 @@ export interface GameConfig {
    * Short is a quick round, regular is the classroom default, long repeats more.
    */
   gameLength?: 'short' | 'regular' | 'long';
+  /** Score needed to reach the Ninja Climb summit. */
+  ninjaTargetScore?: number;
 
   /** Splash Dash floating pickup power-ups (ignored by Score Attack). */
   splashPowerups?: {
@@ -533,6 +535,7 @@ export function createGameConfig(
         powerups: mergedPowerups, // Use the merged powerup config
         intensityTimeLimit: partialConfig.intensityTimeLimit ?? DEFAULT_GAME_CONFIG.intensityTimeLimit,
         gameLength: partialConfig.gameLength,
+        ninjaTargetScore: partialConfig.ninjaTargetScore,
         audio: partialConfig.audio ?? DEFAULT_GAME_CONFIG.audio,
         // <<< ADDED: Merge questionHandling config >>>
         questionHandling: { 

@@ -27,10 +27,15 @@ import {
 } from '@/lib/pixi-games/ninja-climb/ninjaPowerups';
 import type { SplashPowerupsData, NinjaPowerupsData, QuizDefaultSettings as SharedQuizDefaultSettings } from '@/types/gameTypes';
 import {
+  DEFAULT_NINJA_TARGET_SCORE,
   GAME_LENGTH_OPTIONS,
+  NINJA_TARGET_SCORES,
   formatPlayTime,
-  turnsForGameLength,
+  isNinjaTargetScore,
+  ninjaTurnLimit,
+  tugTurnsForLength,
   type GameLengthId,
+  type NinjaTargetScore,
 } from '@/lib/game-length';
 
 // Define props explicitly, using imported types
@@ -173,6 +178,8 @@ const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
     () => (defaultSettings ? mapQuizSettingsToGameSetup(defaultSettings).intensityTimeLimit : 15)
   );
   const [gameLength, setGameLength] = useState<GameLengthId>('regular');
+  const [ninjaTargetScore, setNinjaTargetScore] = useState<NinjaTargetScore>(DEFAULT_NINJA_TARGET_SCORE);
+  const ninjaQuestionLimit = ninjaTurnLimit(ninjaTargetScore, 2);
   const [limitedGuesses, setLimitedGuesses] = useState<number | null>(
     () => (defaultSettings ? mapQuizSettingsToGameSetup(defaultSettings).limitedGuesses : 3)
   );
@@ -308,23 +315,23 @@ const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
 
   // Effect to load quiz default settings with priority system
   useEffect(() => {
-    if (!resolvedDefaults) {
-      console.log('GameSetupPanel: No quiz defaultSettings found, using component defaults');
-      return;
-    }
-
     try {
       const quizDefaults = resolvedDefaults;
       console.log('GameSetupPanel: Found quiz defaultSettings:', quizDefaults);
 
       // 1. Start with quiz defaults
-      const mappedDefaults = mapQuizSettingsToGameSetup(quizDefaults);
+      const mappedDefaults = quizDefaults
+        ? mapQuizSettingsToGameSetup(quizDefaults)
+        : { ...mapQuizSettingsToGameSetup({}), powerups: DEFAULT_POWERUPS };
 
       // 2. Check for per-quiz localStorage settings
       const quizSpecificStorageKey = `pixi-engine/quiz-settings-${quizId}`;
       const storedQuizSettings = localStorage.getItem(quizSpecificStorageKey);
       
-      let finalSettings = { ...mappedDefaults };
+      let finalSettings: typeof mappedDefaults & {
+        gameLength?: unknown;
+        ninjaTargetScore?: unknown;
+      } = { ...mappedDefaults };
       
       if (storedQuizSettings) {
         try {
@@ -347,10 +354,13 @@ const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
       setSelectedTheme(finalSettings.theme);
       setSelectedGameFeatures(finalSettings.gameFeatures);
       setIntensityTimeLimit(finalSettings.intensityTimeLimit);
-      const storedLength = (finalSettings as { gameLength?: unknown }).gameLength;
+      const storedLength = finalSettings.gameLength;
       if (storedLength === 'short' || storedLength === 'regular' || storedLength === 'long') {
         setGameLength(storedLength);
       }
+      setNinjaTargetScore(isNinjaTargetScore(finalSettings.ninjaTargetScore)
+        ? finalSettings.ninjaTargetScore
+        : DEFAULT_NINJA_TARGET_SCORE);
       setLimitedGuesses(finalSettings.limitedGuesses);
       setPowerups({ ...DEFAULT_POWERUPS, ...finalSettings.powerups });
       
@@ -464,6 +474,11 @@ const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
     saveQuizSettings({ gameLength: value });
   };
 
+  const handleNinjaTargetScore = (value: NinjaTargetScore) => {
+    setNinjaTargetScore(value);
+    saveQuizSettings({ ninjaTargetScore: value });
+  };
+
   const handleGuessesClick = (value: number) => {
     const newValue = limitedGuesses === value ? null : value;
     setLimitedGuesses(newValue);
@@ -507,7 +522,8 @@ const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
       theme: selectedTheme,
       gameFeatures: selectedGameFeatures,
       intensityTimeLimit,
-      gameLength: isNinjaClimb || isTugOfWar ? gameLength : undefined,
+      gameLength: isTugOfWar ? gameLength : undefined,
+      ninjaTargetScore: isNinjaClimb ? ninjaTargetScore : undefined,
       // While limited-guesses UI is hidden, keep the feature inactive
       limitedGuesses: SHOW_LIMITED_GUESSES ? limitedGuesses : null,
       powerups,
@@ -725,7 +741,33 @@ const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
             </div>
           </div>
 
-          {(isNinjaClimb || isTugOfWar) && (
+          {isNinjaClimb && (
+            <div className="optionBox">
+              <h3 id="ninja-target-score" className="mb-2 text-md font-semibold text-[var(--text-color)]">
+                Summit target
+              </h3>
+              <div className="buttonGroup flex-wrap" role="group" aria-labelledby="ninja-target-score">
+                {NINJA_TARGET_SCORES.map((score) => (
+                  <button
+                    key={score}
+                    type="button"
+                    aria-pressed={ninjaTargetScore === score}
+                    onClick={() => handleNinjaTargetScore(score)}
+                    className={`buttonChoice ${ninjaTargetScore === score ? 'buttonChoiceActive' : ''}`}
+                  >
+                    {score.toLocaleString('en-US')}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-center text-sm text-[var(--text-color)]" aria-live="polite">
+                Up to {ninjaQuestionLimit} questions total.
+                {' '}{formatPlayTime(ninjaQuestionLimit, intensityTimeLimit)} of question time
+                at the full timer, plus animations. Reaching the summit can finish the race sooner.
+              </p>
+            </div>
+          )}
+
+          {isTugOfWar && (
           <div className={'optionBox'}>
             <h3 className={`font-semibold mb-2 text-md text-[var(--text-color)]`}>
               How long to play
@@ -744,15 +786,10 @@ const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
             </div>
             <p className="mt-2 text-center text-sm text-[var(--text-color)]">
               {resolvedQuestionCount > 0
-                ? isTugOfWar
-                  ? `${formatPlayTime(
-                      turnsForGameLength(initialGameSlug, resolvedQuestionCount, 2, gameLength),
+                ? `${formatPlayTime(
+                      tugTurnsForLength(resolvedQuestionCount, 2, gameLength),
                       intensityTimeLimit
                     )}. A team can win sooner by hanging 3 banners.`
-                  : `${formatPlayTime(
-                      turnsForGameLength(initialGameSlug, resolvedQuestionCount, 2, gameLength),
-                      intensityTimeLimit
-                    )} to the summit.`
                 : 'The time estimate appears once this quiz has questions.'}
             </p>
           </div>

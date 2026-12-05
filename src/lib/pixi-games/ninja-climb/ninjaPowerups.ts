@@ -2,6 +2,11 @@
 
 export type NinjaPowerupId = 'teleport' | 'rope' | 'smoke'
 
+export const TELEPORT_POINTS = 80
+export const BARRIER_MAX_LOSS = 30
+export const ROPE_BONUS_PERCENT = 35
+export const ROPE_BOOST_TURNS = 2
+
 export const SHORTCUT_ART = {
   forest: '/images/ninja-climb/shortcut_forest.webp',
   cave: '/images/ninja-climb/shortcut_cave.webp',
@@ -38,15 +43,15 @@ export const NINJA_POWERUP_DEFINITIONS: Array<{
     label: 'Shadow Teleport',
     shortName: 'Teleport',
     playerHint: 'Jump forward and leave a barrier.',
-    description: 'Jump +120 and drop a barrier behind you.',
+    description: `Jump +${TELEPORT_POINTS}. Your barrier can take up to ${BARRIER_MAX_LOSS} points off a rival’s climb.`,
     hotkey: 'Z',
   },
   {
     id: 'rope',
     label: 'Kunai Rope',
     shortName: 'Rope',
-    playerHint: 'Boost your next 3 scores. Pull back a rival who is ahead.',
-    description: 'Pull a rival who is ahead back up to 50 points; +50% on your next 3 scores.',
+    playerHint: `Halve the gap if you’re behind. Boost your next ${ROPE_BOOST_TURNS} turns.`,
+    description: `Pull the rival back by half their lead. Correct answers give +${ROPE_BONUS_PERCENT}% for ${ROPE_BOOST_TURNS} turns, including this one.`,
     hotkey: 'X',
   },
   {
@@ -61,9 +66,24 @@ export const NINJA_POWERUP_DEFINITIONS: Array<{
 
 export function drawNinjaPowerupOffer(
   pool: readonly NinjaPowerupId[],
-  random: () => number
+  random: () => number,
+  scoreLead = 0
 ): NinjaPowerupId[] {
   const remaining = Array.from(new Set(pool))
+  // Keep small leads neutral, then ease toward the full adjustment at 240 points.
+  const bias = Math.min(1, Math.max(0, (Math.abs(scoreLead) - 80) / 160))
+  if (remaining.length === 3 && bias > 0) {
+    const focus = scoreLead < 0 ? 'rope' : 'teleport'
+    const neutralChance = 2 / 3
+    const fullBiasChance = scoreLead < 0 ? 0.9 : 0.4
+    const chance = neutralChance + (fullBiasChance - neutralChance) * bias
+    const others = remaining.filter((id) => id !== focus)
+    const offer: NinjaPowerupId[] = random() < chance
+      ? [focus, others[Math.floor(random() * others.length)]]
+      : others
+    return random() < 0.5 ? offer : offer.reverse()
+  }
+
   const offer: NinjaPowerupId[] = []
   while (remaining.length && offer.length < 2) {
     const [pick] = remaining.splice(Math.floor(random() * remaining.length), 1)

@@ -16,8 +16,8 @@ export class NinjaClimbQuestionSequencer {
     questions: Readonly<QuestionData[]>,
     numTeams: number,
     options?: {
-      /** Minimum turns to schedule (usually sized for summit climb). */
-      minTurns?: number
+      /** Maximum question turns, rounded down to a complete team round. */
+      turnLimit?: number
       randomize?: boolean
       rng?: () => number
     }
@@ -32,16 +32,18 @@ export class NinjaClimbQuestionSequencer {
     const rng = options?.rng ?? Math.random
     const randomize = options?.randomize !== false
     const unique = randomize ? this._shuffle([...questions], rng) : [...questions]
-    const cycleLen = unique.length * numTeams
-    const minTurns = Math.max(cycleLen, options?.minTurns ?? cycleLen)
-    const cyclesNeeded = Math.max(1, Math.ceil(minTurns / cycleLen))
+    const limit = options?.turnLimit ?? unique.length * numTeams
+    const fullRounds = Math.max(1, Math.floor(limit / numTeams))
+    this._totalQuestionsToAsk = fullRounds * numTeams
 
-    for (let c = 0; c < cyclesNeeded; c++) {
-      const order = c === 0 ? unique : this._shuffle([...unique], rng)
-      this._schedule.push(...dealQuestionsAcrossTeams(order, numTeams))
+    while (this._schedule.length < this._totalQuestionsToAsk) {
+      const order = this._schedule.length === 0 || !randomize
+        ? unique
+        : this._shuffle([...unique], rng)
+      const remainingTurns = this._totalQuestionsToAsk - this._schedule.length
+      const cycle = dealQuestionsAcrossTeams(order, numTeams).slice(0, remainingTurns)
+      this._schedule.push(...cycle)
     }
-
-    this._totalQuestionsToAsk = this._schedule.length
   }
 
   public getNextQuestion(): QuestionData | null {
@@ -78,10 +80,6 @@ export class NinjaClimbQuestionSequencer {
 }
 
 /**
- * How many turns to schedule so a typical correct climb can reach the summit.
- * Uses a conservative ~50 pts / correct answer floor.
- */
-/**
  * One coverage cycle. Turn `t` belongs to team `t % numTeams` and receives the
  * next question that team has not yet seen, walking forward through the list.
  */
@@ -115,11 +113,12 @@ export function dealQuestionsAcrossTeams(
   return schedule
 }
 
+/** Convert a summit target and pacing assumption to complete team rounds. */
 export function estimateTurnsForSummit(
   summitPoints: number,
   numTeams: number,
-  pointsPerCorrect = 50
+  pointsPerTurn = 50
 ): number {
-  const answersPerTeam = Math.max(1, Math.ceil(summitPoints / Math.max(1, pointsPerCorrect)))
-  return answersPerTeam * Math.max(1, numTeams)
+  const turnsPerTeam = Math.max(1, Math.ceil(summitPoints / Math.max(1, pointsPerTurn)))
+  return turnsPerTeam * Math.max(1, numTeams)
 }

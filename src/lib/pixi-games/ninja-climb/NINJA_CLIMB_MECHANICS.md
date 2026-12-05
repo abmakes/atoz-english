@@ -8,25 +8,23 @@ Two teams alternate answering multiple-choice questions. Correct answers award c
 
 ### Summit
 
-`SUMMIT_POINTS = max(480, uniqueQuestions * 80)`
-
-`totalSteps = ceil(SUMMIT_POINTS / POINTS_PER_STEP)`
-
-The 480 floor keeps climbs long enough for rope/teleport fights to matter.
+Teachers choose 600, 800, 1,000, or 1,200 points in setup. The default is 1,200.
+The mountain has `ceil(target / POINTS_PER_STEP)` steps. Scores can exceed the
+target on the last turn, so both teams reaching the summit does not force a tie.
 
 ### Correct answer (always includes a time bonus)
 
 - **Basic:** `50 + round(25 * remainingTimeFraction)` → range 50–75
 - **Boosted:** `50 + round(50 * remainingTimeFraction)` → range 50–100
-- **Wrong / timeout:** `0` (no reverse climb; does not burn rope/smoke charges)
+- **Wrong / timeout:** `0`. The turn counts toward Rope's duration. Smoke stays until an answer scores.
 
 ### Gain pipeline
 
 For any positive point gain:
 
-1. Rope boost ×1.5 (if actor has charges remaining)
+1. Rope boost ×1.35 (for two of the actor's turns, starting on activation)
 2. Smoke ×0.7 (if actor is smoked)
-3. Opponent barrier clamp by **step index** (cannot pass barrier step; excess discarded; barrier shatters)
+3. When movement would pass an opponent's barrier, it shatters and takes up to 30 points off that gain.
 4. Apply via `ScoringManager` / race state
 
 Teleport and ladder gains use the same barrier clamp.
@@ -37,11 +35,18 @@ Teleport and ladder gains use the same barrier clamp.
 
 | Id | Name | Effect |
 |----|------|--------|
-| `teleport` | Shadow Teleport | +120 instantly; drop barrier at new **step** |
-| `rope` | Kunai Rope | Pull an opponent who is strictly ahead back up to 50; actor gets +50% on next 3 scoring answers. The projectile fires only toward a higher ledge. |
+| `teleport` | Shadow Teleport | +80 instantly and a barrier at the new step |
+| `rope` | Kunai Rope | Pull a rival who is ahead back by half their lead, rounded down. The power button previews the pull before the player commits. The actor earns 35% more on correct answers for two of their turns. |
 | `smoke` | Smoke Bomb | Opponent −30% on next 2 scoring answers |
 
-Playable on your turn before answering (`Z` / `X` / `C` or the question-bar buttons). The active team's held powers and counts appear under **Use power-up**. A teacher-paced tutorial introduces the race before the first question.
+Play one power per turn before answering (`Z` / `X` / `C` or the question-bar buttons). Spare charges carry over. The active team's held powers and counts appear under **Use power-up**.
+
+When all three powers are available, earned offers favor Rope for a trailing team
+and show Teleport less often to a leading team. Both offers use the score gap
+at the start of the round. Gaps up to 80 points use the
+usual two-in-three chance for each power to appear. The adjustment grows until
+a 240-point gap, when the trailing team sees Rope on 90% of offers and the
+leading team sees Teleport on 40%. It affects the offered choices only.
 
 ## Shortcuts
 
@@ -60,8 +65,8 @@ When the quiz pool is short relative to summit height, questions **recycle in co
 
 1. Turns alternate teams and deal the next different question (team A gets Q1, team B gets Q2, team A gets Q3, …).
 2. Within a cycle, a question is not repeated for anyone until every team has seen every question. The same team never sees the same question twice in that cycle.
-3. Extra cycles are scheduled so there are enough turns for a typical climb to the summit.
-4. Setup offers Short, Regular, and Long. Regular is today's summit (`max(480, questions × 80)`). Short is about half that height (never under 240). Long is twice as tall. The setup screen estimates minutes from the question timer.
+3. The 600, 800, 1,000, and 1,200 targets allow up to 30, 40, 50, and 60 total questions respectively. If needed, the final cycle stops after a complete team round.
+4. The setup screen estimates question time from the timer and question limit. A team reaching the summit can finish the race earlier.
 
 ## Trail & occupancy
 
