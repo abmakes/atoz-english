@@ -1,3 +1,5 @@
+import { EXTRA_LIFE_AT, frameForCorrect } from './rules'
+
 export const QUESTIONS_PER_FLOOR = 10
 export const QUICK_QUESTIONS_PER_FLOOR = 3
 
@@ -17,14 +19,27 @@ export const TOWER_FLOORS: readonly TowerFloor[] = [
   { name: 'Front door', color: '#ffd269', landing: 1447, hazards: ['none'] },
   { name: 'Tomato splats', color: '#84c8f4', landing: 1267, hazards: ['tomato'], actor: 'pig' },
   { name: 'Cracked screen', color: '#a9d773', landing: 1147, hazards: ['crack'], actor: 'crocodile' },
-  { name: 'Smoke clouds', color: '#f5a0b3', landing: 1027, hazards: ['smoke'], actor: 'pig' },
+  { name: 'Bamboo pokes', color: '#f5a0b3', landing: 1027, hazards: ['bamboo'], actor: 'crocodile' },
   { name: 'Flickering flames', color: '#baabed', landing: 914, hazards: ['fire'], actor: 'crocodile' },
   { name: 'Hose spray', color: '#ffc28a', landing: 792, hazards: ['water'], actor: 'pig' },
-  { name: 'Bamboo knocks', color: '#8edac2', landing: 677, hazards: ['bamboo'], actor: 'crocodile' },
+  { name: 'Smoke clouds', color: '#8edac2', landing: 677, hazards: ['smoke'], actor: 'pig' },
   { name: 'Shaking tower', color: '#ffa48e', landing: 547, hazards: ['shake'], actor: 'both' },
   { name: 'Rock barrage', color: '#99bffc', landing: 431, hazards: ['crack', 'shake'], actor: 'both' },
   { name: 'Race to the gong', color: '#f3bc5e', landing: 299, hazards: ['fire', 'smoke', 'shake'], actor: 'both' },
 ]
+
+export function towerRunRules(quick?: boolean) {
+  const questionsPerFloor = quick ? QUICK_QUESTIONS_PER_FLOOR : QUESTIONS_PER_FLOOR
+  return {
+    questionsPerFloor,
+    goalCorrect: TOWER_FLOORS.length * questionsPerFloor,
+    extraLifeAt: EXTRA_LIFE_AT / QUESTIONS_PER_FLOOR * questionsPerFloor,
+  }
+}
+
+export function towerFrameForCorrect(correct: number, questionsPerFloor: number) {
+  return frameForCorrect((floorForCorrect(correct, questionsPerFloor) - 1) * QUESTIONS_PER_FLOOR)
+}
 
 export type TowerCelebration = { kind: 'fist' | 'aura'; label: string }
 

@@ -5,6 +5,7 @@ import { TOWER_FLOORS, type TowerHazard, type TowerActor, type TowerScene } from
 import { sceneShell } from './HomeworkScreens'
 import { artwork, between, clamp, ease, oval, preloadTowerArt, ready, sprite, TILE } from './towerArt'
 import { drawRock } from './TowerHazards'
+import { paintBamboo, paintDrip, paintFlame, paintFracture, paintSmoke } from './towerEffectsArt'
 import styles from './tower.module.css'
 
 const WIDTH = 1024
@@ -53,10 +54,6 @@ function attackFor(actor: TowerActor | undefined, hazards: readonly TowerHazard[
 }
 
 function drawProjectile(ctx: CanvasRenderingContext2D, type: TowerHazard, x: number, y: number, t: number) {
-  if (type === 'bamboo') {
-    artwork(ctx, 'bamboo', x, y, 127, -1.55)
-    return
-  }
   if (type === 'crack') {
     drawRock(ctx, x, y, 17, t * 5)
     return
@@ -65,7 +62,7 @@ function drawProjectile(ctx: CanvasRenderingContext2D, type: TowerHazard, x: num
     oval(ctx, x, y, 14, 13, '#e94b45')
     oval(ctx, x + 2, y - 12, 8, 3, '#517638')
   } else if (type === 'fire') {
-    artwork(ctx, 'flame', x, y, 39, t * .7)
+    paintFlame(ctx, x, y + 13, 41, 'small', t * 950)
   } else if (type === 'water') {
     oval(ctx, x, y, 9, 15, '#6bd8f4')
     oval(ctx, x - 3, y - 5, 4, 5, '#e8fbff')
@@ -75,28 +72,30 @@ function drawProjectile(ctx: CanvasRenderingContext2D, type: TowerHazard, x: num
   }
 }
 
-function drawImpact(ctx: CanvasRenderingContext2D, type: TowerHazard, x: number, y: number, age: number) {
-  const spread = ease(age / 390)
+function drawImpact(ctx: CanvasRenderingContext2D, type: TowerHazard, x: number, y: number, age: number, reduced: boolean) {
+  const time = reduced ? 260 : age
+  const spread = ease(time / 390)
   if (type === 'tomato') {
     artwork(ctx, 'splat', x, y, 62 + spread * 24)
   } else if (type === 'fire') {
-    artwork(ctx, 'flame', x, y - 12, 83, 0, 1 + Math.sin(age / 58) * .065)
-  } else if (type === 'smoke' || type === 'water') {
+    paintFlame(ctx, x - 46, y + 26, 51, 'small', time, reduced)
+    paintFlame(ctx, x + 26, y + 34, 101, 'large', time + 135, reduced)
+  } else if (type === 'smoke') {
+    paintSmoke(ctx, x, y + 27, 115, (time + 210) / 1450)
+  } else if (type === 'water') {
+    paintDrip(ctx, x - 15, y - 15, 124, 9, (time + 240) / 1540)
+    paintDrip(ctx, x + 29, y - 3, 151, 11, time / 1540)
+  } else if (type === 'crack') {
+    paintFracture(ctx, x, y, 51, time, 2, 'wood')
+    if (time < 440 && !reduced) {
+      const fall = time / 440
+      drawRock(ctx, x + 31 * fall, y + 85 * fall * fall, 15 - 7 * fall, 5 + fall * 5)
+    }
+  } else if (type === 'shake') {
     for (let i = 0; i < 6; i += 1) {
-      const wobble = Math.sin(age / 90 + i * 1.9)
-      const rise = type === 'smoke' ? -i * 6 - spread * 19 : i * 5
-      oval(ctx, x - 24 + i * 10 + wobble * 6, y + rise, type === 'smoke' ? 24 : 5,
-        type === 'smoke' ? 16 : 9, type === 'smoke' ? '#c0b6d09a' : '#7de1fb')
-    }
-  } else {
-    for (let i = 0; i < 7; i += 1) {
       const angle = i * 2.4
-      const distance = 8 + spread * (26 + i * 4)
+      const distance = 8 + spread * (24 + i * 4)
       oval(ctx, x + Math.cos(angle) * distance, y + Math.sin(angle) * distance, 5, 3, '#e8d7ab')
-    }
-    if (type === 'crack') {
-      arc(ctx, x, y - 22, x - 19, y + 29, '#4d3a36', 3)
-      arc(ctx, x, y, x + 22, y + 12, '#4d3a36', 3)
     }
   }
 }
@@ -116,13 +115,20 @@ function drawGroundAttack(ctx: CanvasRenderingContext2D, scene: TowerScene, time
 
     if (type === 'none' || time < 800) continue
     if (type === 'shake') {
-      drawImpact(ctx, 'shake', left ? 276 : 744, GROUND - 48, time % 460)
+      drawImpact(ctx, 'shake', left ? 276 : 744, GROUND - 48, time % 460, reduced)
       continue
     }
     const throwX = x + (left ? 40 : -44)
     const throwY = GROUND - 106
     const targetX = left ? 410 : 610
     const targetY = goal.landing - 46
+    if (type === 'bamboo') {
+      const reach = reduced ? 1 : ease((time - 800) / (ARRIVAL - 800)) * (1 - ease((time - 2400) / 600))
+      paintBamboo(ctx, { x: throwX, y: throwY + 30 }, {
+        x: between(throwX, targetX, reach), y: between(throwY - 85, targetY, reach),
+      }, 26)
+      continue
+    }
     const progress = reduced ? 1 : clamp((time - 800) / (ARRIVAL - 800))
     if (progress < 1) {
       const drawFlyer = (t: number) => {
@@ -137,7 +143,7 @@ function drawGroundAttack(ctx: CanvasRenderingContext2D, scene: TowerScene, time
         drawFlyer(progress)
       }
     } else {
-      drawImpact(ctx, type, targetX, targetY, time - ARRIVAL)
+      drawImpact(ctx, type, targetX, targetY, time - ARRIVAL, reduced)
     }
   }
 }

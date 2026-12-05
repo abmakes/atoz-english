@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { challengeSeconds, CHALLENGE_GOAL, shouldShake } from '@/lib/homework/rules'
-import { floorForCorrect, QUESTIONS_PER_FLOOR, QUICK_QUESTIONS_PER_FLOOR, sceneAfterCorrect, towerAnswerCelebrations, TOWER_FLOORS } from '@/lib/homework/tower'
+import { challengeSeconds, CHALLENGE_GOAL, gradeChallengeTap, shouldShake, STARTING_LIVES } from '@/lib/homework/rules'
+import { floorForCorrect, QUESTIONS_PER_FLOOR, QUICK_QUESTIONS_PER_FLOOR, sceneAfterCorrect, towerAnswerCelebrations, towerFrameForCorrect, towerRunRules, TOWER_FLOORS } from '@/lib/homework/tower'
 
 describe('homework tower progression', () => {
   it('keeps each set of ten correct answers on its floor before climbing', () => {
@@ -54,5 +54,27 @@ describe('homework tower celebrations', () => {
     expect(speed).toEqual({ recentTimes: [], celebrations: [{ kind: 'aura', label: 'Super fast!' }] })
     expect(towerAnswerCelebrations(true, 6, speed.recentTimes, 200)).toEqual({ recentTimes: [200], celebrations: [] })
     expect(towerAnswerCelebrations(false, 9, [900, 1100], 300)).toEqual({ recentTimes: [], celebrations: [] })
+  })
+})
+
+describe('quick challenge score replay', () => {
+  it('reuses the floor clock and caps a successful score at thirty', () => {
+    const { questionsPerFloor, goalCorrect, extraLifeAt } = towerRunRules(true)
+    let livesLeft = STARTING_LIVES
+    let extraLifeGranted = false
+    for (let correctCount = 0; correctCount < goalCorrect; correctCount += 1) {
+      const frame = towerFrameForCorrect(correctCount, questionsPerFloor)
+      expect(frame.seconds).toBe(challengeSeconds(Math.floor(correctCount / questionsPerFloor) * QUESTIONS_PER_FLOOR))
+      const grade = gradeChallengeTap({
+        correctCount, livesLeft, extraLifeGranted, goalCorrect, extraLifeAt,
+        runStartedAtMs: 0, questionStartedAtMs: 0, timeLimitMs: frame.timeLimitMs, nowMs: 1200,
+        timedOut: false, selectedAnswer: 'a', correctAnswer: 'a',
+      })
+      livesLeft = grade.livesLeft
+      extraLifeGranted = grade.extraLifeGranted
+      expect(livesLeft).toBe(grade.correctCount >= 6 ? 2 : 1)
+      expect(grade.endReason).toBe(grade.correctCount === 30 ? 'COMPLETE' : null)
+      expect(grade.reachedHundred).toBe(false)
+    }
   })
 })

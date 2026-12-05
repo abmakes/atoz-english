@@ -93,7 +93,7 @@ export type ChallengeGrade = {
   correctCount: number
   livesLeft: number
   extraLifeGranted: boolean
-  endReason: 'WRONG' | 'TIMEOUT' | 'HUNDRED' | null
+  endReason: 'WRONG' | 'TIMEOUT' | 'HUNDRED' | 'COMPLETE' | null
   reachedHundred: boolean
   timeToHundredMs: number | null
   durationMs: number
@@ -114,6 +114,7 @@ export function gradeChallengeTap(input: {
   selectedAnswer: string
   correctAnswer: string
   extraLifeAt?: number
+  goalCorrect?: number
 }): ChallengeGrade {
   const elapsed = Math.max(0, input.nowMs - input.questionStartedAtMs)
   const timedOut = input.timedOut || answerIsLate(elapsed, input.timeLimitMs)
@@ -134,6 +135,8 @@ export function gradeChallengeTap(input: {
     if (reachedHundred) {
       endReason = 'HUNDRED'
       timeToHundredMs = Math.max(0, input.nowMs - input.runStartedAtMs)
+    } else if (correctCount >= (input.goalCorrect ?? CHALLENGE_GOAL)) {
+      endReason = 'COMPLETE'
     }
   } else {
     livesLeft -= 1

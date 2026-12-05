@@ -52,6 +52,7 @@ export const challengeSyncSchema = z.object({
   studentName: studentNameSchema,
   clientKey: clientKeySchema,
   startedAt: z.string().datetime({ offset: true }),
+  quick: z.boolean().optional(),
   events: z
     .array(
       z.object({

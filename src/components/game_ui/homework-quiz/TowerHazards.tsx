@@ -2,12 +2,12 @@
 
 import { useEffect, useRef } from 'react'
 import { TOWER_FLOORS, type TowerHazard } from '@/lib/homework/tower'
-import { artwork, between, CELEBRATION_MS, clamp, ease, oval, sprite } from './towerArt'
+import { artwork, between, CELEBRATION_MS, clamp, ease, sprite } from './towerArt'
+import { paintBamboo, paintDrip, paintFlame, paintFracture, paintSmoke, type EffectPoint as Point } from './towerEffectsArt'
 import styles from './tower.module.css'
 
 export type TowerReactionKind = 'fist' | 'aura' | 'scared'
 
-type Point = { x: number; y: number }
 type Targets = { question: Point; positions: Point[] }
 
 function center(target: DOMRect, canvas: DOMRect): Point {
@@ -49,56 +49,6 @@ export function drawRock(ctx: CanvasRenderingContext2D, x: number, y: number, si
   ctx.restore()
 }
 
-function glass(ctx: CanvasRenderingContext2D, point: Point, radius: number, amount: number, seed: number) {
-  const { x, y } = point
-  const r = radius * ease(amount)
-  if (r <= 0) return
-  const impact = ovalRing(x, y, Math.min(17, r * .22), seed)
-  ctx.save()
-  ctx.lineJoin = 'round'
-  ctx.lineCap = 'round'
-  poly(ctx, impact)
-  ctx.closePath()
-  ctx.fillStyle = 'rgba(215,227,234,.90)'
-  ctx.fill()
-  ctx.strokeStyle = '#364c61'
-  ctx.lineWidth = 2.1
-  ctx.stroke()
-
-  impact.forEach((root, i) => {
-    const angle = Math.atan2(root.y - y, root.x - x)
-    const length = r * (i % 3 === 0 ? 1.28 : i % 2 === 0 ? .83 : .63)
-    const bend = (i % 2 ? .18 : -.19)
-    const mid = { x: x + Math.cos(angle + bend) * length * .44, y: y + Math.sin(angle + bend) * length * .44 }
-    const tip = { x: x + Math.cos(angle - bend * .42) * length, y: y + Math.sin(angle - bend * .42) * length }
-    const fork = { x: mid.x + Math.cos(angle + bend * 2) * length * .44, y: mid.y + Math.sin(angle + bend * 2) * length * .44 }
-    poly(ctx, [root, mid, tip])
-    ctx.lineWidth = 3.4
-    ctx.strokeStyle = '#f1f9ff'
-    ctx.stroke()
-    ctx.lineWidth = 1.9
-    ctx.strokeStyle = '#435365'
-    ctx.stroke()
-    if (i % 2 === 0) {
-      poly(ctx, [mid, tip, fork])
-      ctx.fillStyle = 'rgba(105,150,174,.33)'
-      ctx.fill()
-      poly(ctx, [mid, fork])
-      ctx.lineWidth = 1.2
-      ctx.stroke()
-    }
-  })
-  ctx.restore()
-}
-
-function ovalRing(x: number, y: number, radius: number, seed: number): Point[] {
-  return Array.from({ length: 10 }, (_, i) => {
-    const angle = i * Math.PI / 5 + seed * .75
-    const length = radius * (i % 2 === 0 ? 1 : .68)
-    return { x: x + Math.cos(angle) * length, y: y + Math.sin(angle) * length }
-  })
-}
-
 const seedOffsets = [0, -.15, .15, -.1, .12]
 
 function aim(targets: Targets, index: number, width: number): Point {
@@ -117,8 +67,63 @@ function drawCracks(ctx: CanvasRenderingContext2D, time: number, targets: Target
       const flight = ease(age / hit)
       drawRock(ctx, between(width + 24, point.x, flight), between(height * .84, point.y, flight), 17 - flight * 5, flight * 4)
     } else {
-      glass(ctx, point, radius, reduced ? 1 : clamp((age - hit) / 230), i)
+      const impact = reduced ? 400 : age - hit
+      paintFracture(ctx, point.x, point.y, radius, impact, i, 'glass')
+      if (impact >= 0 && impact < 285 && !reduced) {
+        const recoil = impact / 285
+        drawRock(ctx, point.x + recoil * 42, point.y + recoil * recoil * 87, 12 - recoil * 4, 4 + recoil * 3)
+      }
     }
+  }
+}
+
+const fireSpread = [
+  { size: 'small', start: 210, span: .34, x: -.22 },
+  { size: 'medium', start: 1070, span: .42, x: .17 },
+  { size: 'large', start: 2060, span: .64, x: -.13 },
+] as const
+
+function drawFire(ctx: CanvasRenderingContext2D, time: number, targets: Targets, width: number, height: number, reduced: boolean) {
+  const frame = reduced ? 3600 : time % 7800
+  const size = Math.min(width, height * .78)
+  const positions = [targets.positions.at(-1) ?? targets.question, targets.question, targets.positions[0]]
+  for (const [i, flame] of fireSpread.entries()) {
+    const age = frame - flame.start
+    if (age <= 0) continue
+    const growth = ease(age / 730)
+    const fade = 1 - ease((frame - 6500 - i * 140) / 920)
+    const point = positions[i]
+    ctx.save()
+    ctx.globalAlpha = growth * fade
+    paintFlame(ctx, point.x + width * flame.x, point.y + size * flame.span * .39,
+      size * flame.span * (.57 + growth * .43), flame.size, age, reduced)
+    ctx.restore()
+  }
+}
+
+function drawBamboo(ctx: CanvasRenderingContext2D, time: number, targets: Targets, width: number, height: number, reduced: boolean) {
+  const beat = 1640
+  const local = reduced ? 530 : time % beat
+  const side = Math.floor(time / beat) % 2 === 0 || reduced ? 1 : -1
+  const thrust = ease((local - 90) / 320) * (1 - ease((local - 695) / 400))
+  if (thrust <= 0) return
+  const reach = Math.max(height * .40, targets.question.y - (side === 1 ? 15 : 0))
+  const base = { x: width * (side === 1 ? .84 : .16), y: height + 64 }
+  const tip = {
+    x: between(base.x, targets.question.x + width * .2 * side, thrust),
+    y: between(height + 35, reach, thrust),
+  }
+  paintBamboo(ctx, base, tip, Math.max(21, width * .094))
+}
+
+function drawWater(ctx: CanvasRenderingContext2D, time: number, targets: Targets, width: number, height: number, reduced: boolean) {
+  const distance = height * .80
+  const top = Math.max(4, Math.min(targets.positions[0].y - height * .18, height * .13))
+  for (const [i, lane] of [.36, .55, .22, .69, .43].entries()) {
+    const age = (reduced ? 1000 + i * 320 : time) - i * 410
+    if (age < 0) continue
+    const phase = (age % 3440) / 2800
+    paintDrip(ctx, width * lane, top + (i % 3) * 14, distance * (1 - i * .055), width * (.034 + (i % 3) * .007), phase)
   }
 }
 
@@ -127,49 +132,39 @@ function drawHazard(ctx: CanvasRenderingContext2D, kind: TowerHazard, time: numb
     drawCracks(ctx, time, targets, width, height, reduced)
     return
   }
-  const cycleLength = kind === 'bamboo' ? 2200 : 1870
-  const cycle = Math.floor(time / cycleLength)
-  const local = time % cycleLength
+  if (kind === 'bamboo') {
+    drawBamboo(ctx, time, targets, width, height, reduced)
+    return
+  }
+  if (kind === 'fire') {
+    drawFire(ctx, time, targets, width, height, reduced)
+    return
+  }
+  if (kind === 'water') {
+    drawWater(ctx, time, targets, width, height, reduced)
+    return
+  }
+  const cycleLength = kind === 'smoke' ? 3240 : 1870
+  const cycle = reduced ? 0 : Math.floor(time / cycleLength)
+  const local = reduced ? 850 : time % cycleLength
   const point = aim(targets, cycle, width)
   const size = Math.min(width, height * .78)
-  const appear = reduced ? 1 : ease((local - 220) / 170)
-  const leave = reduced ? 1 : 1 - ease((local - 1210) / 495)
-  ctx.save()
-  ctx.globalAlpha = appear * leave
-  if (kind === 'tomato') {
+  if (kind === 'smoke') {
+    ctx.save()
+    ctx.globalAlpha = .94
+    paintSmoke(ctx, point.x, point.y + size * .06, size * .75, local / 2850)
+    const next = aim(targets, cycle + 1, width)
+    paintSmoke(ctx, next.x, next.y + size * .07, size * .56, (local - 610) / 2500)
+    ctx.restore()
+  } else if (kind === 'tomato') {
     const hit = reduced ? 1 : clamp((local - 220) / 200)
     const bounce = .62 + .38 * hit + Math.sin(hit * Math.PI) * .31
-    artwork(ctx, 'splat', point.x, point.y + ease((local - 420) / 970) * 13, size * .72 * bounce, (cycle % 3 - 1) * .22, 1 + ease((local - 420) / 970) * .11)
-  } else if (kind === 'bamboo') {
-    const sweep = reduced ? 1 : ease((local - 160) / 390) * (1 - ease((local - 1430) / 500))
-    artwork(ctx, 'bamboo', between(width * 1.18, point.x, sweep), point.y + (1 - sweep) * 36,
-      width * 1.12, .18 + sweep * .18)
-  } else if (kind === 'fire') {
-    const second = aim(targets, cycle + 2, width)
-    const flicker = reduced ? 0 : Math.sin(local / 69) * .07
-    artwork(ctx, 'flame', point.x, point.y, size * .58, flicker, 1 + flicker)
-    ctx.globalAlpha *= .84
-    artwork(ctx, 'flame', second.x, second.y + 14, size * .42, -.11 - flicker, 1 - flicker)
-  } else if (kind === 'smoke') {
-    ctx.globalAlpha *= .94
-    for (let puff = 0; puff < 5; puff += 1) {
-      const x = point.x + (puff - 2) * width * .082
-      const y = point.y + Math.sin(puff * 1.8) * 20 - appear * 17
-      const fog = ctx.createRadialGradient(x, y, 4, x, y, size * .23)
-      fog.addColorStop(0, '#ae9bbc')
-      fog.addColorStop(.63, '#cabbd8d0')
-      fog.addColorStop(1, '#d2c2e300')
-      oval(ctx, x, y, size * .23, size * .23, fog)
-    }
-  } else if (kind === 'water') {
-    for (let drop = 0; drop < 8; drop += 1) {
-      const x = point.x + Math.cos(drop * 2.4) * size * (.07 + drop * .026)
-      const y = point.y + Math.sin(drop * 2.4) * 33 + appear * 19
-      oval(ctx, x, y, 15, 23, '#3b9fc6d6')
-      oval(ctx, x - 4, y - 7, 4, 7, '#dcfcffeb')
-    }
+    ctx.save()
+    ctx.globalAlpha = reduced ? 1 : ease((local - 220) / 170) * (1 - ease((local - 1210) / 495))
+    artwork(ctx, 'splat', point.x, point.y + ease((local - 420) / 970) * 13,
+      size * .72 * bounce, (cycle % 3 - 1) * .22, 1 + ease((local - 420) / 970) * .11)
+    ctx.restore()
   }
-  ctx.restore()
 }
 
 const fistFrames = [1, 2, 3, 4, 5, 6, 7, 8, 9]

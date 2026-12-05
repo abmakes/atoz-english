@@ -122,6 +122,7 @@ export function StartScreen({
   closed,
   busy,
   canChallenge,
+  leaderboard,
   onName,
   onStartQuiz,
   onStartChallenge,
@@ -135,6 +136,7 @@ export function StartScreen({
   closed: boolean
   busy: boolean
   canChallenge: boolean
+  leaderboard: LeaderboardRow[] | null
   onName: (value: string) => void
   onStartQuiz: () => void
   onStartChallenge: () => void
@@ -193,6 +195,7 @@ export function StartScreen({
           </PillButton>
         ) : null}
       </div>
+      {leaderboard && <ChallengeLeaderboard rows={leaderboard} palette={palette} compact />}
     </div>
   )
 }
@@ -510,7 +513,7 @@ export function EndScreen({
   onChallenge: () => void
   onQuickChallenge?: () => void
   onBack?: () => void
-  leaderboard: { name: string; detail: string }[] | null
+  leaderboard: LeaderboardRow[] | null
 }) {
   const [showMistakes, setShowMistakes] = useState(false)
   return (
@@ -582,36 +585,42 @@ export function EndScreen({
           ) : null}
         </div>
       ) : null}
-      {leaderboard ? (
-        <div className="relative mt-28">
-          <Crown />
-          <div
-            className="rounded-[28px] border-[3px] bg-white px-4 pb-4 pt-8"
-            style={{ borderColor: palette.challengeBorder }}
-          >
-            <div
-              className="-mx-4 -mt-8 rounded-t-[24px] px-4 py-3 text-center"
-              style={{ background: palette.challengeBorder }}
-            >
-              <p className="grandstander text-xl font-black" style={{ color: palette.cardInk }}>Challenge Leaderboard</p>
-            </div>
-            {leaderboard.length === 0 ? (
-              <p className="mt-4 text-center text-sm font-semibold" style={{ color: palette.cardInk }}>No challenge scores yet.</p>
-            ) : (
-              <ol className="mt-3 space-y-2">
-                {leaderboard.map((row) => (
-                  <li key={`${row.name}-${row.detail}`} className="flex items-baseline gap-2 text-base font-bold" style={{ color: palette.cardInk }}>
-                    <span className="max-w-[46%] truncate">{row.name}</span>
-                    <span className="mb-1 flex-1 border-b-2 border-dotted" style={{ borderColor: palette.cardInk }} />
-                    <span className="shrink-0">{row.detail}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </div>
-        </div>
-      ) : null}
+      {leaderboard && <ChallengeLeaderboard rows={leaderboard} palette={palette} />}
     </div>
+  )
+}
+
+type LeaderboardRow = { name: string; detail: string }
+
+function ChallengeLeaderboard({ rows, palette, compact = false }: { rows: LeaderboardRow[]; palette: ScreenPalette; compact?: boolean }) {
+  return (
+    <section aria-label="Challenge Leaderboard" className={`relative ${compact ? 'mt-7' : 'mt-28'}`}>
+      {!compact && <Crown />}
+      <div
+        className="rounded-[28px] border-[3px] bg-white px-4 pb-4 pt-8"
+        style={{ borderColor: palette.challengeBorder }}
+      >
+        <div
+          className="-mx-4 -mt-8 rounded-t-[24px] px-4 py-3 text-center"
+          style={{ background: palette.challengeBorder }}
+        >
+          <p className="grandstander text-xl font-black" style={{ color: palette.cardInk }}>Challenge Leaderboard</p>
+        </div>
+        {rows.length === 0 ? (
+          <p className="mt-4 text-center text-sm font-semibold" style={{ color: palette.cardInk }}>No challenge scores yet.</p>
+        ) : (
+          <ol className="mt-3 space-y-2">
+            {rows.map((row) => (
+              <li key={`${row.name}-${row.detail}`} className="flex items-baseline gap-2 text-base font-bold" style={{ color: palette.cardInk }}>
+                <span className="max-w-[46%] truncate">{row.name}</span>
+                <span className="mb-1 flex-1 border-b-2 border-dotted" style={{ borderColor: palette.cardInk }} />
+                <span className="shrink-0">{row.detail}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </section>
   )
 }
 

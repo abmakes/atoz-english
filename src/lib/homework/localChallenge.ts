@@ -9,6 +9,7 @@ type StorableTry = {
   selections: { questionId: string; selectedAnswer: string }[]
   startedAt: string
   queue: string[]
+  quick?: boolean
   currentQuestionId: string | null
 }
 
@@ -85,6 +86,7 @@ async function postChallengeTry<T extends StorableTry>(token: string, clientKey:
       studentName: stored.play.studentName,
       clientKey,
       startedAt: stored.play.startedAt,
+      quick: stored.play.quick,
       events: stored.events,
     }),
     keepalive: true,
