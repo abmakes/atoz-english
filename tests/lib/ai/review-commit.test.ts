@@ -78,7 +78,7 @@ describe('AI review commit helpers', () => {
     expect(stripped[0]).not.toHaveProperty('languageWarnings')
     expect(stripped[0]).not.toHaveProperty('keptWords')
     expect(stripped[0]).not.toHaveProperty('status')
-    expect(stripped[0]).not.toHaveProperty('imageKeyword')
+    expect(stripped[0].imageKeyword).toBe('cat')
     expect(stripped[0].imageUrl).toBe('/images/cat.webp')
     expect(stripped[0].imageMetadata?.searchTerm).toBe('cat')
   })

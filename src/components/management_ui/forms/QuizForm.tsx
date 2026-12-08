@@ -543,6 +543,7 @@ const QuizForm = forwardRef<QuizFormHandle, QuizFormProps>(({
       {isImageModalOpen && (
         <ImageSelectModal 
           isOpen={isImageModalOpen} 
+          initialQuery={activeImageIndex === null ? undefined : questions[activeImageIndex]?.imageKeyword}
           onClose={() => setIsImageModalOpen(false)} 
           onImageSelect={handleImageSelect} 
         />

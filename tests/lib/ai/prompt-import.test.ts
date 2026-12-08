@@ -26,6 +26,7 @@ describe('prompt-import', () => {
     expect(prompt).toContain('correctAnswer')
     expect(prompt).not.toContain('[[')
     expect(prompt).not.toContain('WRITING RULES')
+    expect(prompt).toContain('Include an imageKeyword')
   })
 
   it('parses answers-array JSON', () => {
@@ -73,6 +74,20 @@ describe('prompt-import', () => {
     expect(questions).toHaveLength(1)
     expect(questions[0].correctAnswer).toBe('William Shakespeare')
     expect(questions[0].answers).toHaveLength(4)
+  })
+
+  it('keeps trimmed image keywords and accepts older imports without valid hints', () => {
+    const question = { question: 'Which animal swims?', answers: ['Duck', 'Hen'], correctAnswer: 'Duck' }
+    const [withKeyword, withoutKeyword, invalidKeyword, withImage] = parseImportedQuestionsJson(JSON.stringify([
+      { ...question, imageKeyword: '  duck   on a pond  ' },
+      question,
+      { ...question, imageKeyword: null },
+      { ...question, imageKeyword: 'duck', imageUrl: '/images/duck.webp' },
+    ]))
+    expect(withKeyword.imageKeyword).toBe('duck on a pond')
+    expect(withoutKeyword.imageKeyword).toBeUndefined()
+    expect(invalidKeyword.imageKeyword).toBeUndefined()
+    expect(withImage).toMatchObject({ imageKeyword: 'duck', imageUrl: '/images/duck.webp' })
   })
 
   it('rejects when correctAnswer is not in answers', () => {

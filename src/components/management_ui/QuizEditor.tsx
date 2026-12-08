@@ -131,6 +131,7 @@ export interface Question {
   answers: string[];
   correctAnswer: string;
   imageUrl: string;
+  imageKeyword?: string;
   imageFile: File | null;
   imageMetadata?: {
     pixabayId: number;
@@ -289,6 +290,7 @@ export default function QuizEditor({ mode, quizId, resumeDraftId, creationMethod
         answers: q.answers,
         correctAnswer: q.correctAnswer,
         imageUrl: q.imageUrl,
+        imageKeyword: q.imageKeyword,
         imageMetadata: q.imageMetadata,
         type: q.type,
       })),

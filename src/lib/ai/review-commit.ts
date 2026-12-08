@@ -40,6 +40,7 @@ export function stripReviewSessionFields(
     answers: item.answers,
     correctAnswer: item.correctAnswer,
     imageUrl: item.imageUrl,
+    imageKeyword: item.imageKeyword,
     imageFile: item.imageFile,
     imageMetadata: item.imageMetadata,
     type: item.type,

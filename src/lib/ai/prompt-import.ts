@@ -14,6 +14,7 @@ export interface ImportedQuestion {
   answers: string[];
   correctAnswer: string;
   imageUrl: string;
+  imageKeyword?: string;
   imageFile: null;
   type: QuestionType;
 }
@@ -32,6 +33,7 @@ const csvStyleRowSchema = z.object({
   ]),
   type: z.string().optional(),
   imageUrl: z.string().optional(),
+  imageKeyword: z.string().optional().catch(undefined),
 });
 
 const importedPayloadSchema = z.union([
@@ -103,13 +105,13 @@ export function buildExternalAiPrompt(input: ExternalPromptInput): string {
   const format = type === QuestionType.SORTING
     ? {
         name: 'word-order',
-        example: [{ question: 'Put the words in order.', type, correctAnswer: ['Sam', 'is', 'drawing', 'a cat.'] }],
+        example: [{ question: 'Put the words in order.', type, correctAnswer: ['Sam', 'is', 'drawing', 'a cat.'], imageKeyword: 'child drawing cat' }],
         rules: 'Give the words or short chunks in the one correct order as correctAnswer. Keep names and punctuation intact. The app will display the words as ordering items.',
       }
     : type === QuestionType.MATCHING
       ? {
           name: 'matching',
-          example: [{ question: 'Match each animal to its home.', type, correctAnswer: [{ left: 'bird', right: 'nest' }, { left: 'bee', right: 'hive' }] }],
+          example: [{ question: 'Match each animal to its home.', type, correctAnswer: [{ left: 'bird', right: 'nest' }, { left: 'bee', right: 'hive' }], imageKeyword: 'bird nest tree' }],
           rules: 'Give the intended pairs as correctAnswer. Each left item must match exactly one right item.',
         }
       : {
@@ -130,7 +132,8 @@ Themes / vocabulary: ${themesVocabulary}
 Return ONLY JSON (no markdown, no commentary), as an array like:
 ${JSON.stringify(format.example)}
 
-${format.rules}`;
+${format.rules}
+Include an imageKeyword with 2–5 concrete search words for each question. Escape any double quotes inside JSON strings.`;
 }
 
 export function parseImportedQuestionsJson(
@@ -164,6 +167,7 @@ export function parseImportedQuestionsJson(
     const type = parseQuestionType(row.type, quizOverallType);
     const question = row.question.trim();
     const imageUrl = row.imageUrl?.trim() || PLACEHOLDER_IMAGE;
+    const imageKeyword = row.imageKeyword?.replace(/\s+/g, ' ').trim().slice(0, 100).trim() || undefined;
     if (type === QuestionType.SORTING || type === QuestionType.MATCHING) {
       const value = typeof row.correctAnswer === 'string' ? row.correctAnswer : JSON.stringify(row.correctAnswer);
       const answer = normalizeStructuredAnswer(type, value);
@@ -172,7 +176,7 @@ export function parseImportedQuestionsJson(
           ? `Question ${index + 1}: correctAnswer needs at least two words or chunks in order.`
           : `Question ${index + 1}: correctAnswer needs complete left and right pairs.`);
       }
-      return { question, ...answer, type, imageUrl, imageFile: null };
+      return { question, ...answer, type, imageUrl, imageKeyword, imageFile: null };
     }
 
     const answers = answersFromRow(row);
@@ -192,6 +196,7 @@ export function parseImportedQuestionsJson(
       answers,
       correctAnswer,
       imageUrl,
+      imageKeyword,
       imageFile: null,
       type,
     };

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -17,10 +17,10 @@ import ImageSelectModal from '@/components/management_ui/ImageSelectModal'
 import PasteQuestionImageButton from '@/components/management_ui/PasteQuestionImageButton'
 import type { Question } from '@/components/management_ui/QuizEditor'
 import type { LanguageAuditIssue } from '@/lib/lexicon/types'
+import { stripReviewSessionFields } from '@/lib/ai/review-commit'
 import { Check, Loader2, RefreshCw, Search, Trash2 } from 'lucide-react'
 
 export interface ReviewableQuestion extends Question {
-  imageKeyword?: string
   languageWarnings?: LanguageAuditIssue[]
   keptWords?: string[]
   status?: 'pending' | 'approved' | 'rejected'
@@ -51,7 +51,7 @@ interface AIQuestionReviewPanelProps {
     question: ReviewableQuestion
   ) => Promise<ReviewableQuestion | null>
   /** Quiz generation keeps images. A lesson check hides them and approves with the check button. */
-  purpose?: 'quiz' | 'lesson'
+  purpose?: 'quiz' | 'lesson' | 'import'
   /** Worksheet lines keep the choice row. Sentence lines edit the sentence only. */
   showChoices?: boolean
 }
@@ -86,13 +86,25 @@ function keywordPills(keyword: string | undefined): string[] {
     .filter(Boolean)
 }
 
-async function fetchImageSuggestions(keyword: string): Promise<ImageSuggestion[]> {
+function searchKeyword(item: ReviewableQuestion, imported: boolean): string {
+  const keyword = item.imageKeyword || (imported ? '' : item.correctAnswer || 'classroom')
+  return keyword.trim().replace(/\s+/g, ' ').toLowerCase()
+}
+
+function hasImage(item: ReviewableQuestion): boolean {
+  return Boolean(item.imageUrl && !item.imageUrl.endsWith('/placeholder.webp'))
+}
+
+const IMAGE_SEARCH_WORKERS = 4
+
+async function fetchImageSuggestions(keyword: string, signal: AbortSignal): Promise<ImageSuggestion[]> {
   const suggestions: ImageSuggestion[] = []
   const query = keyword.trim() || 'classroom'
 
   try {
     const stored = await fetch(
-      `/api/images/search?q=${encodeURIComponent(query)}&limit=3`
+      `/api/images/search?q=${encodeURIComponent(query)}&limit=3`,
+      { signal }
     )
     if (stored.ok) {
       const payload = (await stored.json()) as {
@@ -131,13 +143,14 @@ async function fetchImageSuggestions(keyword: string): Promise<ImageSuggestion[]
   if (suggestions.length >= 3) return suggestions.slice(0, 3)
 
   const pixabayKey = process.env.NEXT_PUBLIC_PIXABAY_API_KEY
-  if (!pixabayKey) return suggestions.slice(0, 3)
+  if (!pixabayKey || signal.aborted) return suggestions.slice(0, 3)
 
   try {
     const response = await fetch(
       `https://pixabay.com/api/?key=${pixabayKey}` +
         `&q=${encodeURIComponent(query)}` +
-        `&image_type=photo&safesearch=true&per_page=6`
+        `&image_type=photo&safesearch=true&per_page=6`,
+      { signal }
     )
     if (!response.ok) return suggestions.slice(0, 3)
     const payload = (await response.json()) as {
@@ -178,18 +191,7 @@ async function fetchImageSuggestions(keyword: string): Promise<ImageSuggestion[]
 }
 
 function toPlainQuestions(items: ReviewableQuestion[]): Question[] {
-  return items
-    .filter((item) => item.status === 'approved')
-    .map((item) => ({
-      id: item.id,
-      question: item.question,
-      answers: item.answers,
-      correctAnswer: item.correctAnswer,
-      imageUrl: item.imageUrl,
-      imageFile: item.imageFile,
-      imageMetadata: item.imageMetadata,
-      type: item.type,
-    }))
+  return stripReviewSessionFields(items.filter((item) => item.status === 'approved'))
 }
 
 export default function AIQuestionReviewPanel({
@@ -201,6 +203,7 @@ export default function AIQuestionReviewPanel({
   showChoices = true,
 }: AIQuestionReviewPanelProps) {
   const lessonCheck = purpose === 'lesson'
+  const imported = purpose === 'import'
   const [items, setItems] = useState<ReviewableQuestion[]>(
     initialQuestions.map((question) => ({
       ...question,
@@ -208,10 +211,10 @@ export default function AIQuestionReviewPanel({
       keptWords: question.keptWords ?? [],
     }))
   )
-  const [suggestionsByIndex, setSuggestionsByIndex] = useState<
-    Record<number, ImageSuggestion[]>
-  >({})
-  const [loadingImages, setLoadingImages] = useState<Record<number, boolean>>({})
+  const [suggestionsByKeyword, setSuggestionsByKeyword] = useState(
+    () => new Map<string, ImageSuggestion[] | undefined>()
+  )
+  const searchScope = useRef<AbortController | null>(null)
   const [imageModalIndex, setImageModalIndex] = useState<number | null>(null)
   const [regeneratingIndex, setRegeneratingIndex] = useState<number | null>(null)
   const [warningsOpen, setWarningsOpen] = useState(false)
@@ -227,27 +230,50 @@ export default function AIQuestionReviewPanel({
     )
   }, [initialQuestions])
 
-  const loadSuggestions = useCallback(async (index: number, keyword: string) => {
-    setLoadingImages((current) => ({ ...current, [index]: true }))
-    try {
-      const suggestions = await fetchImageSuggestions(keyword)
-      setSuggestionsByIndex((current) => ({ ...current, [index]: suggestions }))
-    } finally {
-      setLoadingImages((current) => ({ ...current, [index]: false }))
-    }
+  const loadSuggestions = useCallback(async (keyword: string, signal = searchScope.current?.signal) => {
+    if (!keyword || !signal || signal.aborted) return
+    setSuggestionsByKeyword((current) => new Map(current).set(keyword, undefined))
+    const suggestions = await fetchImageSuggestions(keyword, signal)
+    if (!signal.aborted) setSuggestionsByKeyword((current) => new Map(current).set(keyword, suggestions))
   }, [])
 
   useEffect(() => {
     if (lessonCheck) return
-    items.forEach((item, index) => {
-      if (item.status === 'rejected') return
-      if (suggestionsByIndex[index]) return
-      void loadSuggestions(
-        index,
-        item.imageKeyword || item.correctAnswer || 'classroom'
-      )
-    })
-  }, [items, lessonCheck, loadSuggestions, suggestionsByIndex])
+    const controller = new AbortController()
+    searchScope.current = controller
+    const keywords = [...new Set(initialQuestions
+      .filter((item) => item.status !== 'rejected' && (!imported || !hasImage(item)))
+      .map((item) => searchKeyword(item, imported))
+      .filter(Boolean))]
+    setSuggestionsByKeyword(new Map(keywords.map((keyword) => [keyword, undefined])))
+
+    let next = 0
+    async function worker() {
+      while (!controller.signal.aborted && next < keywords.length) {
+        await loadSuggestions(keywords[next++], controller.signal)
+      }
+    }
+    for (let index = 0; index < Math.min(IMAGE_SEARCH_WORKERS, keywords.length); index++) {
+      void worker()
+    }
+    return () => {
+      controller.abort()
+      searchScope.current = null
+    }
+  }, [imported, initialQuestions, lessonCheck, loadSuggestions])
+
+  function applyImageSuggestions() {
+    setItems((current) => current.map((item) => {
+      if (item.status !== 'approved' || hasImage(item)) return item
+      const first = suggestionsByKeyword.get(searchKeyword(item, imported))?.[0]
+      return first ? { ...item, imageUrl: first.url, imageFile: null, imageMetadata: first.metadata } : item
+    }))
+  }
+
+  const pendingImageSearches = [...suggestionsByKeyword.values()].filter((suggestions) => suggestions === undefined).length
+  const availableImages = imported
+    ? items.filter((item) => item.status === 'approved' && !hasImage(item) && suggestionsByKeyword.get(searchKeyword(item, true))?.length).length
+    : 0
 
   const approvedCount = useMemo(
     () => items.filter((item) => item.status === 'approved').length,
@@ -305,20 +331,33 @@ export default function AIQuestionReviewPanel({
 
   return (
     <div className="grandstander space-y-3 pt-2 text-[--text-color] md:pt-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-1 pb-1">
+      <div className={`flex flex-wrap items-center justify-between gap-3 px-1 pb-1 ${imported ? 'sticky top-0 z-10 border-b border-slate-200 bg-white py-2' : ''}`}>
         <div>
           <h3 className="text-lg font-semibold">
-            {lessonCheck ? 'Review these items' : 'Review generated questions'}
+            {lessonCheck ? 'Review these items' : imported ? 'Review imported images' : 'Review generated questions'}
           </h3>
           <p className="text-sm text-slate-600">
             {lessonCheck
               ? 'Edit a line if you need to. The check button approves it. Rejected rows stay out.'
-              : 'Pick an image to approve, or use the buttons below each question.'}
+              : imported
+                ? 'Pick suggestions individually or use the first match for each question. You can add questions before every image is selected.'
+                : 'Pick an image to approve, or use the buttons below each question.'}
           </p>
         </div>
         <Badge className="bg-emerald-700 text-white">
           {approvedCount} approved / {items.length}
         </Badge>
+        {imported && (
+          <div className="flex w-full flex-wrap gap-2">
+            <Button type="button" variant="outline" onClick={onCancel}>Back to JSON</Button>
+            <Button type="button" variant="outline" disabled={pendingImageSearches > 0 || availableImages === 0} onClick={applyImageSuggestions}>
+              {pendingImageSearches > 0 ? 'Finding images…' : 'Use first suggestions'}
+            </Button>
+            <Button type="button" disabled={approvedCount === 0} onClick={handleCommit}>
+              Add {approvedCount} {approvedCount === 1 ? 'question' : 'questions'}
+            </Button>
+          </div>
+        )}
       </div>
 
       {items.map((item, index) => {
@@ -345,7 +384,10 @@ export default function AIQuestionReviewPanel({
           )
         }
 
-        const suggestions = suggestionsByIndex[index] ?? []
+        const keyword = searchKeyword(item, imported)
+        const results = suggestionsByKeyword.get(keyword)
+        const lookingUpImages = suggestionsByKeyword.has(keyword) && results === undefined
+        const suggestions = results ?? []
         const pills = keywordPills(item.imageKeyword)
 
         return (
@@ -423,9 +465,9 @@ export default function AIQuestionReviewPanel({
                 <span className="text-sm font-semibold">Keywords:</span>
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                   {pills.length > 0 ? (
-                    pills.map((pill) => (
+                    pills.map((pill, pillIndex) => (
                       <Badge
-                        key={`${index}-${pill}`}
+                        key={`${index}-${pillIndex}`}
                         variant="secondary"
                         className="h-8 border-[--primary-accent] px-2 pt-1 text-sm text-[--text-color] shadow-[2px_2px_0px_0px_var(--primary-accent-hover)]"
                       >
@@ -443,12 +485,8 @@ export default function AIQuestionReviewPanel({
                     variant="outline"
                     title="New images"
                     className="h-8 px-2"
-                    onClick={() =>
-                      void loadSuggestions(
-                        index,
-                        item.imageKeyword || item.correctAnswer || 'classroom'
-                      )
-                    }
+                    disabled={!keyword || lookingUpImages}
+                    onClick={() => void loadSuggestions(keyword)}
                   >
                     <RefreshCw className="mr-1 h-3.5 w-3.5" />
                     New
@@ -481,25 +519,24 @@ export default function AIQuestionReviewPanel({
               </div>
 
               <div className="grid grid-cols-3 gap-2">
-                {item.imageUrl &&
-                !item.imageUrl.endsWith('/placeholder.webp') &&
+                {hasImage(item) &&
                 !suggestions.some((suggestion) => suggestion.url === item.imageUrl) ? (
                   <div className="overflow-hidden rounded-lg border-2 border-emerald-500">
                     {/* Pasted previews can be a local blob URL before storage finishes. */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={item.imageUrl}
-                      alt="Pasted question image"
+                      alt="Current question image"
                       className="h-24 w-full object-cover"
                     />
                   </div>
                 ) : null}
-                {loadingImages[index] && suggestions.length === 0 ? (
+                {lookingUpImages ? (
                   <div className="col-span-3 flex items-center gap-2 text-sm text-gray-500">
                     <Loader2 className="h-4 w-4 animate-spin" />
                     Loading image ideas…
                   </div>
-                ) : suggestions.length === 0 ? (
+                ) : suggestions.length === 0 && !hasImage(item) ? (
                   <p className="col-span-3 text-sm text-gray-500">
                     No suggestions yet. Use Search to pick an image.
                   </p>
@@ -574,11 +611,8 @@ export default function AIQuestionReviewPanel({
                           ...next,
                           status: 'pending',
                         })
-                        setSuggestionsByIndex((current) => {
-                          const copy = { ...current }
-                          delete copy[index]
-                          return copy
-                        })
+                        const nextKeyword = searchKeyword(next, imported)
+                        if (!suggestionsByKeyword.has(nextKeyword)) void loadSuggestions(nextKeyword)
                       }
                     } finally {
                       setRegeneratingIndex(null)
@@ -598,7 +632,7 @@ export default function AIQuestionReviewPanel({
         )
       })}
 
-      <div className="flex flex-wrap justify-end gap-3 pt-1">
+      {!imported && <div className="flex flex-wrap justify-end gap-3 pt-1">
         <Button type="button" variant="outline" onClick={onCancel}>
           {lessonCheck ? 'Back to pieces' : 'Back to brief'}
         </Button>
@@ -611,7 +645,7 @@ export default function AIQuestionReviewPanel({
             ? `Use ${approvedCount} approved item${approvedCount === 1 ? '' : 's'}`
             : `Add ${approvedCount} approved question${approvedCount === 1 ? '' : 's'} to quiz`}
         </Button>
-      </div>
+      </div>}
 
       <Dialog open={warningsOpen} onOpenChange={setWarningsOpen}>
         <DialogContent className="grandstander max-w-lg bg-white text-[--text-color]">
@@ -659,11 +693,11 @@ export default function AIQuestionReviewPanel({
         </DialogContent>
       </Dialog>
 
-      {!lessonCheck ? <ImageSelectModal
-        isOpen={imageModalIndex !== null}
+      {!lessonCheck && imageModalIndex !== null ? <ImageSelectModal
+        isOpen
+        initialQuery={items[imageModalIndex]?.imageKeyword}
         onClose={() => setImageModalIndex(null)}
         onImageSelect={(imageUrl, metadata, localFile) => {
-          if (imageModalIndex === null) return
           updateItem(imageModalIndex, {
             imageUrl,
             imageMetadata: metadata,

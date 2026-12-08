@@ -5,11 +5,12 @@ import { Check, ClipboardCopy, FileJson } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import AIQuestionReviewPanel, { type ReviewableQuestion } from '@/components/management_ui/AIQuestionReviewPanel'
+import type { Question } from '@/components/management_ui/QuizEditor'
 import { QuestionType } from '@/types/question_types'
 import {
   buildExternalAiPrompt,
   parseImportedQuestionsJson,
-  type ImportedQuestion,
 } from '@/lib/ai/prompt-import'
 
 interface PromptImportFormProps {
@@ -17,7 +18,7 @@ interface PromptImportFormProps {
   quizDescription: string
   tags: string[]
   quizOverallType: QuestionType
-  onAddQuestions: (questions: ImportedQuestion[]) => void
+  onAddQuestions: (questions: Question[]) => void
   className?: string
 }
 
@@ -37,6 +38,7 @@ export default function PromptImportForm({
   const [copied, setCopied] = useState(false)
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [reviewQuestions, setReviewQuestions] = useState<ReviewableQuestion[] | null>(null)
 
   const prompt = useMemo(
     () =>
@@ -77,6 +79,10 @@ export default function PromptImportForm({
     setLoading(true)
     try {
       const questions = parseImportedQuestionsJson(pastedJson, quizOverallType)
+      if (questions.some((question) => question.imageKeyword)) {
+        setReviewQuestions(questions.map((question) => ({ ...question, status: 'approved' })))
+        return
+      }
       onAddQuestions(questions)
       setSuccess(true)
       setPastedJson('')
@@ -85,6 +91,22 @@ export default function PromptImportForm({
     } finally {
       setLoading(false)
     }
+  }
+
+  if (reviewQuestions) {
+    return (
+      <AIQuestionReviewPanel
+        purpose="import"
+        showChoices={false}
+        questions={reviewQuestions}
+        onCancel={() => setReviewQuestions(null)}
+        onCommit={(questions) => {
+          onAddQuestions(questions)
+          setReviewQuestions(null)
+          setPastedJson('')
+        }}
+      />
+    )
   }
 
   return (
@@ -193,6 +215,7 @@ export default function PromptImportForm({
             rows={4}
             className="min-h-[5rem] resize-y border border-slate-200 bg-white font-mono text-xs leading-relaxed shadow-none"
           />
+          <p className="text-xs text-slate-600">Questions with image keywords open in image review.</p>
         </div>
 
         {error ? <p className="text-sm text-red-600">Error: {error}</p> : null}

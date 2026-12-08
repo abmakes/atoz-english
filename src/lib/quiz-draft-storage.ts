@@ -6,6 +6,7 @@ export type DraftQuestion = {
   answers: string[]
   correctAnswer: string
   imageUrl: string
+  imageKeyword?: string
   imageMetadata?: {
     pixabayId: number
     pixabayUser: string
