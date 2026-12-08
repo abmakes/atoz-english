@@ -1,42 +1,18 @@
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-// import { Label } from "@/components/ui/input";
-
-export interface MatchingPair {
-  left: string;
-  right: string;
-}
+import type { MatchingPair } from '@/lib/structured-question';
 
 interface QuestionFormMatchingProps {
-  initialPairs?: MatchingPair[];
-  onSave: (pairs: MatchingPair[]) => void;
+  pairs: MatchingPair[];
+  onChange: (pairs: MatchingPair[]) => void;
 }
 
 export function QuestionFormMatching({ 
-  initialPairs = [{ left: "", right: "" }], 
-  onSave 
+  pairs,
+  onChange,
 }: QuestionFormMatchingProps) {
-  const [pairs, setPairs] = useState<MatchingPair[]>(initialPairs);
-
-  const addPair = () => {
-    setPairs([...pairs, { left: "", right: "" }]);
-  };
-
-  const removePair = (index: number) => {
-    const newPairs = [...pairs];
-    newPairs.splice(index, 1);
-    setPairs(newPairs);
-  };
-
   const updatePair = (index: number, field: 'left' | 'right', value: string) => {
-    const newPairs = [...pairs];
-    newPairs[index][field] = value;
-    setPairs(newPairs);
-  };
-
-  const handleSave = () => {
-    onSave(pairs);
+    onChange(pairs.map((pair, row) => row === index ? { ...pair, [field]: value } : pair));
   };
 
   return (
@@ -49,20 +25,23 @@ export function QuestionFormMatching({
       {pairs.map((pair, index) => (
         <div key={index} className="grid grid-cols-2 gap-4 items-center">
           <Input
+            aria-label={`Pair ${index + 1}, left side`}
             value={pair.left}
             onChange={(e) => updatePair(index, 'left', e.target.value)}
             placeholder="Enter left item"
           />
           <div className="flex items-center gap-2">
             <Input
+              aria-label={`Pair ${index + 1}, right side`}
               value={pair.right}
               onChange={(e) => updatePair(index, 'right', e.target.value)}
               placeholder="Enter right item"
             />
             <Button 
+              type="button"
               variant="destructive" 
               size="sm"
-              onClick={() => removePair(index)}
+              onClick={() => onChange(pairs.filter((_, row) => row !== index))}
               disabled={pairs.length <= 1}
               className="flex-shrink-0"
             >
@@ -72,14 +51,11 @@ export function QuestionFormMatching({
         </div>
       ))}
       
-      <div className="flex justify-between">
-        <Button type="button" onClick={addPair}>
+      <div>
+        <Button type="button" onClick={() => onChange([...pairs, { left: '', right: '' }])}>
           Add Pair
-        </Button>
-        <Button type="button" onClick={handleSave}>
-          Save Matching Question
         </Button>
       </div>
     </div>
   );
-} 
+}

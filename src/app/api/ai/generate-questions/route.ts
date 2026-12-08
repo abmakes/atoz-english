@@ -20,6 +20,7 @@ import { resolveLexicon } from '@/lib/lexicon/resolver';
 import { auditQuestion, auditQuestions } from '@/lib/lexicon/validator';
 import type { CefrLevelId } from '@/lib/taxonomy/quiz-taxonomy';
 import { QuestionType } from '@/types/question_types';
+import { parseSortingQuestions, sortingGenerationPrompt } from '@/lib/ai/sorting-generation';
 
 const requestSchema = generationBriefSchema.extend({
   questionType: z.nativeEnum(QuestionType),
@@ -64,17 +65,22 @@ export async function POST(request: NextRequest) {
     }
 
     const input = parsedRequest.data;
+    const brief: GenerationBrief = briefFromRequest(input);
+    if (input.questionType === QuestionType.SORTING) {
+      const questions = parseSortingQuestions(await generateText(sortingGenerationPrompt(brief)), brief.numberOfQuestions);
+      return NextResponse.json({ success: true, questions });
+    }
+
     if (input.questionType !== QuestionType.MULTIPLE_CHOICE) {
       return NextResponse.json(
         {
           error:
-            'AI generation currently supports multiple-choice quizzes only. Switch the quiz type in setup, or add questions manually.',
+            'Built-in AI generates multiple-choice and word-order quizzes. For matching, write pairs or import them as JSON.',
         },
         { status: 400 }
       );
     }
 
-    const brief: GenerationBrief = briefFromRequest(input);
     const shapesSelected = (brief.selectedShapes?.length ?? 0) > 0;
 
     const posTags = vocabularyFocusToPos(brief.vocabularyFocus).map((pos) => {

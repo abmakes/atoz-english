@@ -6,7 +6,11 @@ import type {
   PowerupDefinition,
   PowerPolarity,
 } from '../config/PowerupConfig';
-import { SCORE_MODE_WHEEL_SEGMENT_COUNT } from '../config/PowerupConfig';
+import { DOUBLE_POINTS_ID, SCORE_MODE_WHEEL_SEGMENT_COUNT } from '../config/PowerupConfig';
+
+const FIRST_DOUBLE_POINTS_DEADLINE = 4;
+const TEAM_QUIZ_LEADER_MARGIN = 100;
+const MAX_TIME_EXTENSION_SLOTS = 4;
 
 /**
  * Runtime state of an active power-up instance.
@@ -31,16 +35,18 @@ export interface SelectablePowerupInfo {
 /**
  * Manages power-up definitions, activation, timed expiry, and spin-wheel composition.
  *
- * Wheel economy (fresh each spin — no permanent drain):
- * - Buff wedges are weighted (50/50 common, Double Points rare).
- * - Power-downs appear based on how far ahead the spinning team is.
- * - Comeback appears only when behind by more than minPointsBehind.
+ * Wheel economy:
+ * - Team Quiz uses fixed wedge counts based on standings and completed rounds.
+ * - Double Points awards stay within one of each other across Team Quiz teams.
  */
 export class PowerUpManager {
   private eventBus: EventBus;
   private config: GameConfig;
   private availablePowerups: Map<string, PowerupDefinition> = new Map();
   private activePowerups: Map<string, ActivePowerUp> = new Map();
+  private doublePointsAwards = new Map<string | number, number>();
+  private trailingRounds = new Map<string | number, number>();
+  private owesPowerDown = new Set<string | number>();
 
   constructor(eventBus: EventBus, config: GameConfig) {
     this.eventBus = eventBus;
@@ -85,6 +91,52 @@ export class PowerUpManager {
     );
   }
 
+  private getDoublePointsAwards(teamId: string | number): number {
+    return this.doublePointsAwards.get(teamId) ?? 0;
+  }
+
+  private canAwardDoublePoints(teamId: string | number): boolean {
+    if (!this.config.powerups?.powerupsEnabled ||
+        !this.availablePowerups.has(DOUBLE_POINTS_ID) ||
+        !this.config.teams.some((team) => team.id === teamId) ||
+        this.isPowerUpActiveForTarget(DOUBLE_POINTS_ID, teamId)) return false;
+
+    const awards = this.getDoublePointsAwards(teamId);
+    return this.config.teams.every((team) => this.getDoublePointsAwards(team.id) >= awards);
+  }
+
+  private getLeadMargin(teamId: string | number, scores: Record<string | number, number>): number {
+    const rivals = this.config.teams.filter((team) => team.id !== teamId);
+    if (rivals.length === 0) return 0;
+    const closestRival = Math.max(...rivals.map((team) => scores[team.id] ?? 0));
+    return Math.max(0, (scores[teamId] ?? 0) - closestRival);
+  }
+
+  /** Take one standings snapshot after every team has finished its turn. */
+  public recordTeamQuizRound(scores: Record<string | number, number>): void {
+    const leadingScore = Math.max(...this.config.teams.map((team) => scores[team.id] ?? 0));
+    for (const team of this.config.teams) {
+      const rounds = this.trailingRounds.get(team.id) ?? 0;
+      this.trailingRounds.set(team.id, (scores[team.id] ?? 0) < leadingScore ? rounds + 1 : 0);
+    }
+  }
+
+  /** Guarantee a first award on the fourth or final turn, deferred while far ahead. */
+  public shouldGuaranteeDoublePoints(
+    teamId: string | number,
+    questionIndex: number,
+    totalQuestions: number,
+    scores: Record<string | number, number> = {}
+  ): boolean {
+    if (this.config.gameSlug !== 'multiple-choice' || questionIndex >= totalQuestions ||
+        this.getDoublePointsAwards(teamId) > 0 || !this.canAwardDoublePoints(teamId) ||
+        this.getLeadMargin(teamId, scores) >= TEAM_QUIZ_LEADER_MARGIN) return false;
+
+    const teams = this.config.teams.length;
+    const teamTurn = Math.floor(questionIndex / teams) + 1;
+    return teamTurn >= FIRST_DOUBLE_POINTS_DEADLINE || questionIndex + teams >= totalQuestions;
+  }
+
   private toSelectable(def: PowerupDefinition, slotId: string): SelectablePowerupInfo {
     return {
       id: def.id,
@@ -115,6 +167,50 @@ export class PowerUpManager {
     return arr;
   }
 
+  private getTeamQuizWheel(
+    teamId: string | number,
+    scores: Record<string | number, number>
+  ): SelectablePowerupInfo[] {
+    const segments: SelectablePowerupInfo[] = [];
+    const add = (id: string, count: number) => {
+      const def = this.availablePowerups.get(id);
+      if (!def) return;
+      for (let i = 0; i < count; i++) {
+        segments.push(this.toSelectable(def, `${id}-${segments.length}`));
+      }
+    };
+
+    const pointsBehind = this.getPointsBehind(teamId, scores);
+    const behind = pointsBehind > 0;
+    const farAhead = this.getLeadMargin(teamId, scores) >= TEAM_QUIZ_LEADER_MARGIN;
+    const streak = this.trailingRounds.get(teamId) ?? 0;
+    const comeback = this.availablePowerups.get('comeback');
+    const slotsForRoundsBehind = Math.min(2, Math.max(0, streak - 2));
+    const slotsForPointsBehind = pointsBehind >= (comeback?.minPointsBehind ?? 100) ? 1 : 0;
+    const comebackSlots = behind && comeback ? Math.max(slotsForRoundsBehind, slotsForPointsBehind) : 0;
+
+    add('comeback', comebackSlots);
+    if (farAhead) {
+      const debuffs = this.shuffle(this.getEnabledDebuffDefinitions());
+      const count = this.owesPowerDown.has(teamId) ? 4 : 3;
+      for (let i = 0; i < count && debuffs.length > 0; i++) {
+        add(debuffs[i % debuffs.length].id, 1);
+      }
+    } else if (this.canAwardDoublePoints(teamId)) {
+      add(DOUBLE_POINTS_ID, behind ? 2 : 1);
+    }
+
+    add('fifty_fifty', farAhead || comebackSlots === 2 ? 1 : behind ? 2 : 3);
+    add('time_extension', Math.min(MAX_TIME_EXTENSION_SLOTS, SCORE_MODE_WHEEL_SEGMENT_COUNT - segments.length));
+
+    // Unused wedges stay neutral so disabling powers cannot flood the wheel with one buff.
+    if (segments.length === 0) return [];
+    while (segments.length < SCORE_MODE_WHEEL_SEGMENT_COUNT) {
+      segments.push({ id: 'none', displayName: 'No Power-up', slotId: `none-${segments.length}` });
+    }
+    return this.shuffle(segments);
+  }
+
   /**
    * How many power-down wedges to put on this spin for the current team.
    * Leaders soak more risk; trailing / tied teams mostly see buffs.
@@ -137,6 +233,7 @@ export class PowerUpManager {
     if (!this.config.powerups?.powerupsEnabled) {
       return [];
     }
+    if (this.config.gameSlug === 'multiple-choice') return this.getTeamQuizWheel(teamId, scores);
 
     const teamScore = Number(scores[teamId] ?? 0);
     const scoreValues = Object.values(scores).map(Number);
@@ -224,6 +321,9 @@ export class PowerUpManager {
   activatePowerUp(typeId: string, targetId: string | number): ActivePowerUp | null {
     if (typeId === 'none') return null;
 
+    const isTeamQuizDoublePoints = typeId === DOUBLE_POINTS_ID && this.config.gameSlug === 'multiple-choice';
+    if (isTeamQuizDoublePoints && !this.canAwardDoublePoints(targetId)) return null;
+
     const definition = this.getPowerupDefinition(typeId);
     if (!definition) {
       console.warn(`PowerUpManager: Cannot activate unknown power-up type '${typeId}'.`);
@@ -246,6 +346,12 @@ export class PowerUpManager {
     };
 
     this.activePowerups.set(instanceId, activePowerup);
+    if (isTeamQuizDoublePoints) {
+      this.doublePointsAwards.set(targetId, this.getDoublePointsAwards(targetId) + 1);
+      this.owesPowerDown.add(targetId);
+    } else if (this.config.gameSlug === 'multiple-choice' && definition.polarity === 'debuff') {
+      this.owesPowerDown.delete(targetId);
+    }
     console.log(
       `PowerUpManager: Activated '${typeId}' (${instanceId}) for '${targetId}'. Duration: ${remainingDurationMs ?? 'until consumed'}ms`
     );
@@ -325,5 +431,8 @@ export class PowerUpManager {
   destroy(): void {
     this.availablePowerups.clear();
     this.activePowerups.clear();
+    this.doublePointsAwards.clear();
+    this.trailingRounds.clear();
+    this.owesPowerDown.clear();
   }
 }

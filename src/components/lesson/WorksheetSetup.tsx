@@ -21,23 +21,45 @@ export function defaultWorksheetSections(level: string, hasPictures: boolean): W
   return [...(hasPictures ? (['choice'] as const) : []), 'gap', 'circle', sentence]
 }
 
+const worksheetPresets = [
+  { id: 'mixed', label: 'Mixed practice' },
+  { id: 'word-order', label: 'Word order' },
+  { id: 'verb-forms', label: 'Grammar forms' },
+  { id: 'writing', label: 'Sentence writing' },
+] as const
+
+type WorksheetPreset = (typeof worksheetPresets)[number]['id']
+
+function sectionsForPreset(preset: WorksheetPreset, level: string, hasPictures: boolean): WorksheetPick[] {
+  switch (preset) {
+    case 'word-order': return ['unjumble']
+    case 'verb-forms': return ['gap', 'circle']
+    case 'writing': return ['write', 'long']
+    case 'mixed': return defaultWorksheetSections(level, hasPictures)
+  }
+}
+
 export default function WorksheetSetup({
   level,
   hasPictures,
   busy,
+  initialPreset = 'mixed',
   onBack,
   onWrite,
 }: {
   level: string
   hasPictures: boolean
   busy: boolean
+  initialPreset?: WorksheetPreset
   onBack: () => void
   onWrite: (choice: { pages: 1 | 2; sections: WorksheetPick[] }) => void
 }) {
   const [pages, setPages] = useState<1 | 2>(1)
-  const [sections, setSections] = useState<WorksheetPick[]>(() => defaultWorksheetSections(level, hasPictures))
+  const [sections, setSections] = useState<WorksheetPick[]>(() => sectionsForPreset(initialPreset, level, hasPictures))
+  const [preset, setPreset] = useState<WorksheetPreset | null>(initialPreset)
 
   const toggle = (id: WorksheetPick) => {
+    setPreset(null)
     setSections((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
   }
 
@@ -47,6 +69,27 @@ export default function WorksheetSetup({
         <h3 className="text-xl font-bold">What should the worksheet include?</h3>
         <p className="mt-1 text-sm text-slate-600">Pick one page or two, then the kinds of questions. You can change any line after it is written.</p>
       </div>
+      <fieldset>
+        <legend className="text-sm font-semibold">Start with a preset</legend>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {worksheetPresets.map(({ id, label }) => (
+            <Button
+              key={id}
+              type="button"
+              variant="outline"
+              disabled={busy}
+              aria-pressed={preset === id}
+              onClick={() => {
+                setPreset(id)
+                setSections(sectionsForPreset(id, level, hasPictures))
+              }}
+              className={preset === id ? 'border-[--primary-accent] bg-[--primary-light]' : ''}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+      </fieldset>
       <div>
         <p className="text-sm font-semibold">Length</p>
         <div className="mt-2 grid grid-cols-2 gap-3">
@@ -58,6 +101,7 @@ export default function WorksheetSetup({
                 key={count}
                 type="button"
                 aria-pressed={selected}
+                disabled={busy}
                 onClick={() => setPages(count)}
                 className={`flex items-center gap-3 rounded-xl border-2 px-4 py-3 text-left ${selected ? 'border-[--primary-accent] bg-[--primary-light]' : 'border-[--border-dark] bg-white'}`}
               >
@@ -79,6 +123,7 @@ export default function WorksheetSetup({
                 key={card.id}
                 type="button"
                 aria-pressed={selected}
+                disabled={busy}
                 onClick={() => toggle(card.id)}
                 className={`flex min-h-[7.5rem] flex-col items-start gap-2 rounded-xl border-2 px-4 py-4 text-left shadow-[3px_3px_0px_0px_var(--border-dark)] ${selected ? 'border-[--primary-accent] bg-[--primary-light]' : 'border-[--border-dark] bg-white'}`}
               >

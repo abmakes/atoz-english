@@ -3,6 +3,7 @@ import type { GenerationBrief } from '@/lib/ai/generation-brief';
 import { buildBriefSummary } from '@/lib/ai/generation-brief';
 import { QUESTION_SHAPE_RULES } from '@/lib/ai/question-shapes';
 import { profilesForTags } from '@/lib/lexicon/grammar-profiles';
+import { classroomGrammarGuidance } from '@/lib/lexicon/classroom-grammar';
 import type { LexiconSelection } from '@/lib/lexicon/types';
 import { levelLabelFromId } from '@/lib/taxonomy/quiz-taxonomy';
 
@@ -84,6 +85,7 @@ export function createTeacherFirstPrompt(input: {
       : 'None provided';
   const lessonSummary = brief.lessonSummary?.trim() || 'None provided';
   const modelSentence = brief.modelSentence?.trim() || 'None provided';
+  const grammarGuidance = classroomGrammarGuidance(brief.level, brief.grammarFocus, `${brief.teacherNotes ?? ''} ${modelSentence} ${lessonSummary}`);
   const sentencePatterns =
     brief.sentencePatterns && brief.sentencePatterns.length > 0
       ? brief.sentencePatterns.join('; ')
@@ -132,6 +134,7 @@ ${QUESTION_SHAPE_RULES}
 
 LEVEL:
 - ${levelGuidance(brief.level)}
+${grammarGuidance}
 - Keep each question under 16 words.
 - Follow the answer style on the selected shape.
 - Find the mistake answers are complete sentences, up to 12 words. Never a single word.
@@ -183,6 +186,7 @@ PRIORITY RULE:
 - Use tags for level/topic framing, but follow the teacher's written intent first.
 
 LEVEL GUIDANCE:
+${grammarGuidance}
 - ${levelGuidance(brief.level)}
 - Keep each question under 16 words.
 - Keep each answer under 6 words.

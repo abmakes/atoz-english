@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { requireAuth, isUnauthorized } from '@/lib/auth';
 import { lessonImageAnalysisSchema } from '@/lib/ai/generation-brief';
 import { validateLessonImageFile } from '@/lib/ai/lesson-image';
+import { classroomLevelReference } from '@/lib/lexicon/classroom-grammar';
 import {
   CEFR_LEVELS,
   GRAMMAR_TAGS,
@@ -31,6 +32,9 @@ Analyze the image and return ONLY JSON with this shape:
   "teacherNotesDraft": "short teacher-facing notes the teacher can edit"
 }
 
+Level reference:
+${classroomLevelReference()}
+
 Rules:
 - Summarize; do NOT transcribe long passages or copy textbook wording.
 - Create original wording only.
@@ -38,10 +42,12 @@ Rules:
 - Prefer grammarFocus from: ${GRAMMAR_TAGS.join(', ')}
 - Prefer questionStyles from: ${QUESTION_STYLE_OPTIONS.join(', ')}
 - suggestedLevel must be one of: ${CEFR_LEVELS.map((level) => level.id).join(', ')}
+- Base the level on what students have to understand or produce to complete the main exercises. A difficult word or a heading on its own is weak evidence.
+- Give the recurring grammar students practise. Keep an isolated phrase out of grammarFocus. In sentencePatterns, use short original structures that match the visible exercise.
 - keyVocabulary: up to 20 useful classroom words/phrases (original lemmas, not long quotes)
 - Return at most 3 questionStyles
 - Do not invent publisher or book promotion text
-- If the image is unclear, still return best-effort classroom analysis`;
+- If the image is unclear, say which part cannot be read in teacherNotesDraft. Keep any unsupported grammar, vocabulary, or patterns out of the lists.`;
 }
 
 function parseAnalysis(raw: string) {

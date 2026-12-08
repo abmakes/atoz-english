@@ -4,7 +4,7 @@ import { QuestionScene } from '../scenes/QuestionScene';
 import { PixiApplication } from '@/lib/pixi-engine/core/PixiApplication';
 import { AssetLoader } from '@/lib/pixi-engine/assets/AssetLoader';
 import { EventBus } from '@/lib/pixi-engine/core/EventBus';
-import { PixiSpecificConfig } from '@/lib/themes';
+import { gameChromePalette, type PixiSpecificConfig } from '@/lib/themes';
 import { QuestionData } from '@/types';
 import { TimerEventPayload, TIMER_EVENTS, ENGINE_EVENTS, GAME_STATE_EVENTS } from '@/lib/pixi-engine/core/EventTypes';
 import { MultipleChoiceLayoutManager, LayoutProfile } from './MultipleChoiceLayoutManager';
@@ -424,6 +424,7 @@ export class MultipleChoiceUIManager {
         selectedOptionId: string | null
     ): void {
          const pixiTheme = this.themeConfig;
+         const feedbackTextColor = gameChromePalette(pixiTheme).cardInk;
 
          // --- Define Colors for Feedback States ---
          const correctFill = '#E0F6EE';
@@ -469,12 +470,14 @@ export class MultipleChoiceUIManager {
              let currentBorder: string | number = defaultBorderColor;
              let currentShadow: string | number = defaultShadowColor;
              let currentAlpha: number = defaultAlpha;
+             let currentTextColor = pixiTheme.buttonTextColor;
 
              if (option.isCorrect) {
                  // Style for CORRECT answer
                  currentFill = correctFill;
                  currentBorder = correctBorder;
                  currentShadow = correctShadow;
+                 currentTextColor = feedbackTextColor;
                  currentAlpha = defaultAlpha; // Ensure it's fully visible
              } else {
                  // Style for INCORRECT answers
@@ -483,6 +486,7 @@ export class MultipleChoiceUIManager {
                      currentFill = incorrectSelectedFill;
                      currentBorder = incorrectSelectedBorder;
                      currentShadow = incorrectSelectedShadow;
+                     currentTextColor = feedbackTextColor;
                      currentAlpha = defaultAlpha; // Ensure it's fully visible
                  } else {
                      // Style for INCORRECT answer *not selected*
@@ -497,6 +501,9 @@ export class MultipleChoiceUIManager {
              // --- Apply Styles ---
              buttonView.clear(); // Clear previous drawings
              buttonView.alpha = currentAlpha; // Apply overall transparency first
+             buttonView.tint = 0xffffff;
+             const label = buttonView.children[0];
+             if (label instanceof PIXI.Text) label.style.fill = currentTextColor;
 
              // Draw shadow with current shadow color
              buttonView.roundRect(shadowOffsetX, this.shadowOffsetY, buttonWidth, buttonHeight, borderRadius).fill(currentShadow);

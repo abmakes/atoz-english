@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import QuizEditor from '@/components/management_ui/QuizEditor'
 import LoadingSpinner from '@/components/loading_spinner'
 import { QuestionType } from '@/types/question_types'
+import { savedQuizHref } from '@/lib/structured-question'
 import type { Question, QuizSettingsData } from '@/components/management_ui/QuizEditor'
 
 // Interface for the raw question structure from the API response
@@ -95,9 +96,8 @@ export default function EditQuizPage() {
     fetchQuiz();
   }, [quizId]);
 
-  const handleSuccess = (updatedQuizId: string) => {
-    // Redirect to the quiz view or list after successful update
-    router.push(`/games/${updatedQuizId}`);
+  const handleSuccess = (updatedQuizId: string, quizType: QuestionType) => {
+    router.push(savedQuizHref(updatedQuizId, quizType));
   };
 
   if (loading) {

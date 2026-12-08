@@ -3,51 +3,48 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
+import { ArrowDown, ArrowUp, GripVertical, Trash2 } from 'lucide-react';
 
 interface QuestionFormSortingProps {
-  initialItems?: string[];
-  onSave: (items: string[]) => void;
+  items: string[];
+  onChange: (items: string[]) => void;
 }
 
 export function QuestionFormSorting({ 
-  initialItems = [""], 
-  onSave 
+  items,
+  onChange,
 }: QuestionFormSortingProps) {
-  const [items, setItems] = useState<string[]>(initialItems);
+  const [sentence, setSentence] = useState('');
+  const sentenceWords = sentence.trim().split(/\s+/).filter(Boolean);
 
-  const addItem = () => {
-    setItems([...items, ""]);
-  };
-
-  const removeItem = (index: number) => {
-    const newItems = [...items];
-    newItems.splice(index, 1);
-    setItems(newItems);
-  };
-
-  const updateItem = (index: number, value: string) => {
-    const newItems = [...items];
-    newItems[index] = value;
-    setItems(newItems);
+  const moveItem = (from: number, to: number) => {
+    if (from === to) return;
+    const reordered = [...items];
+    const [moved] = reordered.splice(from, 1);
+    reordered.splice(to, 0, moved);
+    onChange(reordered);
   };
 
   const handleDragEnd = (result: DropResult) => {
-    if (!result.destination) return;
-    
-    const reordered = [...items];
-    const [removed] = reordered.splice(result.source.index, 1);
-    reordered.splice(result.destination.index, 0, removed);
-    
-    setItems(reordered);
-  };
-
-  const handleSave = () => {
-    onSave(items);
+    if (result.destination) moveItem(result.source.index, result.destination.index);
   };
 
   return (
     <div className="space-y-4">
-      <Label>Items to Sort (drag to set correct order)</Label>
+      {!items.some((item) => item.trim()) && (
+        <div className="flex flex-wrap items-end gap-2 rounded-lg bg-sky-50 p-3">
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-semibold">
+            Start from a sentence
+            <Input value={sentence} onChange={(event) => setSentence(event.target.value)} placeholder="My friends are playing outside." />
+          </label>
+          <Button type="button" variant="outline" disabled={sentenceWords.length < 2} onClick={() => {
+            onChange(sentenceWords);
+            setSentence('');
+          }}>Split into words</Button>
+        </div>
+      )}
+      <Label>Correct order</Label>
+      <p className="text-sm text-slate-600">Use one word or phrase per row. Drag a row or use the arrows to reorder it.</p>
       
       <DragDropContext onDragEnd={handleDragEnd}>
         <Droppable droppableId="sort-items">
@@ -63,24 +60,24 @@ export function QuestionFormSorting({
                     <div
                       ref={provided.innerRef}
                       {...provided.draggableProps}
-                      {...provided.dragHandleProps}
-                      className="flex items-center gap-2"
+                      className="flex items-center gap-1 sm:gap-2"
                     >
-                      <div className="p-2 bg-gray-100 rounded">
-                        {index + 1}
-                      </div>
+                      <span {...provided.dragHandleProps} className="hidden shrink-0 cursor-grab sm:block"><GripVertical size={18} /></span>
+                      <span className="w-5 shrink-0 text-center text-sm">{index + 1}</span>
                       <Input
+                        aria-label={`Word or phrase ${index + 1}`}
                         value={item}
-                        onChange={(e) => updateItem(index, e.target.value)}
-                        placeholder={`Item ${index + 1}`}
+                        onChange={(e) => onChange(items.map((word, row) => row === index ? e.target.value : word))}
+                        placeholder="Word or phrase"
                       />
-                      <Button 
-                        variant="destructive" 
-                        size="sm"
-                        onClick={() => removeItem(index)}
-                        disabled={items.length <= 1}
-                      >
-                        Remove
+                      <Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label={`Move row ${index + 1} up`} onClick={() => moveItem(index, index - 1)} disabled={index === 0}>
+                        <ArrowUp size={16} />
+                      </Button>
+                      <Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label={`Move row ${index + 1} down`} onClick={() => moveItem(index, index + 1)} disabled={index === items.length - 1}>
+                        <ArrowDown size={16} />
+                      </Button>
+                      <Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-red-700" aria-label={`Remove row ${index + 1}`} onClick={() => onChange(items.filter((_, row) => row !== index))} disabled={items.length <= 2}>
+                        <Trash2 size={16} />
                       </Button>
                     </div>
                   )}
@@ -92,14 +89,7 @@ export function QuestionFormSorting({
         </Droppable>
       </DragDropContext>
       
-      <div className="flex justify-between">
-        <Button type="button" onClick={addItem}>
-          Add Item
-        </Button>
-        <Button type="button" onClick={handleSave}>
-          Save Sorting Question
-        </Button>
-      </div>
+      <Button type="button" variant="outline" onClick={() => onChange([...items, ''])}>Add a word or phrase</Button>
     </div>
   );
-} 
+}

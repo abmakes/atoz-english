@@ -5,7 +5,7 @@ import type { QuizListItem } from '@/types/gameTypes'
 export const revalidate = 60
 
 export default async function GamesPage() {
-  let initialQuizzes: QuizListItem[] = []
+  let initialQuizzes: QuizListItem[] | null = null
   try {
     initialQuizzes = await getPublicQuizCatalog('newest')
   } catch (error) {

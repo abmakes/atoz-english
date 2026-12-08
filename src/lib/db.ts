@@ -3,18 +3,9 @@
 
 // Import only what's needed
 import { prisma, withDatabaseRetry } from './prisma';
+import { Prisma } from '../../prisma/app/generated/prisma/client';
 import { QuestionType } from '@/types/question_types';
 import { quizPlayabilityFields } from '@/lib/quiz-summary';
-// Removed unused Prisma import
-
-// Helper function to split array into chunks (for batched operations)
-function chunkArray<T>(array: T[], size: number): T[][] {
-  const chunks = [];
-  for (let i = 0; i < array.length; i += size) {
-    chunks.push(array.slice(i, i + size));
-  }
-  return chunks;
-}
 
 // Type for question data in updateQuiz
 interface QuestionUpdateData {
@@ -24,11 +15,6 @@ interface QuestionUpdateData {
   answers: string[];
   correctAnswer: string;
   type?: QuestionType;
-}
-
-// Interface for existing question data from database
-interface ExistingQuestion {
-  id: string;
 }
 
 // Function to retrieve all questions with their tags
@@ -103,104 +89,61 @@ export async function updateQuiz(id: string, data: {
   quizType?: QuestionType;
   tags?: string[];
   imageUrl?: string;
-  statistics?: Record<string, unknown> | null;
-  defaultSettings?: Record<string, unknown> | null;
+  statistics?: Prisma.InputJsonObject;
+  defaultSettings?: Prisma.InputJsonObject;
   authorId?: string | null;
   questions: QuestionUpdateData[];
 }) {
-  console.log(`Starting quiz update for quiz ${id} with ${data.questions.length} questions`);
-  
-  return withDatabaseRetry(async () => {
-    const playabilityFields = quizPlayabilityFields(data.quizType, data.questions)
+  const { questions, ...quizData } = data;
+  const questionsWithIds = questions.filter((question) => question.id);
+  const playabilityFields = quizPlayabilityFields(data.quizType, questions);
 
-    // 1. Update quiz basic info immediately
-    const quizUpdatePromise = prisma.quiz.update({
-      where: { id },
-      data: {
-        title: data.title,
-        description: data.description,
-        quizType: data.quizType,
-        tags: data.tags,
-        imageUrl: data.imageUrl,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        statistics: data.statistics ? data.statistics as any : undefined,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        defaultSettings: data.defaultSettings ? data.defaultSettings as any : undefined,
-        authorId: data.authorId || undefined,
-        questionCount: playabilityFields.questionCount,
-        playability: playabilityFields.playability,
-      },
-    });
-    
-    // 2. Process questions in parallel
-    const questionsPromise = (async () => {
-      // Get existing questions
-      const existingQuestions = await prisma.question.findMany({
-        where: { quizId: id },
-        select: { id: true }
-      }) as ExistingQuestion[];
-      
-      // Separate questions by operation type
-      const existingIds = new Set<string>(existingQuestions.map(q => q.id));
-      const questionsToUpdate = data.questions.filter(q => q.id && existingIds.has(q.id));
-      const questionsToCreate = data.questions.filter(q => !q.id);
-      
-      // Find questions to delete
-      const updatedIds = new Set<string | undefined>(questionsToUpdate.map(q => q.id));
-      const idsToDelete = Array.from(existingIds).filter(qid => !updatedIds.has(qid));
-      
-      // Execute all operations in parallel
-      await Promise.all([
-        // Delete questions in batch
-        idsToDelete.length > 0 ? 
-          prisma.question.deleteMany({ where: { id: { in: idsToDelete } } }) : 
-          Promise.resolve(),
-        
-        // Update questions in parallel batches of 5
-        ...chunkArray(questionsToUpdate, 5).map(batch => 
-          Promise.all(batch.map((q: QuestionUpdateData) => {
-            return prisma.question.update({
-              where: { id: q.id as string },
-              data: {
-                question: q.question,
-                imageUrl: q.imageUrl,
-                answers: q.answers,
-                correctAnswer: q.correctAnswer,
-                type: q.type,
-              }
-            });
-          }))
-        ),
-        
-        // Create questions in parallel batches of 5
-        ...chunkArray(questionsToCreate, 5).map(batch => 
-          Promise.all(batch.map((q: QuestionUpdateData) => {
-            return prisma.question.create({
-              data: {
-                question: q.question,
-                imageUrl: q.imageUrl,
-                answers: q.answers,
-                correctAnswer: q.correctAnswer,
-                type: q.type,
-                quiz: { connect: { id } },
-              }
-            });
-          }))
-        )
-      ]);
-    })();
-    
-    // 3. Wait for both operations to complete
-    await Promise.all([quizUpdatePromise, questionsPromise]);
-    
-    // 4. Return the updated quiz
-    return prisma.quiz.findUnique({
-      where: { id },
-      include: {
-        questions: true,
-      },
-    });
-  }, `Updating quiz ${id}`);
+  try {
+    return await prisma.$transaction(async (tx) => {
+      // Lock the parent first so simultaneous saves of this quiz run in order.
+      const quiz = await tx.quiz.update({
+        where: { id },
+        data: { ...quizData, authorId: data.authorId || undefined, ...playabilityFields },
+      });
+
+      // Update existing questions in one statement and keep their IDs.
+      const updated = questionsWithIds.length
+        ? await tx.$queryRaw<{ id: string }[]>`
+            UPDATE "Question" AS question
+            SET "question" = incoming.question,
+                "answers" = incoming.answers,
+                "correctAnswer" = incoming."correctAnswer",
+                "imageUrl" = COALESCE(incoming."imageUrl", question."imageUrl"),
+                "type" = COALESCE(incoming.type, question."type")
+            FROM jsonb_to_recordset(${JSON.stringify(questionsWithIds)}::jsonb) AS incoming(
+              id text, question text, answers text[], "correctAnswer" text,
+              "imageUrl" text, type "QuestionType"
+            )
+            WHERE question."quizId" = ${id} AND question.id = incoming.id
+            RETURNING question.id
+          `
+        : [];
+      const updatedIds = new Set(updated.map((question) => question.id));
+
+      await tx.question.deleteMany({
+        where: { quizId: id, id: { notIn: [...updatedIds] } },
+      });
+
+      // A draft may refer to a question that has since been removed. Recreate
+      // it with a fresh ID, just like an unsaved question.
+      const questionsToCreate = questions.flatMap(({ id: questionId, ...question }) =>
+        questionId && updatedIds.has(questionId) ? [] : [{ ...question, quizId: id }]
+      );
+      if (questionsToCreate.length > 0) {
+        await tx.question.createMany({ data: questionsToCreate });
+      }
+
+      return { ...quiz, questions: await tx.question.findMany({ where: { quizId: id } }) };
+    }, { maxWait: 15_000, timeout: 30_000 });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+      return null;
+    }
+    throw error;
+  }
 }
-
-// Other functions can be added as needed, but prefer using prisma.ts for new code 

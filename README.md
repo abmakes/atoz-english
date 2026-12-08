@@ -11,6 +11,7 @@ Interactive educational quiz games built with **Next.js 15**, **React 19**, **Ty
 - Quiz CRUD with Zod-validated REST APIs and Prisma/PostgreSQL
 - Optional **Clerk** auth (UI + mutating API routes)
 - AI question generation via Google Gemini
+- [Quiz creation from a chat agent](QUIZ_AGENT_SETUP.md)
 - Image search/caching (Pixabay → Vercel Blob)
 
 ## Tech Stack

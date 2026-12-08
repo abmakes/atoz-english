@@ -36,12 +36,6 @@
     transform: translateY(-2px);
   }
 
-  /* Games catalog loading — themed placeholders that cascade in */
-  .quiz-skel-cascade {
-    opacity: 0;
-    animation: quiz-skel-drop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-
   .quiz-skel-shimmer {
     background-image: linear-gradient(
       110deg,
@@ -52,7 +46,7 @@
       rgba(191, 219, 254, 0.35) 100%
     );
     background-size: 200% 100%;
-    animation: quiz-skel-shimmer 1.6s ease-in-out infinite;
+    background-position: 50% 0;
   }
 
   .quiz-skel-thumb {
@@ -703,26 +697,6 @@ button.game-nav-control[data-state='open'] {
 /* Ensure Poppins and Space Mono are loaded if used (or remove definitions if unused) */
 /* Add @font-face for Poppins if needed */
 /* Add @font-face for Space Mono if needed */
-
-@keyframes quiz-skel-drop {
-  from {
-    opacity: 0;
-    transform: translateY(-28px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes quiz-skel-shimmer {
-  0% {
-    background-position: 100% 0;
-  }
-  100% {
-    background-position: -100% 0;
-  }
-}
 
 @keyframes sentence-builder-toast {
   0% {

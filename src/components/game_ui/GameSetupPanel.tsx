@@ -126,6 +126,18 @@ const DEFAULT_POWERUPS: LocalPowerups = {
   blurredVision: true,
 };
 
+const TEAM_QUIZ_DEFAULT_RULES = {
+  gameFeatures: 'boosted',
+  powerups: {
+    fiftyFifty: true,
+    doublePoints: true,
+    timeExtension: true,
+    comeback: true,
+    fasterClock: true,
+    blurredVision: true,
+  } satisfies LocalPowerups,
+};
+
 // --- Component ---
 /**
  * Allows users to configure game settings before starting,
@@ -172,7 +184,7 @@ const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
     () => (defaultSettings ? mapQuizSettingsToGameSetup(defaultSettings).theme : 'basic')
   );
   const [selectedGameFeatures, setSelectedGameFeatures] = useState<string>(
-    () => (defaultSettings ? mapQuizSettingsToGameSetup(defaultSettings).gameFeatures : 'basic')
+    () => usesScoreModePowers ? TEAM_QUIZ_DEFAULT_RULES.gameFeatures : defaultSettings?.gameMode || 'basic'
   );
   const [intensityTimeLimit, setIntensityTimeLimit] = useState<number>(
     () => (defaultSettings ? mapQuizSettingsToGameSetup(defaultSettings).intensityTimeLimit : 15)
@@ -184,6 +196,7 @@ const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
     () => (defaultSettings ? mapQuizSettingsToGameSetup(defaultSettings).limitedGuesses : 3)
   );
   const [powerups, setPowerups] = useState<LocalPowerups>(() => {
+    if (usesScoreModePowers) return TEAM_QUIZ_DEFAULT_RULES.powerups;
     const mapped = defaultSettings ? mapQuizSettingsToGameSetup(defaultSettings) : null
     return { ...DEFAULT_POWERUPS, ...(mapped?.powerups ?? {}) }
   });
@@ -331,6 +344,7 @@ const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
       let finalSettings: typeof mappedDefaults & {
         gameLength?: unknown;
         ninjaTargetScore?: unknown;
+        teamQuizRules?: Partial<{ gameFeatures: string; powerups: Partial<LocalPowerups> }>;
       } = { ...mappedDefaults };
       
       if (storedQuizSettings) {
@@ -352,7 +366,10 @@ const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
       console.log('GameSetupPanel: Applying final settings:', finalSettings);
       
       setSelectedTheme(finalSettings.theme);
-      setSelectedGameFeatures(finalSettings.gameFeatures);
+      const teamQuizRules = finalSettings.teamQuizRules;
+      setSelectedGameFeatures(usesScoreModePowers
+        ? teamQuizRules?.gameFeatures ?? TEAM_QUIZ_DEFAULT_RULES.gameFeatures
+        : finalSettings.gameFeatures);
       setIntensityTimeLimit(finalSettings.intensityTimeLimit);
       const storedLength = finalSettings.gameLength;
       if (storedLength === 'short' || storedLength === 'regular' || storedLength === 'long') {
@@ -362,7 +379,9 @@ const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
         ? finalSettings.ninjaTargetScore
         : DEFAULT_NINJA_TARGET_SCORE);
       setLimitedGuesses(finalSettings.limitedGuesses);
-      setPowerups({ ...DEFAULT_POWERUPS, ...finalSettings.powerups });
+      setPowerups(usesScoreModePowers
+        ? { ...TEAM_QUIZ_DEFAULT_RULES.powerups, ...teamQuizRules?.powerups }
+        : { ...DEFAULT_POWERUPS, ...finalSettings.powerups });
       
       // Update audio settings (merge with existing localStorage logic)
       setSettings(prev => ({
@@ -374,7 +393,7 @@ const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
     } catch (error) {
       console.error('Error processing quiz defaultSettings:', error);
     }
-  }, [quizId, resolvedDefaults]);
+  }, [quizId, resolvedDefaults, usesScoreModePowers]);
 
   // --- Handlers (Placeholders) ---
   const handleAddTeam = () => {
@@ -398,7 +417,7 @@ const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
   };
 
   // Helper function to save quiz-specific settings to localStorage
-  const saveQuizSettings = (updatedSettings: Record<string, unknown>) => {
+  const saveQuizSettings = (updatedSettings: Record<string, unknown>, forTeamQuiz = false) => {
     if (!quizId) return;
     
     try {
@@ -406,7 +425,9 @@ const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
       const existingSettings = localStorage.getItem(quizSpecificStorageKey);
       const currentSettings = existingSettings ? JSON.parse(existingSettings) : {};
       
-      const newSettings = { ...currentSettings, ...updatedSettings };
+      const newSettings = forTeamQuiz
+        ? { ...currentSettings, teamQuizRules: { ...currentSettings.teamQuizRules, ...updatedSettings } }
+        : { ...currentSettings, ...updatedSettings };
       localStorage.setItem(quizSpecificStorageKey, JSON.stringify(newSettings));
       console.log(`GameSetupPanel: Saved quiz-specific settings for ${quizId}:`, newSettings);
     } catch (error) {
@@ -461,7 +482,7 @@ const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
   const handleGameFeaturesChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     const newGameFeatures = event.target.value;
     setSelectedGameFeatures(newGameFeatures);
-    saveQuizSettings({ gameFeatures: newGameFeatures });
+    saveQuizSettings({ gameFeatures: newGameFeatures }, usesScoreModePowers);
   };
 
   const handleIntensityClick = (value: number) => {
@@ -488,7 +509,7 @@ const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
   const handlePowerupToggle = (powerup: keyof LocalPowerups) => {
     setPowerups(prev => {
       const newPowerups = { ...prev, [powerup]: !prev[powerup] };
-      saveQuizSettings({ powerups: newPowerups });
+      saveQuizSettings({ powerups: newPowerups }, usesScoreModePowers);
       return newPowerups;
     });
   };

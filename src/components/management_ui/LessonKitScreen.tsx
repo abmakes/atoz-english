@@ -401,7 +401,7 @@ export default function LessonKitScreen({
   return (
     <div className="container mx-auto max-w-screen-xl px-4 py-6 grandstander text-[--text-color]">
       <Link href="/quizzes" className="mb-4 inline-block text-sm font-bold underline">
-        Back to profile
+        Back to dashboard
       </Link>
       <div className="flex flex-col gap-6 lg:flex-row lg:gap-4">
         <div className="mb-2 flex h-auto min-h-0 w-full shrink-0 flex-col items-center gap-2 rounded-lg border border-[--border-dark] bg-white p-3 pb-4 text-[--text-color] shadow-[4px_4px_0px_0px_var(--border-dark)] grandstander lg:mb-0 lg:w-auto lg:basis-1/4 lg:gap-4 lg:p-5">
@@ -452,7 +452,10 @@ export default function LessonKitScreen({
               <div className="px-4 py-6">
                 <WorksheetSetup
                   level={levelFromTags(quiz.tags) ?? 'A1'}
-                  hasPictures={quiz.questions.some((question) => isRealPicture(question.imageUrl))}
+                  hasPictures={quiz.questions.some((question) =>
+                    question.type !== QuestionType.SORTING && question.type !== QuestionType.MATCHING && isRealPicture(question.imageUrl)
+                  )}
+                  initialPreset={quiz.questions.length > 0 && quiz.questions.every((question) => question.type === QuestionType.SORTING) ? 'word-order' : 'mixed'}
                   busy={false}
                   onBack={() => setView('pieces')}
                   onWrite={(choice) => void runCheck('worksheet', choice)}

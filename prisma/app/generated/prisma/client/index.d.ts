@@ -19,6 +19,11 @@ export type PrismaPromise<T> = $Public.PrismaPromise<T>
  */
 export type Quiz = $Result.DefaultSelection<Prisma.$QuizPayload>
 /**
+ * Model QuizAgentRequest
+ *
+ */
+export type QuizAgentRequest = $Result.DefaultSelection<Prisma.$QuizAgentRequestPayload>
+/**
  * Model QuizLike
  * 
  */
@@ -339,6 +344,16 @@ export class PrismaClient<
     * ```
     */
   get quiz(): Prisma.QuizDelegate<ExtArgs>;
+
+  /**
+   * `prisma.quizAgentRequest`: Exposes CRUD operations for the **QuizAgentRequest** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more QuizAgentRequests
+    * const quizAgentRequests = await prisma.quizAgentRequest.findMany()
+    * ```
+    */
+  get quizAgentRequest(): Prisma.QuizAgentRequestDelegate<ExtArgs>;
 
   /**
    * `prisma.quizLike`: Exposes CRUD operations for the **QuizLike** model.
@@ -931,6 +946,7 @@ export namespace Prisma {
 
   export const ModelName: {
     Quiz: 'Quiz',
+    QuizAgentRequest: 'QuizAgentRequest',
     QuizLike: 'QuizLike',
     QuizFavorite: 'QuizFavorite',
     Question: 'Question',
@@ -961,7 +977,7 @@ export namespace Prisma {
 
   export type TypeMap<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, ClientOptions = {}> = {
     meta: {
-      modelProps: "quiz" | "quizLike" | "quizFavorite" | "question" | "lessonKit" | "storedImage" | "tag" | "story" | "storyPanel" | "storySubmission" | "storyRecording" | "thoughtChallenge" | "thoughtSubmission" | "homeworkAssignment" | "homeworkAttempt" | "homeworkAnswer"
+      modelProps: "quiz" | "quizAgentRequest" | "quizLike" | "quizFavorite" | "question" | "lessonKit" | "storedImage" | "tag" | "story" | "storyPanel" | "storySubmission" | "storyRecording" | "thoughtChallenge" | "thoughtSubmission" | "homeworkAssignment" | "homeworkAttempt" | "homeworkAnswer"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1032,6 +1048,76 @@ export namespace Prisma {
           count: {
             args: Prisma.QuizCountArgs<ExtArgs>
             result: $Utils.Optional<QuizCountAggregateOutputType> | number
+          }
+        }
+      }
+      QuizAgentRequest: {
+        payload: Prisma.$QuizAgentRequestPayload<ExtArgs>
+        fields: Prisma.QuizAgentRequestFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.QuizAgentRequestFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$QuizAgentRequestPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.QuizAgentRequestFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$QuizAgentRequestPayload>
+          }
+          findFirst: {
+            args: Prisma.QuizAgentRequestFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$QuizAgentRequestPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.QuizAgentRequestFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$QuizAgentRequestPayload>
+          }
+          findMany: {
+            args: Prisma.QuizAgentRequestFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$QuizAgentRequestPayload>[]
+          }
+          create: {
+            args: Prisma.QuizAgentRequestCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$QuizAgentRequestPayload>
+          }
+          createMany: {
+            args: Prisma.QuizAgentRequestCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.QuizAgentRequestCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$QuizAgentRequestPayload>[]
+          }
+          delete: {
+            args: Prisma.QuizAgentRequestDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$QuizAgentRequestPayload>
+          }
+          update: {
+            args: Prisma.QuizAgentRequestUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$QuizAgentRequestPayload>
+          }
+          deleteMany: {
+            args: Prisma.QuizAgentRequestDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.QuizAgentRequestUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          upsert: {
+            args: Prisma.QuizAgentRequestUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$QuizAgentRequestPayload>
+          }
+          aggregate: {
+            args: Prisma.QuizAgentRequestAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateQuizAgentRequest>
+          }
+          groupBy: {
+            args: Prisma.QuizAgentRequestGroupByArgs<ExtArgs>
+            result: $Utils.Optional<QuizAgentRequestGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.QuizAgentRequestCountArgs<ExtArgs>
+            result: $Utils.Optional<QuizAgentRequestCountAggregateOutputType> | number
           }
         }
       }
@@ -2717,6 +2803,7 @@ export namespace Prisma {
     likes?: boolean | Quiz$likesArgs<ExtArgs>
     favorites?: boolean | Quiz$favoritesArgs<ExtArgs>
     lessonKit?: boolean | Quiz$lessonKitArgs<ExtArgs>
+    agentRequest?: boolean | Quiz$agentRequestArgs<ExtArgs>
     homeworkAssignments?: boolean | Quiz$homeworkAssignmentsArgs<ExtArgs>
     _count?: boolean | QuizCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["quiz"]>
@@ -2758,6 +2845,7 @@ export namespace Prisma {
     likes?: boolean | Quiz$likesArgs<ExtArgs>
     favorites?: boolean | Quiz$favoritesArgs<ExtArgs>
     lessonKit?: boolean | Quiz$lessonKitArgs<ExtArgs>
+    agentRequest?: boolean | Quiz$agentRequestArgs<ExtArgs>
     homeworkAssignments?: boolean | Quiz$homeworkAssignmentsArgs<ExtArgs>
     _count?: boolean | QuizCountOutputTypeDefaultArgs<ExtArgs>
   }
@@ -2770,6 +2858,7 @@ export namespace Prisma {
       likes: Prisma.$QuizLikePayload<ExtArgs>[]
       favorites: Prisma.$QuizFavoritePayload<ExtArgs>[]
       lessonKit: Prisma.$LessonKitPayload<ExtArgs> | null
+      agentRequest: Prisma.$QuizAgentRequestPayload<ExtArgs> | null
       homeworkAssignments: Prisma.$HomeworkAssignmentPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
@@ -3154,6 +3243,7 @@ export namespace Prisma {
     likes<T extends Quiz$likesArgs<ExtArgs> = {}>(args?: Subset<T, Quiz$likesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$QuizLikePayload<ExtArgs>, T, "findMany"> | Null>
     favorites<T extends Quiz$favoritesArgs<ExtArgs> = {}>(args?: Subset<T, Quiz$favoritesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$QuizFavoritePayload<ExtArgs>, T, "findMany"> | Null>
     lessonKit<T extends Quiz$lessonKitArgs<ExtArgs> = {}>(args?: Subset<T, Quiz$lessonKitArgs<ExtArgs>>): Prisma__LessonKitClient<$Result.GetResult<Prisma.$LessonKitPayload<ExtArgs>, T, "findUniqueOrThrow"> | null, null, ExtArgs>
+    agentRequest<T extends Quiz$agentRequestArgs<ExtArgs> = {}>(args?: Subset<T, Quiz$agentRequestArgs<ExtArgs>>): Prisma__QuizAgentRequestClient<$Result.GetResult<Prisma.$QuizAgentRequestPayload<ExtArgs>, T, "findUniqueOrThrow"> | null, null, ExtArgs>
     homeworkAssignments<T extends Quiz$homeworkAssignmentsArgs<ExtArgs> = {}>(args?: Subset<T, Quiz$homeworkAssignmentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$HomeworkAssignmentPayload<ExtArgs>, T, "findMany"> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -3586,6 +3676,21 @@ export namespace Prisma {
   }
 
   /**
+   * Quiz.agentRequest
+   */
+  export type Quiz$agentRequestArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the QuizAgentRequest
+     */
+    select?: QuizAgentRequestSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: QuizAgentRequestInclude<ExtArgs> | null
+    where?: QuizAgentRequestWhereInput
+  }
+
+  /**
    * Quiz.homeworkAssignments
    */
   export type Quiz$homeworkAssignmentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -3617,6 +3722,942 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: QuizInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model QuizAgentRequest
+   */
+
+  export type AggregateQuizAgentRequest = {
+    _count: QuizAgentRequestCountAggregateOutputType | null
+    _min: QuizAgentRequestMinAggregateOutputType | null
+    _max: QuizAgentRequestMaxAggregateOutputType | null
+  }
+
+  export type QuizAgentRequestMinAggregateOutputType = {
+    authorId: string | null
+    requestId: string | null
+    payloadHash: string | null
+    quizId: string | null
+  }
+
+  export type QuizAgentRequestMaxAggregateOutputType = {
+    authorId: string | null
+    requestId: string | null
+    payloadHash: string | null
+    quizId: string | null
+  }
+
+  export type QuizAgentRequestCountAggregateOutputType = {
+    authorId: number
+    requestId: number
+    payloadHash: number
+    quizId: number
+    _all: number
+  }
+
+
+  export type QuizAgentRequestMinAggregateInputType = {
+    authorId?: true
+    requestId?: true
+    payloadHash?: true
+    quizId?: true
+  }
+
+  export type QuizAgentRequestMaxAggregateInputType = {
+    authorId?: true
+    requestId?: true
+    payloadHash?: true
+    quizId?: true
+  }
+
+  export type QuizAgentRequestCountAggregateInputType = {
+    authorId?: true
+    requestId?: true
+    payloadHash?: true
+    quizId?: true
+    _all?: true
+  }
+
+  export type QuizAgentRequestAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which QuizAgentRequest to aggregate.
+     */
+    where?: QuizAgentRequestWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     *
+     * Determine the order of QuizAgentRequests to fetch.
+     */
+    orderBy?: QuizAgentRequestOrderByWithRelationInput | QuizAgentRequestOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     *
+     * Sets the start position
+     */
+    cursor?: QuizAgentRequestWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     *
+     * Take `±n` QuizAgentRequests from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     *
+     * Skip the first `n` QuizAgentRequests.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     *
+     * Count returned QuizAgentRequests
+    **/
+    _count?: true | QuizAgentRequestCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     *
+     * Select which fields to find the minimum value
+    **/
+    _min?: QuizAgentRequestMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     *
+     * Select which fields to find the maximum value
+    **/
+    _max?: QuizAgentRequestMaxAggregateInputType
+  }
+
+  export type GetQuizAgentRequestAggregateType<T extends QuizAgentRequestAggregateArgs> = {
+        [P in keyof T & keyof AggregateQuizAgentRequest]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateQuizAgentRequest[P]>
+      : GetScalarType<T[P], AggregateQuizAgentRequest[P]>
+  }
+
+
+
+
+  export type QuizAgentRequestGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: QuizAgentRequestWhereInput
+    orderBy?: QuizAgentRequestOrderByWithAggregationInput | QuizAgentRequestOrderByWithAggregationInput[]
+    by: QuizAgentRequestScalarFieldEnum[] | QuizAgentRequestScalarFieldEnum
+    having?: QuizAgentRequestScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: QuizAgentRequestCountAggregateInputType | true
+    _min?: QuizAgentRequestMinAggregateInputType
+    _max?: QuizAgentRequestMaxAggregateInputType
+  }
+
+  export type QuizAgentRequestGroupByOutputType = {
+    authorId: string
+    requestId: string
+    payloadHash: string
+    quizId: string | null
+    _count: QuizAgentRequestCountAggregateOutputType | null
+    _min: QuizAgentRequestMinAggregateOutputType | null
+    _max: QuizAgentRequestMaxAggregateOutputType | null
+  }
+
+  type GetQuizAgentRequestGroupByPayload<T extends QuizAgentRequestGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<QuizAgentRequestGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof QuizAgentRequestGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], QuizAgentRequestGroupByOutputType[P]>
+            : GetScalarType<T[P], QuizAgentRequestGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type QuizAgentRequestSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    authorId?: boolean
+    requestId?: boolean
+    payloadHash?: boolean
+    quizId?: boolean
+    quiz?: boolean | QuizAgentRequest$quizArgs<ExtArgs>
+  }, ExtArgs["result"]["quizAgentRequest"]>
+
+  export type QuizAgentRequestSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    authorId?: boolean
+    requestId?: boolean
+    payloadHash?: boolean
+    quizId?: boolean
+    quiz?: boolean | QuizAgentRequest$quizArgs<ExtArgs>
+  }, ExtArgs["result"]["quizAgentRequest"]>
+
+  export type QuizAgentRequestSelectScalar = {
+    authorId?: boolean
+    requestId?: boolean
+    payloadHash?: boolean
+    quizId?: boolean
+  }
+
+  export type QuizAgentRequestInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    quiz?: boolean | QuizAgentRequest$quizArgs<ExtArgs>
+  }
+  export type QuizAgentRequestIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    quiz?: boolean | QuizAgentRequest$quizArgs<ExtArgs>
+  }
+
+  export type $QuizAgentRequestPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "QuizAgentRequest"
+    objects: {
+      quiz: Prisma.$QuizPayload<ExtArgs> | null
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      authorId: string
+      requestId: string
+      payloadHash: string
+      quizId: string | null
+    }, ExtArgs["result"]["quizAgentRequest"]>
+    composites: {}
+  }
+
+  type QuizAgentRequestGetPayload<S extends boolean | null | undefined | QuizAgentRequestDefaultArgs> = $Result.GetResult<Prisma.$QuizAgentRequestPayload, S>
+
+  type QuizAgentRequestCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<QuizAgentRequestFindManyArgs, 'select' | 'include' | 'distinct'> & {
+      select?: QuizAgentRequestCountAggregateInputType | true
+    }
+
+  export interface QuizAgentRequestDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['QuizAgentRequest'], meta: { name: 'QuizAgentRequest' } }
+    /**
+     * Find zero or one QuizAgentRequest that matches the filter.
+     * @param {QuizAgentRequestFindUniqueArgs} args - Arguments to find a QuizAgentRequest
+     * @example
+     * // Get one QuizAgentRequest
+     * const quizAgentRequest = await prisma.quizAgentRequest.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends QuizAgentRequestFindUniqueArgs>(args: SelectSubset<T, QuizAgentRequestFindUniqueArgs<ExtArgs>>): Prisma__QuizAgentRequestClient<$Result.GetResult<Prisma.$QuizAgentRequestPayload<ExtArgs>, T, "findUnique"> | null, null, ExtArgs>
+
+    /**
+     * Find one QuizAgentRequest that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {QuizAgentRequestFindUniqueOrThrowArgs} args - Arguments to find a QuizAgentRequest
+     * @example
+     * // Get one QuizAgentRequest
+     * const quizAgentRequest = await prisma.quizAgentRequest.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends QuizAgentRequestFindUniqueOrThrowArgs>(args: SelectSubset<T, QuizAgentRequestFindUniqueOrThrowArgs<ExtArgs>>): Prisma__QuizAgentRequestClient<$Result.GetResult<Prisma.$QuizAgentRequestPayload<ExtArgs>, T, "findUniqueOrThrow">, never, ExtArgs>
+
+    /**
+     * Find the first QuizAgentRequest that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {QuizAgentRequestFindFirstArgs} args - Arguments to find a QuizAgentRequest
+     * @example
+     * // Get one QuizAgentRequest
+     * const quizAgentRequest = await prisma.quizAgentRequest.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends QuizAgentRequestFindFirstArgs>(args?: SelectSubset<T, QuizAgentRequestFindFirstArgs<ExtArgs>>): Prisma__QuizAgentRequestClient<$Result.GetResult<Prisma.$QuizAgentRequestPayload<ExtArgs>, T, "findFirst"> | null, null, ExtArgs>
+
+    /**
+     * Find the first QuizAgentRequest that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {QuizAgentRequestFindFirstOrThrowArgs} args - Arguments to find a QuizAgentRequest
+     * @example
+     * // Get one QuizAgentRequest
+     * const quizAgentRequest = await prisma.quizAgentRequest.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends QuizAgentRequestFindFirstOrThrowArgs>(args?: SelectSubset<T, QuizAgentRequestFindFirstOrThrowArgs<ExtArgs>>): Prisma__QuizAgentRequestClient<$Result.GetResult<Prisma.$QuizAgentRequestPayload<ExtArgs>, T, "findFirstOrThrow">, never, ExtArgs>
+
+    /**
+     * Find zero or more QuizAgentRequests that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {QuizAgentRequestFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all QuizAgentRequests
+     * const quizAgentRequests = await prisma.quizAgentRequest.findMany()
+     *
+     * // Get first 10 QuizAgentRequests
+     * const quizAgentRequests = await prisma.quizAgentRequest.findMany({ take: 10 })
+     *
+     * // Only select the `authorId`
+     * const quizAgentRequestWithAuthorIdOnly = await prisma.quizAgentRequest.findMany({ select: { authorId: true } })
+     *
+     */
+    findMany<T extends QuizAgentRequestFindManyArgs>(args?: SelectSubset<T, QuizAgentRequestFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$QuizAgentRequestPayload<ExtArgs>, T, "findMany">>
+
+    /**
+     * Create a QuizAgentRequest.
+     * @param {QuizAgentRequestCreateArgs} args - Arguments to create a QuizAgentRequest.
+     * @example
+     * // Create one QuizAgentRequest
+     * const QuizAgentRequest = await prisma.quizAgentRequest.create({
+     *   data: {
+     *     // ... data to create a QuizAgentRequest
+     *   }
+     * })
+     *
+     */
+    create<T extends QuizAgentRequestCreateArgs>(args: SelectSubset<T, QuizAgentRequestCreateArgs<ExtArgs>>): Prisma__QuizAgentRequestClient<$Result.GetResult<Prisma.$QuizAgentRequestPayload<ExtArgs>, T, "create">, never, ExtArgs>
+
+    /**
+     * Create many QuizAgentRequests.
+     * @param {QuizAgentRequestCreateManyArgs} args - Arguments to create many QuizAgentRequests.
+     * @example
+     * // Create many QuizAgentRequests
+     * const quizAgentRequest = await prisma.quizAgentRequest.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *
+     */
+    createMany<T extends QuizAgentRequestCreateManyArgs>(args?: SelectSubset<T, QuizAgentRequestCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many QuizAgentRequests and returns the data saved in the database.
+     * @param {QuizAgentRequestCreateManyAndReturnArgs} args - Arguments to create many QuizAgentRequests.
+     * @example
+     * // Create many QuizAgentRequests
+     * const quizAgentRequest = await prisma.quizAgentRequest.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *
+     * // Create many QuizAgentRequests and only return the `authorId`
+     * const quizAgentRequestWithAuthorIdOnly = await prisma.quizAgentRequest.createManyAndReturn({
+     *   select: { authorId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     *
+     */
+    createManyAndReturn<T extends QuizAgentRequestCreateManyAndReturnArgs>(args?: SelectSubset<T, QuizAgentRequestCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$QuizAgentRequestPayload<ExtArgs>, T, "createManyAndReturn">>
+
+    /**
+     * Delete a QuizAgentRequest.
+     * @param {QuizAgentRequestDeleteArgs} args - Arguments to delete one QuizAgentRequest.
+     * @example
+     * // Delete one QuizAgentRequest
+     * const QuizAgentRequest = await prisma.quizAgentRequest.delete({
+     *   where: {
+     *     // ... filter to delete one QuizAgentRequest
+     *   }
+     * })
+     *
+     */
+    delete<T extends QuizAgentRequestDeleteArgs>(args: SelectSubset<T, QuizAgentRequestDeleteArgs<ExtArgs>>): Prisma__QuizAgentRequestClient<$Result.GetResult<Prisma.$QuizAgentRequestPayload<ExtArgs>, T, "delete">, never, ExtArgs>
+
+    /**
+     * Update one QuizAgentRequest.
+     * @param {QuizAgentRequestUpdateArgs} args - Arguments to update one QuizAgentRequest.
+     * @example
+     * // Update one QuizAgentRequest
+     * const quizAgentRequest = await prisma.quizAgentRequest.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     *
+     */
+    update<T extends QuizAgentRequestUpdateArgs>(args: SelectSubset<T, QuizAgentRequestUpdateArgs<ExtArgs>>): Prisma__QuizAgentRequestClient<$Result.GetResult<Prisma.$QuizAgentRequestPayload<ExtArgs>, T, "update">, never, ExtArgs>
+
+    /**
+     * Delete zero or more QuizAgentRequests.
+     * @param {QuizAgentRequestDeleteManyArgs} args - Arguments to filter QuizAgentRequests to delete.
+     * @example
+     * // Delete a few QuizAgentRequests
+     * const { count } = await prisma.quizAgentRequest.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     *
+     */
+    deleteMany<T extends QuizAgentRequestDeleteManyArgs>(args?: SelectSubset<T, QuizAgentRequestDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more QuizAgentRequests.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {QuizAgentRequestUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many QuizAgentRequests
+     * const quizAgentRequest = await prisma.quizAgentRequest.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     *
+     */
+    updateMany<T extends QuizAgentRequestUpdateManyArgs>(args: SelectSubset<T, QuizAgentRequestUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create or update one QuizAgentRequest.
+     * @param {QuizAgentRequestUpsertArgs} args - Arguments to update or create a QuizAgentRequest.
+     * @example
+     * // Update or create a QuizAgentRequest
+     * const quizAgentRequest = await prisma.quizAgentRequest.upsert({
+     *   create: {
+     *     // ... data to create a QuizAgentRequest
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the QuizAgentRequest we want to update
+     *   }
+     * })
+     */
+    upsert<T extends QuizAgentRequestUpsertArgs>(args: SelectSubset<T, QuizAgentRequestUpsertArgs<ExtArgs>>): Prisma__QuizAgentRequestClient<$Result.GetResult<Prisma.$QuizAgentRequestPayload<ExtArgs>, T, "upsert">, never, ExtArgs>
+
+
+    /**
+     * Count the number of QuizAgentRequests.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {QuizAgentRequestCountArgs} args - Arguments to filter QuizAgentRequests to count.
+     * @example
+     * // Count the number of QuizAgentRequests
+     * const count = await prisma.quizAgentRequest.count({
+     *   where: {
+     *     // ... the filter for the QuizAgentRequests we want to count
+     *   }
+     * })
+    **/
+    count<T extends QuizAgentRequestCountArgs>(
+      args?: Subset<T, QuizAgentRequestCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], QuizAgentRequestCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a QuizAgentRequest.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {QuizAgentRequestAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends QuizAgentRequestAggregateArgs>(args: Subset<T, QuizAgentRequestAggregateArgs>): Prisma.PrismaPromise<GetQuizAgentRequestAggregateType<T>>
+
+    /**
+     * Group by QuizAgentRequest.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {QuizAgentRequestGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     *
+    **/
+    groupBy<
+      T extends QuizAgentRequestGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: QuizAgentRequestGroupByArgs['orderBy'] }
+        : { orderBy?: QuizAgentRequestGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, QuizAgentRequestGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetQuizAgentRequestGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the QuizAgentRequest model
+   */
+  readonly fields: QuizAgentRequestFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for QuizAgentRequest.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__QuizAgentRequestClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    quiz<T extends QuizAgentRequest$quizArgs<ExtArgs> = {}>(args?: Subset<T, QuizAgentRequest$quizArgs<ExtArgs>>): Prisma__QuizClient<$Result.GetResult<Prisma.$QuizPayload<ExtArgs>, T, "findUniqueOrThrow"> | null, null, ExtArgs>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the QuizAgentRequest model
+   */
+  interface QuizAgentRequestFieldRefs {
+    readonly authorId: FieldRef<"QuizAgentRequest", 'String'>
+    readonly requestId: FieldRef<"QuizAgentRequest", 'String'>
+    readonly payloadHash: FieldRef<"QuizAgentRequest", 'String'>
+    readonly quizId: FieldRef<"QuizAgentRequest", 'String'>
+  }
+
+
+  // Custom InputTypes
+  /**
+   * QuizAgentRequest findUnique
+   */
+  export type QuizAgentRequestFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the QuizAgentRequest
+     */
+    select?: QuizAgentRequestSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: QuizAgentRequestInclude<ExtArgs> | null
+    /**
+     * Filter, which QuizAgentRequest to fetch.
+     */
+    where: QuizAgentRequestWhereUniqueInput
+  }
+
+  /**
+   * QuizAgentRequest findUniqueOrThrow
+   */
+  export type QuizAgentRequestFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the QuizAgentRequest
+     */
+    select?: QuizAgentRequestSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: QuizAgentRequestInclude<ExtArgs> | null
+    /**
+     * Filter, which QuizAgentRequest to fetch.
+     */
+    where: QuizAgentRequestWhereUniqueInput
+  }
+
+  /**
+   * QuizAgentRequest findFirst
+   */
+  export type QuizAgentRequestFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the QuizAgentRequest
+     */
+    select?: QuizAgentRequestSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: QuizAgentRequestInclude<ExtArgs> | null
+    /**
+     * Filter, which QuizAgentRequest to fetch.
+     */
+    where?: QuizAgentRequestWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     *
+     * Determine the order of QuizAgentRequests to fetch.
+     */
+    orderBy?: QuizAgentRequestOrderByWithRelationInput | QuizAgentRequestOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     *
+     * Sets the position for searching for QuizAgentRequests.
+     */
+    cursor?: QuizAgentRequestWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     *
+     * Take `±n` QuizAgentRequests from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     *
+     * Skip the first `n` QuizAgentRequests.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     *
+     * Filter by unique combinations of QuizAgentRequests.
+     */
+    distinct?: QuizAgentRequestScalarFieldEnum | QuizAgentRequestScalarFieldEnum[]
+  }
+
+  /**
+   * QuizAgentRequest findFirstOrThrow
+   */
+  export type QuizAgentRequestFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the QuizAgentRequest
+     */
+    select?: QuizAgentRequestSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: QuizAgentRequestInclude<ExtArgs> | null
+    /**
+     * Filter, which QuizAgentRequest to fetch.
+     */
+    where?: QuizAgentRequestWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     *
+     * Determine the order of QuizAgentRequests to fetch.
+     */
+    orderBy?: QuizAgentRequestOrderByWithRelationInput | QuizAgentRequestOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     *
+     * Sets the position for searching for QuizAgentRequests.
+     */
+    cursor?: QuizAgentRequestWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     *
+     * Take `±n` QuizAgentRequests from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     *
+     * Skip the first `n` QuizAgentRequests.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     *
+     * Filter by unique combinations of QuizAgentRequests.
+     */
+    distinct?: QuizAgentRequestScalarFieldEnum | QuizAgentRequestScalarFieldEnum[]
+  }
+
+  /**
+   * QuizAgentRequest findMany
+   */
+  export type QuizAgentRequestFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the QuizAgentRequest
+     */
+    select?: QuizAgentRequestSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: QuizAgentRequestInclude<ExtArgs> | null
+    /**
+     * Filter, which QuizAgentRequests to fetch.
+     */
+    where?: QuizAgentRequestWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     *
+     * Determine the order of QuizAgentRequests to fetch.
+     */
+    orderBy?: QuizAgentRequestOrderByWithRelationInput | QuizAgentRequestOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     *
+     * Sets the position for listing QuizAgentRequests.
+     */
+    cursor?: QuizAgentRequestWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     *
+     * Take `±n` QuizAgentRequests from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     *
+     * Skip the first `n` QuizAgentRequests.
+     */
+    skip?: number
+    distinct?: QuizAgentRequestScalarFieldEnum | QuizAgentRequestScalarFieldEnum[]
+  }
+
+  /**
+   * QuizAgentRequest create
+   */
+  export type QuizAgentRequestCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the QuizAgentRequest
+     */
+    select?: QuizAgentRequestSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: QuizAgentRequestInclude<ExtArgs> | null
+    /**
+     * The data needed to create a QuizAgentRequest.
+     */
+    data: XOR<QuizAgentRequestCreateInput, QuizAgentRequestUncheckedCreateInput>
+  }
+
+  /**
+   * QuizAgentRequest createMany
+   */
+  export type QuizAgentRequestCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many QuizAgentRequests.
+     */
+    data: QuizAgentRequestCreateManyInput | QuizAgentRequestCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * QuizAgentRequest createManyAndReturn
+   */
+  export type QuizAgentRequestCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the QuizAgentRequest
+     */
+    select?: QuizAgentRequestSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * The data used to create many QuizAgentRequests.
+     */
+    data: QuizAgentRequestCreateManyInput | QuizAgentRequestCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: QuizAgentRequestIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * QuizAgentRequest update
+   */
+  export type QuizAgentRequestUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the QuizAgentRequest
+     */
+    select?: QuizAgentRequestSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: QuizAgentRequestInclude<ExtArgs> | null
+    /**
+     * The data needed to update a QuizAgentRequest.
+     */
+    data: XOR<QuizAgentRequestUpdateInput, QuizAgentRequestUncheckedUpdateInput>
+    /**
+     * Choose, which QuizAgentRequest to update.
+     */
+    where: QuizAgentRequestWhereUniqueInput
+  }
+
+  /**
+   * QuizAgentRequest updateMany
+   */
+  export type QuizAgentRequestUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update QuizAgentRequests.
+     */
+    data: XOR<QuizAgentRequestUpdateManyMutationInput, QuizAgentRequestUncheckedUpdateManyInput>
+    /**
+     * Filter which QuizAgentRequests to update
+     */
+    where?: QuizAgentRequestWhereInput
+  }
+
+  /**
+   * QuizAgentRequest upsert
+   */
+  export type QuizAgentRequestUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the QuizAgentRequest
+     */
+    select?: QuizAgentRequestSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: QuizAgentRequestInclude<ExtArgs> | null
+    /**
+     * The filter to search for the QuizAgentRequest to update in case it exists.
+     */
+    where: QuizAgentRequestWhereUniqueInput
+    /**
+     * In case the QuizAgentRequest found by the `where` argument doesn't exist, create a new QuizAgentRequest with this data.
+     */
+    create: XOR<QuizAgentRequestCreateInput, QuizAgentRequestUncheckedCreateInput>
+    /**
+     * In case the QuizAgentRequest was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<QuizAgentRequestUpdateInput, QuizAgentRequestUncheckedUpdateInput>
+  }
+
+  /**
+   * QuizAgentRequest delete
+   */
+  export type QuizAgentRequestDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the QuizAgentRequest
+     */
+    select?: QuizAgentRequestSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: QuizAgentRequestInclude<ExtArgs> | null
+    /**
+     * Filter which QuizAgentRequest to delete.
+     */
+    where: QuizAgentRequestWhereUniqueInput
+  }
+
+  /**
+   * QuizAgentRequest deleteMany
+   */
+  export type QuizAgentRequestDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which QuizAgentRequests to delete
+     */
+    where?: QuizAgentRequestWhereInput
+  }
+
+  /**
+   * QuizAgentRequest.quiz
+   */
+  export type QuizAgentRequest$quizArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Quiz
+     */
+    select?: QuizSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: QuizInclude<ExtArgs> | null
+    where?: QuizWhereInput
+  }
+
+  /**
+   * QuizAgentRequest without action
+   */
+  export type QuizAgentRequestDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the QuizAgentRequest
+     */
+    select?: QuizAgentRequestSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: QuizAgentRequestInclude<ExtArgs> | null
   }
 
 
@@ -18774,6 +19815,16 @@ export namespace Prisma {
   export type QuizScalarFieldEnum = (typeof QuizScalarFieldEnum)[keyof typeof QuizScalarFieldEnum]
 
 
+  export const QuizAgentRequestScalarFieldEnum: {
+    authorId: 'authorId',
+    requestId: 'requestId',
+    payloadHash: 'payloadHash',
+    quizId: 'quizId'
+  };
+
+  export type QuizAgentRequestScalarFieldEnum = (typeof QuizAgentRequestScalarFieldEnum)[keyof typeof QuizAgentRequestScalarFieldEnum]
+
+
   export const QuizLikeScalarFieldEnum: {
     id: 'id',
     quizId: 'quizId',
@@ -19267,6 +20318,7 @@ export namespace Prisma {
     likes?: QuizLikeListRelationFilter
     favorites?: QuizFavoriteListRelationFilter
     lessonKit?: XOR<LessonKitNullableRelationFilter, LessonKitWhereInput> | null
+    agentRequest?: XOR<QuizAgentRequestNullableRelationFilter, QuizAgentRequestWhereInput> | null
     homeworkAssignments?: HomeworkAssignmentListRelationFilter
   }
 
@@ -19288,6 +20340,7 @@ export namespace Prisma {
     likes?: QuizLikeOrderByRelationAggregateInput
     favorites?: QuizFavoriteOrderByRelationAggregateInput
     lessonKit?: LessonKitOrderByWithRelationInput
+    agentRequest?: QuizAgentRequestOrderByWithRelationInput
     homeworkAssignments?: HomeworkAssignmentOrderByRelationAggregateInput
   }
 
@@ -19312,6 +20365,7 @@ export namespace Prisma {
     likes?: QuizLikeListRelationFilter
     favorites?: QuizFavoriteListRelationFilter
     lessonKit?: XOR<LessonKitNullableRelationFilter, LessonKitWhereInput> | null
+    agentRequest?: XOR<QuizAgentRequestNullableRelationFilter, QuizAgentRequestWhereInput> | null
     homeworkAssignments?: HomeworkAssignmentListRelationFilter
   }, "id">
 
@@ -19353,6 +20407,57 @@ export namespace Prisma {
     authorId?: StringWithAggregatesFilter<"Quiz"> | string
     createdAt?: DateTimeWithAggregatesFilter<"Quiz"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Quiz"> | Date | string
+  }
+
+  export type QuizAgentRequestWhereInput = {
+    AND?: QuizAgentRequestWhereInput | QuizAgentRequestWhereInput[]
+    OR?: QuizAgentRequestWhereInput[]
+    NOT?: QuizAgentRequestWhereInput | QuizAgentRequestWhereInput[]
+    authorId?: StringFilter<"QuizAgentRequest"> | string
+    requestId?: StringFilter<"QuizAgentRequest"> | string
+    payloadHash?: StringFilter<"QuizAgentRequest"> | string
+    quizId?: StringNullableFilter<"QuizAgentRequest"> | string | null
+    quiz?: XOR<QuizNullableRelationFilter, QuizWhereInput> | null
+  }
+
+  export type QuizAgentRequestOrderByWithRelationInput = {
+    authorId?: SortOrder
+    requestId?: SortOrder
+    payloadHash?: SortOrder
+    quizId?: SortOrderInput | SortOrder
+    quiz?: QuizOrderByWithRelationInput
+  }
+
+  export type QuizAgentRequestWhereUniqueInput = Prisma.AtLeast<{
+    quizId?: string
+    authorId_requestId?: QuizAgentRequestAuthorIdRequestIdCompoundUniqueInput
+    AND?: QuizAgentRequestWhereInput | QuizAgentRequestWhereInput[]
+    OR?: QuizAgentRequestWhereInput[]
+    NOT?: QuizAgentRequestWhereInput | QuizAgentRequestWhereInput[]
+    authorId?: StringFilter<"QuizAgentRequest"> | string
+    requestId?: StringFilter<"QuizAgentRequest"> | string
+    payloadHash?: StringFilter<"QuizAgentRequest"> | string
+    quiz?: XOR<QuizNullableRelationFilter, QuizWhereInput> | null
+  }, "authorId_requestId" | "quizId">
+
+  export type QuizAgentRequestOrderByWithAggregationInput = {
+    authorId?: SortOrder
+    requestId?: SortOrder
+    payloadHash?: SortOrder
+    quizId?: SortOrderInput | SortOrder
+    _count?: QuizAgentRequestCountOrderByAggregateInput
+    _max?: QuizAgentRequestMaxOrderByAggregateInput
+    _min?: QuizAgentRequestMinOrderByAggregateInput
+  }
+
+  export type QuizAgentRequestScalarWhereWithAggregatesInput = {
+    AND?: QuizAgentRequestScalarWhereWithAggregatesInput | QuizAgentRequestScalarWhereWithAggregatesInput[]
+    OR?: QuizAgentRequestScalarWhereWithAggregatesInput[]
+    NOT?: QuizAgentRequestScalarWhereWithAggregatesInput | QuizAgentRequestScalarWhereWithAggregatesInput[]
+    authorId?: StringWithAggregatesFilter<"QuizAgentRequest"> | string
+    requestId?: StringWithAggregatesFilter<"QuizAgentRequest"> | string
+    payloadHash?: StringWithAggregatesFilter<"QuizAgentRequest"> | string
+    quizId?: StringNullableWithAggregatesFilter<"QuizAgentRequest"> | string | null
   }
 
   export type QuizLikeWhereInput = {
@@ -20572,6 +21677,7 @@ export namespace Prisma {
     likes?: QuizLikeCreateNestedManyWithoutQuizInput
     favorites?: QuizFavoriteCreateNestedManyWithoutQuizInput
     lessonKit?: LessonKitCreateNestedOneWithoutQuizInput
+    agentRequest?: QuizAgentRequestCreateNestedOneWithoutQuizInput
     homeworkAssignments?: HomeworkAssignmentCreateNestedManyWithoutQuizInput
   }
 
@@ -20593,6 +21699,7 @@ export namespace Prisma {
     likes?: QuizLikeUncheckedCreateNestedManyWithoutQuizInput
     favorites?: QuizFavoriteUncheckedCreateNestedManyWithoutQuizInput
     lessonKit?: LessonKitUncheckedCreateNestedOneWithoutQuizInput
+    agentRequest?: QuizAgentRequestUncheckedCreateNestedOneWithoutQuizInput
     homeworkAssignments?: HomeworkAssignmentUncheckedCreateNestedManyWithoutQuizInput
   }
 
@@ -20614,6 +21721,7 @@ export namespace Prisma {
     likes?: QuizLikeUpdateManyWithoutQuizNestedInput
     favorites?: QuizFavoriteUpdateManyWithoutQuizNestedInput
     lessonKit?: LessonKitUpdateOneWithoutQuizNestedInput
+    agentRequest?: QuizAgentRequestUpdateOneWithoutQuizNestedInput
     homeworkAssignments?: HomeworkAssignmentUpdateManyWithoutQuizNestedInput
   }
 
@@ -20635,6 +21743,7 @@ export namespace Prisma {
     likes?: QuizLikeUncheckedUpdateManyWithoutQuizNestedInput
     favorites?: QuizFavoriteUncheckedUpdateManyWithoutQuizNestedInput
     lessonKit?: LessonKitUncheckedUpdateOneWithoutQuizNestedInput
+    agentRequest?: QuizAgentRequestUncheckedUpdateOneWithoutQuizNestedInput
     homeworkAssignments?: HomeworkAssignmentUncheckedUpdateManyWithoutQuizNestedInput
   }
 
@@ -20684,6 +21793,54 @@ export namespace Prisma {
     authorId?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type QuizAgentRequestCreateInput = {
+    authorId: string
+    requestId: string
+    payloadHash: string
+    quiz?: QuizCreateNestedOneWithoutAgentRequestInput
+  }
+
+  export type QuizAgentRequestUncheckedCreateInput = {
+    authorId: string
+    requestId: string
+    payloadHash: string
+    quizId?: string | null
+  }
+
+  export type QuizAgentRequestUpdateInput = {
+    authorId?: StringFieldUpdateOperationsInput | string
+    requestId?: StringFieldUpdateOperationsInput | string
+    payloadHash?: StringFieldUpdateOperationsInput | string
+    quiz?: QuizUpdateOneWithoutAgentRequestNestedInput
+  }
+
+  export type QuizAgentRequestUncheckedUpdateInput = {
+    authorId?: StringFieldUpdateOperationsInput | string
+    requestId?: StringFieldUpdateOperationsInput | string
+    payloadHash?: StringFieldUpdateOperationsInput | string
+    quizId?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type QuizAgentRequestCreateManyInput = {
+    authorId: string
+    requestId: string
+    payloadHash: string
+    quizId?: string | null
+  }
+
+  export type QuizAgentRequestUpdateManyMutationInput = {
+    authorId?: StringFieldUpdateOperationsInput | string
+    requestId?: StringFieldUpdateOperationsInput | string
+    payloadHash?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type QuizAgentRequestUncheckedUpdateManyInput = {
+    authorId?: StringFieldUpdateOperationsInput | string
+    requestId?: StringFieldUpdateOperationsInput | string
+    payloadHash?: StringFieldUpdateOperationsInput | string
+    quizId?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type QuizLikeCreateInput = {
@@ -22137,6 +23294,11 @@ export namespace Prisma {
     isNot?: LessonKitWhereInput | null
   }
 
+  export type QuizAgentRequestNullableRelationFilter = {
+    is?: QuizAgentRequestWhereInput | null
+    isNot?: QuizAgentRequestWhereInput | null
+  }
+
   export type HomeworkAssignmentListRelationFilter = {
     every?: HomeworkAssignmentWhereInput
     some?: HomeworkAssignmentWhereInput
@@ -22313,6 +23475,37 @@ export namespace Prisma {
     _max?: NestedDateTimeFilter<$PrismaModel>
   }
 
+  export type QuizNullableRelationFilter = {
+    is?: QuizWhereInput | null
+    isNot?: QuizWhereInput | null
+  }
+
+  export type QuizAgentRequestAuthorIdRequestIdCompoundUniqueInput = {
+    authorId: string
+    requestId: string
+  }
+
+  export type QuizAgentRequestCountOrderByAggregateInput = {
+    authorId?: SortOrder
+    requestId?: SortOrder
+    payloadHash?: SortOrder
+    quizId?: SortOrder
+  }
+
+  export type QuizAgentRequestMaxOrderByAggregateInput = {
+    authorId?: SortOrder
+    requestId?: SortOrder
+    payloadHash?: SortOrder
+    quizId?: SortOrder
+  }
+
+  export type QuizAgentRequestMinOrderByAggregateInput = {
+    authorId?: SortOrder
+    requestId?: SortOrder
+    payloadHash?: SortOrder
+    quizId?: SortOrder
+  }
+
   export type QuizRelationFilter = {
     is?: QuizWhereInput
     isNot?: QuizWhereInput
@@ -22368,11 +23561,6 @@ export namespace Prisma {
     quizId?: SortOrder
     userId?: SortOrder
     createdAt?: SortOrder
-  }
-
-  export type QuizNullableRelationFilter = {
-    is?: QuizWhereInput | null
-    isNot?: QuizWhereInput | null
   }
 
   export type QuestionCountOrderByAggregateInput = {
@@ -23346,6 +24534,12 @@ export namespace Prisma {
     connect?: LessonKitWhereUniqueInput
   }
 
+  export type QuizAgentRequestCreateNestedOneWithoutQuizInput = {
+    create?: XOR<QuizAgentRequestCreateWithoutQuizInput, QuizAgentRequestUncheckedCreateWithoutQuizInput>
+    connectOrCreate?: QuizAgentRequestCreateOrConnectWithoutQuizInput
+    connect?: QuizAgentRequestWhereUniqueInput
+  }
+
   export type HomeworkAssignmentCreateNestedManyWithoutQuizInput = {
     create?: XOR<HomeworkAssignmentCreateWithoutQuizInput, HomeworkAssignmentUncheckedCreateWithoutQuizInput> | HomeworkAssignmentCreateWithoutQuizInput[] | HomeworkAssignmentUncheckedCreateWithoutQuizInput[]
     connectOrCreate?: HomeworkAssignmentCreateOrConnectWithoutQuizInput | HomeworkAssignmentCreateOrConnectWithoutQuizInput[]
@@ -23378,6 +24572,12 @@ export namespace Prisma {
     create?: XOR<LessonKitCreateWithoutQuizInput, LessonKitUncheckedCreateWithoutQuizInput>
     connectOrCreate?: LessonKitCreateOrConnectWithoutQuizInput
     connect?: LessonKitWhereUniqueInput
+  }
+
+  export type QuizAgentRequestUncheckedCreateNestedOneWithoutQuizInput = {
+    create?: XOR<QuizAgentRequestCreateWithoutQuizInput, QuizAgentRequestUncheckedCreateWithoutQuizInput>
+    connectOrCreate?: QuizAgentRequestCreateOrConnectWithoutQuizInput
+    connect?: QuizAgentRequestWhereUniqueInput
   }
 
   export type HomeworkAssignmentUncheckedCreateNestedManyWithoutQuizInput = {
@@ -23468,6 +24668,16 @@ export namespace Prisma {
     update?: XOR<XOR<LessonKitUpdateToOneWithWhereWithoutQuizInput, LessonKitUpdateWithoutQuizInput>, LessonKitUncheckedUpdateWithoutQuizInput>
   }
 
+  export type QuizAgentRequestUpdateOneWithoutQuizNestedInput = {
+    create?: XOR<QuizAgentRequestCreateWithoutQuizInput, QuizAgentRequestUncheckedCreateWithoutQuizInput>
+    connectOrCreate?: QuizAgentRequestCreateOrConnectWithoutQuizInput
+    upsert?: QuizAgentRequestUpsertWithoutQuizInput
+    disconnect?: QuizAgentRequestWhereInput | boolean
+    delete?: QuizAgentRequestWhereInput | boolean
+    connect?: QuizAgentRequestWhereUniqueInput
+    update?: XOR<XOR<QuizAgentRequestUpdateToOneWithWhereWithoutQuizInput, QuizAgentRequestUpdateWithoutQuizInput>, QuizAgentRequestUncheckedUpdateWithoutQuizInput>
+  }
+
   export type HomeworkAssignmentUpdateManyWithoutQuizNestedInput = {
     create?: XOR<HomeworkAssignmentCreateWithoutQuizInput, HomeworkAssignmentUncheckedCreateWithoutQuizInput> | HomeworkAssignmentCreateWithoutQuizInput[] | HomeworkAssignmentUncheckedCreateWithoutQuizInput[]
     connectOrCreate?: HomeworkAssignmentCreateOrConnectWithoutQuizInput | HomeworkAssignmentCreateOrConnectWithoutQuizInput[]
@@ -23534,6 +24744,16 @@ export namespace Prisma {
     update?: XOR<XOR<LessonKitUpdateToOneWithWhereWithoutQuizInput, LessonKitUpdateWithoutQuizInput>, LessonKitUncheckedUpdateWithoutQuizInput>
   }
 
+  export type QuizAgentRequestUncheckedUpdateOneWithoutQuizNestedInput = {
+    create?: XOR<QuizAgentRequestCreateWithoutQuizInput, QuizAgentRequestUncheckedCreateWithoutQuizInput>
+    connectOrCreate?: QuizAgentRequestCreateOrConnectWithoutQuizInput
+    upsert?: QuizAgentRequestUpsertWithoutQuizInput
+    disconnect?: QuizAgentRequestWhereInput | boolean
+    delete?: QuizAgentRequestWhereInput | boolean
+    connect?: QuizAgentRequestWhereUniqueInput
+    update?: XOR<XOR<QuizAgentRequestUpdateToOneWithWhereWithoutQuizInput, QuizAgentRequestUpdateWithoutQuizInput>, QuizAgentRequestUncheckedUpdateWithoutQuizInput>
+  }
+
   export type HomeworkAssignmentUncheckedUpdateManyWithoutQuizNestedInput = {
     create?: XOR<HomeworkAssignmentCreateWithoutQuizInput, HomeworkAssignmentUncheckedCreateWithoutQuizInput> | HomeworkAssignmentCreateWithoutQuizInput[] | HomeworkAssignmentUncheckedCreateWithoutQuizInput[]
     connectOrCreate?: HomeworkAssignmentCreateOrConnectWithoutQuizInput | HomeworkAssignmentCreateOrConnectWithoutQuizInput[]
@@ -23546,6 +24766,22 @@ export namespace Prisma {
     update?: HomeworkAssignmentUpdateWithWhereUniqueWithoutQuizInput | HomeworkAssignmentUpdateWithWhereUniqueWithoutQuizInput[]
     updateMany?: HomeworkAssignmentUpdateManyWithWhereWithoutQuizInput | HomeworkAssignmentUpdateManyWithWhereWithoutQuizInput[]
     deleteMany?: HomeworkAssignmentScalarWhereInput | HomeworkAssignmentScalarWhereInput[]
+  }
+
+  export type QuizCreateNestedOneWithoutAgentRequestInput = {
+    create?: XOR<QuizCreateWithoutAgentRequestInput, QuizUncheckedCreateWithoutAgentRequestInput>
+    connectOrCreate?: QuizCreateOrConnectWithoutAgentRequestInput
+    connect?: QuizWhereUniqueInput
+  }
+
+  export type QuizUpdateOneWithoutAgentRequestNestedInput = {
+    create?: XOR<QuizCreateWithoutAgentRequestInput, QuizUncheckedCreateWithoutAgentRequestInput>
+    connectOrCreate?: QuizCreateOrConnectWithoutAgentRequestInput
+    upsert?: QuizUpsertWithoutAgentRequestInput
+    disconnect?: QuizWhereInput | boolean
+    delete?: QuizWhereInput | boolean
+    connect?: QuizWhereUniqueInput
+    update?: XOR<XOR<QuizUpdateToOneWithWhereWithoutAgentRequestInput, QuizUpdateWithoutAgentRequestInput>, QuizUncheckedUpdateWithoutAgentRequestInput>
   }
 
   export type QuizCreateNestedOneWithoutLikesInput = {
@@ -24579,6 +25815,23 @@ export namespace Prisma {
     create: XOR<LessonKitCreateWithoutQuizInput, LessonKitUncheckedCreateWithoutQuizInput>
   }
 
+  export type QuizAgentRequestCreateWithoutQuizInput = {
+    authorId: string
+    requestId: string
+    payloadHash: string
+  }
+
+  export type QuizAgentRequestUncheckedCreateWithoutQuizInput = {
+    authorId: string
+    requestId: string
+    payloadHash: string
+  }
+
+  export type QuizAgentRequestCreateOrConnectWithoutQuizInput = {
+    where: QuizAgentRequestWhereUniqueInput
+    create: XOR<QuizAgentRequestCreateWithoutQuizInput, QuizAgentRequestUncheckedCreateWithoutQuizInput>
+  }
+
   export type HomeworkAssignmentCreateWithoutQuizInput = {
     id?: string
     authorId?: string
@@ -24729,6 +25982,29 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type QuizAgentRequestUpsertWithoutQuizInput = {
+    update: XOR<QuizAgentRequestUpdateWithoutQuizInput, QuizAgentRequestUncheckedUpdateWithoutQuizInput>
+    create: XOR<QuizAgentRequestCreateWithoutQuizInput, QuizAgentRequestUncheckedCreateWithoutQuizInput>
+    where?: QuizAgentRequestWhereInput
+  }
+
+  export type QuizAgentRequestUpdateToOneWithWhereWithoutQuizInput = {
+    where?: QuizAgentRequestWhereInput
+    data: XOR<QuizAgentRequestUpdateWithoutQuizInput, QuizAgentRequestUncheckedUpdateWithoutQuizInput>
+  }
+
+  export type QuizAgentRequestUpdateWithoutQuizInput = {
+    authorId?: StringFieldUpdateOperationsInput | string
+    requestId?: StringFieldUpdateOperationsInput | string
+    payloadHash?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type QuizAgentRequestUncheckedUpdateWithoutQuizInput = {
+    authorId?: StringFieldUpdateOperationsInput | string
+    requestId?: StringFieldUpdateOperationsInput | string
+    payloadHash?: StringFieldUpdateOperationsInput | string
+  }
+
   export type HomeworkAssignmentUpsertWithWhereUniqueWithoutQuizInput = {
     where: HomeworkAssignmentWhereUniqueInput
     update: XOR<HomeworkAssignmentUpdateWithoutQuizInput, HomeworkAssignmentUncheckedUpdateWithoutQuizInput>
@@ -24761,6 +26037,106 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"HomeworkAssignment"> | Date | string
   }
 
+  export type QuizCreateWithoutAgentRequestInput = {
+    id?: string
+    title: string
+    description?: string | null
+    imageUrl?: string | null
+    quizType?: $Enums.QuestionType
+    tags?: QuizCreatetagsInput | string[]
+    statistics?: NullableJsonNullValueInput | InputJsonValue
+    defaultSettings?: NullableJsonNullValueInput | InputJsonValue
+    questionCount?: number
+    playability?: NullableJsonNullValueInput | InputJsonValue
+    authorId?: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    questions?: QuestionCreateNestedManyWithoutQuizInput
+    likes?: QuizLikeCreateNestedManyWithoutQuizInput
+    favorites?: QuizFavoriteCreateNestedManyWithoutQuizInput
+    lessonKit?: LessonKitCreateNestedOneWithoutQuizInput
+    homeworkAssignments?: HomeworkAssignmentCreateNestedManyWithoutQuizInput
+  }
+
+  export type QuizUncheckedCreateWithoutAgentRequestInput = {
+    id?: string
+    title: string
+    description?: string | null
+    imageUrl?: string | null
+    quizType?: $Enums.QuestionType
+    tags?: QuizCreatetagsInput | string[]
+    statistics?: NullableJsonNullValueInput | InputJsonValue
+    defaultSettings?: NullableJsonNullValueInput | InputJsonValue
+    questionCount?: number
+    playability?: NullableJsonNullValueInput | InputJsonValue
+    authorId?: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    questions?: QuestionUncheckedCreateNestedManyWithoutQuizInput
+    likes?: QuizLikeUncheckedCreateNestedManyWithoutQuizInput
+    favorites?: QuizFavoriteUncheckedCreateNestedManyWithoutQuizInput
+    lessonKit?: LessonKitUncheckedCreateNestedOneWithoutQuizInput
+    homeworkAssignments?: HomeworkAssignmentUncheckedCreateNestedManyWithoutQuizInput
+  }
+
+  export type QuizCreateOrConnectWithoutAgentRequestInput = {
+    where: QuizWhereUniqueInput
+    create: XOR<QuizCreateWithoutAgentRequestInput, QuizUncheckedCreateWithoutAgentRequestInput>
+  }
+
+  export type QuizUpsertWithoutAgentRequestInput = {
+    update: XOR<QuizUpdateWithoutAgentRequestInput, QuizUncheckedUpdateWithoutAgentRequestInput>
+    create: XOR<QuizCreateWithoutAgentRequestInput, QuizUncheckedCreateWithoutAgentRequestInput>
+    where?: QuizWhereInput
+  }
+
+  export type QuizUpdateToOneWithWhereWithoutAgentRequestInput = {
+    where?: QuizWhereInput
+    data: XOR<QuizUpdateWithoutAgentRequestInput, QuizUncheckedUpdateWithoutAgentRequestInput>
+  }
+
+  export type QuizUpdateWithoutAgentRequestInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    imageUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    quizType?: EnumQuestionTypeFieldUpdateOperationsInput | $Enums.QuestionType
+    tags?: QuizUpdatetagsInput | string[]
+    statistics?: NullableJsonNullValueInput | InputJsonValue
+    defaultSettings?: NullableJsonNullValueInput | InputJsonValue
+    questionCount?: IntFieldUpdateOperationsInput | number
+    playability?: NullableJsonNullValueInput | InputJsonValue
+    authorId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    questions?: QuestionUpdateManyWithoutQuizNestedInput
+    likes?: QuizLikeUpdateManyWithoutQuizNestedInput
+    favorites?: QuizFavoriteUpdateManyWithoutQuizNestedInput
+    lessonKit?: LessonKitUpdateOneWithoutQuizNestedInput
+    homeworkAssignments?: HomeworkAssignmentUpdateManyWithoutQuizNestedInput
+  }
+
+  export type QuizUncheckedUpdateWithoutAgentRequestInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    imageUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    quizType?: EnumQuestionTypeFieldUpdateOperationsInput | $Enums.QuestionType
+    tags?: QuizUpdatetagsInput | string[]
+    statistics?: NullableJsonNullValueInput | InputJsonValue
+    defaultSettings?: NullableJsonNullValueInput | InputJsonValue
+    questionCount?: IntFieldUpdateOperationsInput | number
+    playability?: NullableJsonNullValueInput | InputJsonValue
+    authorId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    questions?: QuestionUncheckedUpdateManyWithoutQuizNestedInput
+    likes?: QuizLikeUncheckedUpdateManyWithoutQuizNestedInput
+    favorites?: QuizFavoriteUncheckedUpdateManyWithoutQuizNestedInput
+    lessonKit?: LessonKitUncheckedUpdateOneWithoutQuizNestedInput
+    homeworkAssignments?: HomeworkAssignmentUncheckedUpdateManyWithoutQuizNestedInput
+  }
+
   export type QuizCreateWithoutLikesInput = {
     id?: string
     title: string
@@ -24778,6 +26154,7 @@ export namespace Prisma {
     questions?: QuestionCreateNestedManyWithoutQuizInput
     favorites?: QuizFavoriteCreateNestedManyWithoutQuizInput
     lessonKit?: LessonKitCreateNestedOneWithoutQuizInput
+    agentRequest?: QuizAgentRequestCreateNestedOneWithoutQuizInput
     homeworkAssignments?: HomeworkAssignmentCreateNestedManyWithoutQuizInput
   }
 
@@ -24798,6 +26175,7 @@ export namespace Prisma {
     questions?: QuestionUncheckedCreateNestedManyWithoutQuizInput
     favorites?: QuizFavoriteUncheckedCreateNestedManyWithoutQuizInput
     lessonKit?: LessonKitUncheckedCreateNestedOneWithoutQuizInput
+    agentRequest?: QuizAgentRequestUncheckedCreateNestedOneWithoutQuizInput
     homeworkAssignments?: HomeworkAssignmentUncheckedCreateNestedManyWithoutQuizInput
   }
 
@@ -24834,6 +26212,7 @@ export namespace Prisma {
     questions?: QuestionUpdateManyWithoutQuizNestedInput
     favorites?: QuizFavoriteUpdateManyWithoutQuizNestedInput
     lessonKit?: LessonKitUpdateOneWithoutQuizNestedInput
+    agentRequest?: QuizAgentRequestUpdateOneWithoutQuizNestedInput
     homeworkAssignments?: HomeworkAssignmentUpdateManyWithoutQuizNestedInput
   }
 
@@ -24854,6 +26233,7 @@ export namespace Prisma {
     questions?: QuestionUncheckedUpdateManyWithoutQuizNestedInput
     favorites?: QuizFavoriteUncheckedUpdateManyWithoutQuizNestedInput
     lessonKit?: LessonKitUncheckedUpdateOneWithoutQuizNestedInput
+    agentRequest?: QuizAgentRequestUncheckedUpdateOneWithoutQuizNestedInput
     homeworkAssignments?: HomeworkAssignmentUncheckedUpdateManyWithoutQuizNestedInput
   }
 
@@ -24874,6 +26254,7 @@ export namespace Prisma {
     questions?: QuestionCreateNestedManyWithoutQuizInput
     likes?: QuizLikeCreateNestedManyWithoutQuizInput
     lessonKit?: LessonKitCreateNestedOneWithoutQuizInput
+    agentRequest?: QuizAgentRequestCreateNestedOneWithoutQuizInput
     homeworkAssignments?: HomeworkAssignmentCreateNestedManyWithoutQuizInput
   }
 
@@ -24894,6 +26275,7 @@ export namespace Prisma {
     questions?: QuestionUncheckedCreateNestedManyWithoutQuizInput
     likes?: QuizLikeUncheckedCreateNestedManyWithoutQuizInput
     lessonKit?: LessonKitUncheckedCreateNestedOneWithoutQuizInput
+    agentRequest?: QuizAgentRequestUncheckedCreateNestedOneWithoutQuizInput
     homeworkAssignments?: HomeworkAssignmentUncheckedCreateNestedManyWithoutQuizInput
   }
 
@@ -24930,6 +26312,7 @@ export namespace Prisma {
     questions?: QuestionUpdateManyWithoutQuizNestedInput
     likes?: QuizLikeUpdateManyWithoutQuizNestedInput
     lessonKit?: LessonKitUpdateOneWithoutQuizNestedInput
+    agentRequest?: QuizAgentRequestUpdateOneWithoutQuizNestedInput
     homeworkAssignments?: HomeworkAssignmentUpdateManyWithoutQuizNestedInput
   }
 
@@ -24950,6 +26333,7 @@ export namespace Prisma {
     questions?: QuestionUncheckedUpdateManyWithoutQuizNestedInput
     likes?: QuizLikeUncheckedUpdateManyWithoutQuizNestedInput
     lessonKit?: LessonKitUncheckedUpdateOneWithoutQuizNestedInput
+    agentRequest?: QuizAgentRequestUncheckedUpdateOneWithoutQuizNestedInput
     homeworkAssignments?: HomeworkAssignmentUncheckedUpdateManyWithoutQuizNestedInput
   }
 
@@ -24970,6 +26354,7 @@ export namespace Prisma {
     likes?: QuizLikeCreateNestedManyWithoutQuizInput
     favorites?: QuizFavoriteCreateNestedManyWithoutQuizInput
     lessonKit?: LessonKitCreateNestedOneWithoutQuizInput
+    agentRequest?: QuizAgentRequestCreateNestedOneWithoutQuizInput
     homeworkAssignments?: HomeworkAssignmentCreateNestedManyWithoutQuizInput
   }
 
@@ -24990,6 +26375,7 @@ export namespace Prisma {
     likes?: QuizLikeUncheckedCreateNestedManyWithoutQuizInput
     favorites?: QuizFavoriteUncheckedCreateNestedManyWithoutQuizInput
     lessonKit?: LessonKitUncheckedCreateNestedOneWithoutQuizInput
+    agentRequest?: QuizAgentRequestUncheckedCreateNestedOneWithoutQuizInput
     homeworkAssignments?: HomeworkAssignmentUncheckedCreateNestedManyWithoutQuizInput
   }
 
@@ -25026,6 +26412,7 @@ export namespace Prisma {
     likes?: QuizLikeUpdateManyWithoutQuizNestedInput
     favorites?: QuizFavoriteUpdateManyWithoutQuizNestedInput
     lessonKit?: LessonKitUpdateOneWithoutQuizNestedInput
+    agentRequest?: QuizAgentRequestUpdateOneWithoutQuizNestedInput
     homeworkAssignments?: HomeworkAssignmentUpdateManyWithoutQuizNestedInput
   }
 
@@ -25046,6 +26433,7 @@ export namespace Prisma {
     likes?: QuizLikeUncheckedUpdateManyWithoutQuizNestedInput
     favorites?: QuizFavoriteUncheckedUpdateManyWithoutQuizNestedInput
     lessonKit?: LessonKitUncheckedUpdateOneWithoutQuizNestedInput
+    agentRequest?: QuizAgentRequestUncheckedUpdateOneWithoutQuizNestedInput
     homeworkAssignments?: HomeworkAssignmentUncheckedUpdateManyWithoutQuizNestedInput
   }
 
@@ -25066,6 +26454,7 @@ export namespace Prisma {
     questions?: QuestionCreateNestedManyWithoutQuizInput
     likes?: QuizLikeCreateNestedManyWithoutQuizInput
     favorites?: QuizFavoriteCreateNestedManyWithoutQuizInput
+    agentRequest?: QuizAgentRequestCreateNestedOneWithoutQuizInput
     homeworkAssignments?: HomeworkAssignmentCreateNestedManyWithoutQuizInput
   }
 
@@ -25086,6 +26475,7 @@ export namespace Prisma {
     questions?: QuestionUncheckedCreateNestedManyWithoutQuizInput
     likes?: QuizLikeUncheckedCreateNestedManyWithoutQuizInput
     favorites?: QuizFavoriteUncheckedCreateNestedManyWithoutQuizInput
+    agentRequest?: QuizAgentRequestUncheckedCreateNestedOneWithoutQuizInput
     homeworkAssignments?: HomeworkAssignmentUncheckedCreateNestedManyWithoutQuizInput
   }
 
@@ -25159,6 +26549,7 @@ export namespace Prisma {
     questions?: QuestionUpdateManyWithoutQuizNestedInput
     likes?: QuizLikeUpdateManyWithoutQuizNestedInput
     favorites?: QuizFavoriteUpdateManyWithoutQuizNestedInput
+    agentRequest?: QuizAgentRequestUpdateOneWithoutQuizNestedInput
     homeworkAssignments?: HomeworkAssignmentUpdateManyWithoutQuizNestedInput
   }
 
@@ -25179,6 +26570,7 @@ export namespace Prisma {
     questions?: QuestionUncheckedUpdateManyWithoutQuizNestedInput
     likes?: QuizLikeUncheckedUpdateManyWithoutQuizNestedInput
     favorites?: QuizFavoriteUncheckedUpdateManyWithoutQuizNestedInput
+    agentRequest?: QuizAgentRequestUncheckedUpdateOneWithoutQuizNestedInput
     homeworkAssignments?: HomeworkAssignmentUncheckedUpdateManyWithoutQuizNestedInput
   }
 
@@ -25857,6 +27249,7 @@ export namespace Prisma {
     likes?: QuizLikeCreateNestedManyWithoutQuizInput
     favorites?: QuizFavoriteCreateNestedManyWithoutQuizInput
     lessonKit?: LessonKitCreateNestedOneWithoutQuizInput
+    agentRequest?: QuizAgentRequestCreateNestedOneWithoutQuizInput
   }
 
   export type QuizUncheckedCreateWithoutHomeworkAssignmentsInput = {
@@ -25877,6 +27270,7 @@ export namespace Prisma {
     likes?: QuizLikeUncheckedCreateNestedManyWithoutQuizInput
     favorites?: QuizFavoriteUncheckedCreateNestedManyWithoutQuizInput
     lessonKit?: LessonKitUncheckedCreateNestedOneWithoutQuizInput
+    agentRequest?: QuizAgentRequestUncheckedCreateNestedOneWithoutQuizInput
   }
 
   export type QuizCreateOrConnectWithoutHomeworkAssignmentsInput = {
@@ -25973,6 +27367,7 @@ export namespace Prisma {
     likes?: QuizLikeUpdateManyWithoutQuizNestedInput
     favorites?: QuizFavoriteUpdateManyWithoutQuizNestedInput
     lessonKit?: LessonKitUpdateOneWithoutQuizNestedInput
+    agentRequest?: QuizAgentRequestUpdateOneWithoutQuizNestedInput
   }
 
   export type QuizUncheckedUpdateWithoutHomeworkAssignmentsInput = {
@@ -25993,6 +27388,7 @@ export namespace Prisma {
     likes?: QuizLikeUncheckedUpdateManyWithoutQuizNestedInput
     favorites?: QuizFavoriteUncheckedUpdateManyWithoutQuizNestedInput
     lessonKit?: LessonKitUncheckedUpdateOneWithoutQuizNestedInput
+    agentRequest?: QuizAgentRequestUncheckedUpdateOneWithoutQuizNestedInput
   }
 
   export type HomeworkAttemptUpsertWithWhereUniqueWithoutAssignmentInput = {
@@ -26757,6 +28153,10 @@ export namespace Prisma {
      * @deprecated Use QuizDefaultArgs instead
      */
     export type QuizArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = QuizDefaultArgs<ExtArgs>
+    /**
+     * @deprecated Use QuizAgentRequestDefaultArgs instead
+     */
+    export type QuizAgentRequestArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = QuizAgentRequestDefaultArgs<ExtArgs>
     /**
      * @deprecated Use QuizLikeDefaultArgs instead
      */

@@ -1,13 +1,14 @@
 'use client'
 
-import { useState, useEffect, forwardRef, useImperativeHandle, memo } from 'react'
+import { useState, useEffect, useRef, forwardRef, useImperativeHandle, memo } from 'react'
 import { Button } from '@/components/ui/button'
 import Image from 'next/image'
 import ImageSelectModal from '@/components/management_ui/ImageSelectModal'
 import PasteQuestionImageButton from '@/components/management_ui/PasteQuestionImageButton'
-import { QuestionFormMatching, MatchingPair } from './QuestionFormMatching'
+import { QuestionFormMatching } from './QuestionFormMatching'
 import { QuestionFormSorting } from './QuestionFormSorting'
 import { QuestionType } from '@/types/question_types'
+import { matchingAnswer, readMatchingPairs, readSortingItems, sortingAnswer, WORD_ORDER_PROMPT } from '@/lib/structured-question'
 import { Card } from '@/components/ui/card'
 import { Copy, Trash2, X, Check, Image as Picture, Plus } from 'lucide-react'
 import { Textarea } from '@/components/ui/textarea'
@@ -202,24 +203,26 @@ const QuizForm = forwardRef<QuizFormHandle, QuizFormProps>(({
 }, ref) => {
   const { addToast } = useCustomToast()
 
-  const [openAccordionItems, setOpenAccordionItems] = useState<string[]>([]);
-
   const mode = quizId ? 'edit' : 'create';
   
   const [questions, setQuestionsState] = useState<Question[]>(() => {
     return initialQuestions.map(ensureTempId);
   });
+  const [openAccordionItems, setOpenAccordionItems] = useState<string[]>(() => {
+    const lastQuestion = questions.at(-1);
+    return mode === 'create' && lastQuestion?.tempId ? [lastQuestion.tempId] : [];
+  });
   
   const [isImageModalOpen, setIsImageModalOpen] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState<number | null>(null);
+  const previousQuestions = useRef(initialQuestions);
 
   useEffect(() => {
+    if (previousQuestions.current === initialQuestions) return;
+    previousQuestions.current = initialQuestions;
     const processedQuestions = initialQuestions.map(ensureTempId);
     setQuestionsState(processedQuestions);
-    if (mode === 'create' && processedQuestions.length > 0) {
-        setOpenAccordionItems([processedQuestions[processedQuestions.length - 1].tempId!]);
-    }
-  }, [initialQuestions, mode]);
+  }, [initialQuestions]);
 
   const updateQuestionsAndNotifyParent = (newQuestions: Question[]) => {
     setQuestionsState(newQuestions);
@@ -300,7 +303,7 @@ const QuizForm = forwardRef<QuizFormHandle, QuizFormProps>(({
         }
         newQuestionData = { 
           tempId: `new-${Date.now()}-${Math.random()}`,
-          question: '', 
+          question: quizOverallType === QuestionType.SORTING ? WORD_ORDER_PROMPT : '',
           answers: newQuestionAnswers, 
           correctAnswer: newQuestionCorrectAnswer, 
           imageUrl: PLACEHOLDER_IMAGE, 
@@ -324,29 +327,15 @@ const QuizForm = forwardRef<QuizFormHandle, QuizFormProps>(({
     if (!question) return null; 
     switch (question.type) {
       case QuestionType.MATCHING: {
-        let initialPairs: MatchingPair[] = [{left: '', right: ''}];
-        try {
-            const parsed = JSON.parse(question.correctAnswer);
-            if (Array.isArray(parsed) && parsed.every(p => typeof p === 'object' && 'left' in p && 'right' in p)) {
-                initialPairs = parsed;
-            }
-        } catch (e) { console.error("Failed to parse matching pairs from correctAnswer", e); }
         return <QuestionFormMatching 
-                    initialPairs={initialPairs} 
-                    onSave={(pairs) => updateQuestion(questionIndex, { correctAnswer: JSON.stringify(pairs), answers: pairs.flatMap(p => [p.left, p.right]) })} 
+                    pairs={readMatchingPairs(question.correctAnswer) ?? [{ left: '', right: '' }]}
+                    onChange={(pairs) => updateQuestion(questionIndex, matchingAnswer(pairs))}
                 />;
       }
       case QuestionType.SORTING: {
-        let initialItems: string[] = ['', '', ''];
-        try {
-            const parsed = JSON.parse(question.correctAnswer);
-            if (Array.isArray(parsed) && parsed.every(item => typeof item === 'string')) {
-                initialItems = parsed;
-            }
-        } catch (e) { console.error("Failed to parse sorting items from correctAnswer", e); }
         return <QuestionFormSorting 
-                    initialItems={initialItems} 
-                    onSave={(items) => updateQuestion(questionIndex, { correctAnswer: JSON.stringify(items), answers: [...items]})} 
+                    items={readSortingItems(question.correctAnswer) ?? ['', '', '']}
+                    onChange={(items) => updateQuestion(questionIndex, sortingAnswer(items))}
                 />;
       }
       case QuestionType.MULTIPLE_CHOICE:

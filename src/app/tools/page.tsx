@@ -1,106 +1,62 @@
-'use client'
-
 import Link from 'next/link'
 import ProtectedRoute from '@/components/auth/ProtectedRoute'
-import { Clapperboard, FileText, Images, Timer, Shuffle, Smile } from 'lucide-react'
+import { ArrowUpRight, Clapperboard, FileText, Images, Smile } from 'lucide-react'
 
 const TOOLS = [
   {
     slug: 'worksheet',
     title: 'Worksheet',
-    description: 'Write a one-page grammar worksheet from notes or a pasted page, with no quiz required.',
+    description: 'Make a printable worksheet from lesson notes.',
     icon: FileText,
-    available: true,
   },
   {
     slug: 'story-creator',
     title: 'Story Creator',
-    description:
-      'Generate a 4-picture story, print the worksheet, and let students record their own narrated movie.',
+    description: 'Create picture stories for students to narrate.',
     icon: Clapperboard,
-    available: true,
   },
   {
     slug: 'thoughts',
     title: 'Thoughts',
-    description:
-      'Students build a sticker face, record a short answer, and you choose which clips the class can watch.',
+    description: 'Collect short spoken answers from your class.',
     icon: Smile,
-    available: true,
   },
   {
     slug: 'image-curator',
-    title: 'Image curator',
-    description:
-      'Fill the quiz image library from Pixabay, one CEFR word at a time, until a full collection exists.',
+    title: 'Image Curator',
+    description: 'Add vocabulary images to the quiz library.',
     icon: Images,
-    available: true,
-  },
-  {
-    slug: 'class-timer',
-    title: 'Class Timer',
-    description: 'Big friendly countdowns for classroom activities.',
-    icon: Timer,
-    available: false,
-  },
-  {
-    slug: 'name-picker',
-    title: 'Random Name Picker',
-    description: 'Pick a lucky student for the next answer.',
-    icon: Shuffle,
-    available: false,
   },
 ] as const
 
 export default function ToolsPage() {
   return (
     <ProtectedRoute>
-      <div className="mx-auto max-w-5xl px-6 py-10">
-        <h1 className="grandstander text-4xl font-bold text-[#114257]">
+      <div className="mx-auto max-w-7xl px-2 pb-6 pt-4 sm:px-6 sm:pt-8">
+        <h1 className="grandstander mb-3 text-3xl font-bold text-[#114257] sm:mb-5 sm:text-4xl">
           Teacher Tools
         </h1>
-        <p className="mt-2 text-slate-600">
-          Small classroom helpers that live alongside your quizzes.
-        </p>
 
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
           {TOOLS.map((tool) => {
             const Icon = tool.icon
-            const card = (
-              <div
-                className={`flex h-full flex-col rounded-2xl border-2 p-6 transition-shadow ${
-                  tool.available
-                    ? 'border-violet-300 bg-white shadow-[4px_4px_0px_0px_#ddd6fe] hover:shadow-[6px_6px_0px_0px_#c4b5fd]'
-                    : 'border-gray-200 bg-gray-50 opacity-70'
-                }`}
+            return (
+              <Link
+                key={tool.slug}
+                href={`/tools/${tool.slug}`}
+                className="flex min-w-0 flex-col rounded-2xl border border-sky-200 bg-white p-3 text-[#114257] shadow-sm transition-colors hover:border-sky-400 hover:bg-sky-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700 sm:p-4"
               >
-                <Icon
-                  className={`h-10 w-10 ${
-                    tool.available ? 'text-violet-600' : 'text-gray-400'
-                  }`}
-                />
-                <h2 className="grandstander mt-4 text-2xl font-bold text-[#114257]">
+                <span className="mb-2 flex items-center justify-between gap-2">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                  <ArrowUpRight className="h-4 w-4 text-sky-700" aria-hidden="true" />
+                </span>
+                <h2 className="grandstander text-base font-bold leading-tight sm:text-xl">
                   {tool.title}
                 </h2>
-                <p className="mt-2 flex-1 text-sm text-slate-600">
+                <p className="mt-1 text-xs leading-snug text-slate-600 sm:text-sm">
                   {tool.description}
                 </p>
-                <span
-                  className={`mt-4 inline-block text-sm font-semibold ${
-                    tool.available ? 'text-violet-600' : 'text-gray-400'
-                  }`}
-                >
-                  {tool.available ? 'Open →' : 'Coming soon'}
-                </span>
-              </div>
-            )
-
-            return tool.available ? (
-              <Link key={tool.slug} href={`/tools/${tool.slug}`} className="block">
-                {card}
               </Link>
-            ) : (
-              <div key={tool.slug}>{card}</div>
             )
           })}
         </div>

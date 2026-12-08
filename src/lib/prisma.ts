@@ -82,17 +82,19 @@ function isStalePrismaClient(client: PrismaClient | undefined): boolean {
     quizLike?: unknown
     quizFavorite?: unknown
     lessonKit?: unknown
+    quizAgentRequest?: unknown
   }
   return (
     typeof c.quizLike === 'undefined' ||
     typeof c.quizFavorite === 'undefined' ||
-    typeof c.lessonKit === 'undefined'
+    typeof c.lessonKit === 'undefined' ||
+    typeof c.quizAgentRequest === 'undefined'
   )
 }
 
 const cached = global.prisma
 if (cached && isStalePrismaClient(cached)) {
-  console.warn('Discarding stale PrismaClient missing QuizLike/QuizFavorite delegates; recreating...')
+  console.warn('Discarding stale PrismaClient with missing model delegates; recreating...')
   void cached.$disconnect().catch(() => {})
   global.prisma = undefined
 }
@@ -106,11 +108,6 @@ if (process.env.NODE_ENV !== 'production') {
 
 // --- Database Utility Functions (Moved from middleware/database.ts for colocation) ---
 
-// Keep track of the last database access time - simple in-memory approach
-let lastDbAccessTime = Date.now();
-// Consider a shorter threshold if warmup is frequent/needed
-const DB_IDLE_THRESHOLD = 55000; // 55 seconds
-
 // Define a type for Prisma errors
 type PrismaError = Error & {
   code?: string;
@@ -119,28 +116,7 @@ type PrismaError = Error & {
 };
 
 /**
- * Checks if the database might be considered idle based on the last access time.
- * @returns {boolean} Whether the database might be in a suspended state.
- */
-export function isDatabaseIdle(): boolean {
-  const now = Date.now();
-  const idle = (now - lastDbAccessTime) > DB_IDLE_THRESHOLD;
-  if (idle) {
-    console.log(`Database considered idle. Last access: ${new Date(lastDbAccessTime).toISOString()}`);
-  }
-  return idle;
-}
-
-/**
- * Updates the last recorded database access time. Call this before/after DB operations.
- */
-export function updateLastAccessTime(): void {
-  lastDbAccessTime = Date.now();
-}
-
-/**
  * Attempts to warm up the database connection with a simple, fast query.
- * Best called proactively before operations if `isDatabaseIdle()` returns true.
  * @returns {Promise<boolean>} Whether the warmup query executed successfully.
  */
 export async function warmupDatabase(): Promise<boolean> {
@@ -151,7 +127,6 @@ export async function warmupDatabase(): Promise<boolean> {
     await prisma.$queryRaw`SELECT 1`;
     const duration = Date.now() - startTime;
     console.log(`Database warmup successful (${duration}ms).`);
-    updateLastAccessTime(); // Update time on successful warmup
     return true;
   } catch (error) {
     const duration = Date.now() - startTime;
@@ -162,7 +137,6 @@ export async function warmupDatabase(): Promise<boolean> {
 
 /**
  * Wraps a Prisma operation with retry logic, useful for transient connection issues common in serverless DBs.
- * Includes proactive warmup if the database seems idle.
  * @param operation A function that returns a Promise resolving to the Prisma operation result.
  * @param operationName A descriptive name for the operation (for logging).
  * @param maxRetries Maximum number of retry attempts.
@@ -177,23 +151,15 @@ export async function withDatabaseRetry<T>(
 ): Promise<T> {
   let lastError: Error | PrismaError | null = null;
 
-  // Proactive warmup check
-  if (isDatabaseIdle()) {
-    await warmupDatabase();
-  }
-  updateLastAccessTime(); // Record access attempt time
-
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       const result = await operation();
       if (attempt > 0) {
         console.log(`${operationName} succeeded after retry attempt ${attempt}.`);
       }
-      updateLastAccessTime(); // Record successful access time
       return result;
     } catch (error) {
       lastError = error as Error | PrismaError;
-      updateLastAccessTime(); // Record failed access attempt time
 
       // Check if it's a potentially transient error (customize based on observed errors)
       const errorMessage = String(error).toLowerCase();
@@ -211,9 +177,6 @@ export async function withDatabaseRetry<T>(
       // Exponential backoff with jitter
       const delay = Math.min(initialDelay * Math.pow(2, attempt) + Math.random() * initialDelay, 8000); // Max delay 8s
       console.warn(`${operationName} failed on attempt ${attempt} with transient error. Retrying in ${delay.toFixed(0)}ms... Error:`, lastError);
-
-      // Optional: Try another warmup before the next attempt
-      await warmupDatabase();
 
       await new Promise(resolve => setTimeout(resolve, delay));
     }
@@ -237,4 +200,4 @@ export async function withDatabaseRetry<T>(
      include: { tags: true },
    }), 'Fetching questions');
  }
-*/ 
+*/

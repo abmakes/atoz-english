@@ -5,6 +5,7 @@ import { QuestionType } from '@/types/question_types'
 import { Input } from '@/components/ui/input'
 import Image from 'next/image'
 import { parse } from 'csv-parse/sync'
+import { normalizeStructuredAnswer } from '@/lib/structured-question'
 
 // Assuming Question interface is available (e.g., from CreatePage or a shared types file)
 // If not, define it here or import it.
@@ -76,9 +77,7 @@ export default function UploadForm({
     setSuccess(false);
 
     try {
-      const bytes = await file.arrayBuffer();
-      const buffer = Buffer.from(bytes);
-      const csvString = buffer.toString('utf-8');
+      const csvString = await file.text();
       
       // Parse CSV content
       // Ensure your CSV has headers that match CsvRow interface keys, or adjust parsing options.
@@ -102,14 +101,27 @@ export default function UploadForm({
           questionTypeFromCsv = row.type.toUpperCase().replace(/ /g, '_') as QuestionType;
         }
 
+        const type = questionTypeFromCsv || quizOverallType;
+        const correctAnswer = row.correctAnswer || '';
+        const value = type === QuestionType.SORTING && !correctAnswer.startsWith('[')
+          ? JSON.stringify(correctAnswer.trim().split(/\s+/).filter(Boolean))
+          : correctAnswer;
+        const structured = normalizeStructuredAnswer(type, value);
+        if ((type === QuestionType.SORTING || type === QuestionType.MATCHING) && !structured) {
+          throw new Error(type === QuestionType.SORTING
+            ? `Row ${index + 1}: enter a complete sentence or an ordered JSON list in correctAnswer.`
+            : `Row ${index + 1}: enter JSON pairs with left and right values in correctAnswer.`);
+        }
+
         return {
           // id is not generated here; parent will handle if it's for a new quiz
           question: row.question || `Question from CSV row ${index + 1}`,
           answers: answers.length > 0 ? answers : ['Default Answer'], // Ensure answers array is not empty for some types
-          correctAnswer: row.correctAnswer || '',
+          correctAnswer,
           imageUrl: row.imageUrl || PLACEHOLDER_IMAGE_UPLOAD,
           imageFile: null, // Files from CSV are not handled here, expect URLs or placeholders
-          type: questionTypeFromCsv || quizOverallType,
+          type,
+          ...structured,
         };
       });
 
@@ -170,6 +182,8 @@ export default function UploadForm({
           </div>
  
           <p className="mt-1 text-xs text-gray-500">Expected CSV columns: question, answer1, answer2, answer3, answer4, correctAnswer, type (optional), imageUrl (optional).</p>
+          {quizOverallType === QuestionType.SORTING && <p className="text-xs text-gray-600">For word order, put the complete sentence or an ordered JSON list in correctAnswer.</p>}
+          {quizOverallType === QuestionType.MATCHING && <p className="text-xs text-gray-600">For matching, put a JSON list of left and right pairs in correctAnswer.</p>}
 
         </div>
         {error && <p className="text-red-500 text-sm mt-2">Error: {error}</p>}

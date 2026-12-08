@@ -5,7 +5,7 @@ import {
   QUIZ_CATALOG_TAG,
   shouldSkipCatalogQuery,
 } from '@/lib/quiz-catalog-card'
-import { backfillMissingPlayability } from '@/lib/quiz-summary'
+import { QUIZ_PICKER_TAG } from '@/lib/quiz-summary'
 import { sortByStatistics } from '@/lib/quiz-statistics'
 import type { QuizSort } from '@/lib/schemas'
 import type { QuizListItem } from '@/types/gameTypes'
@@ -14,11 +14,6 @@ export { QUIZ_CATALOG_TAG, shouldSkipCatalogQuery }
 
 const loadPublicCatalogCards = unstable_cache(
   async (): Promise<QuizListItem[]> => {
-    try {
-      await backfillMissingPlayability()
-    } catch (error) {
-      console.warn('Playability backfill failed:', error)
-    }
     const rows = await withDatabaseRetry(
       () =>
         prisma.quiz.findMany({
@@ -62,7 +57,18 @@ const loadPublicCatalogCards = unstable_cache(
 export async function getPublicQuizCatalog(sort: QuizSort = 'newest'): Promise<QuizListItem[]> {
   if (shouldSkipCatalogQuery()) return []
   const cards = await loadPublicCatalogCards()
-  return sortByStatistics(cards, sort)
+  return sort === 'newest' ? cards : sortByStatistics(cards, sort)
+}
+
+export async function getCatalogEngagement(userId: string) {
+  const [likes, favorites] = await Promise.all([
+    prisma.quizLike.findMany({ where: { userId }, select: { quizId: true } }),
+    prisma.quizFavorite.findMany({ where: { userId }, select: { quizId: true } }),
+  ])
+  return {
+    likedIds: likes.map(({ quizId }) => quizId),
+    favoriteIds: favorites.map(({ quizId }) => quizId),
+  }
 }
 
 export async function withCatalogEngagement(
@@ -70,20 +76,10 @@ export async function withCatalogEngagement(
   userId: string
 ): Promise<QuizListItem[]> {
   if (cards.length === 0) return cards
-  const quizIds = cards.map((card) => card.id)
   try {
-    const [likes, favorites] = await Promise.all([
-      prisma.quizLike.findMany({
-        where: { userId, quizId: { in: quizIds } },
-        select: { quizId: true },
-      }),
-      prisma.quizFavorite.findMany({
-        where: { userId, quizId: { in: quizIds } },
-        select: { quizId: true },
-      }),
-    ])
-    const likedSet = new Set(likes.map((like) => like.quizId))
-    const favoritedSet = new Set(favorites.map((favorite) => favorite.quizId))
+    const { likedIds, favoriteIds } = await getCatalogEngagement(userId)
+    const likedSet = new Set(likedIds)
+    const favoritedSet = new Set(favoriteIds)
     return cards.map((card) => ({
       ...card,
       likedByMe: likedSet.has(card.id),
@@ -97,6 +93,7 @@ export async function withCatalogEngagement(
 
 export function revalidateQuizCatalog(): void {
   revalidateTag(QUIZ_CATALOG_TAG)
+  revalidateTag(QUIZ_PICKER_TAG)
   revalidatePath('/games')
   revalidatePath('/games/[quizId]', 'page')
 }

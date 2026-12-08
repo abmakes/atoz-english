@@ -1,6 +1,7 @@
 import { BaseGame, BaseGameState, GameState } from '@/lib/pixi-engine/game/BaseGame';
 import { PixiEngineManagers } from '@/lib/pixi-engine/core/PixiEngine';
 import { GameConfig } from '@/lib/pixi-engine/config/GameConfig';
+import { DOUBLE_POINTS_ID } from '@/lib/pixi-engine/config/PowerupConfig';
 import { GAME_STATE_EVENTS, TIMER_EVENTS, TimerEventPayload, GAME_EVENTS, AnswerSelectedPayload, TransitionPowerupSelectedPayload } from '@/lib/pixi-engine/core/EventTypes';
 import { TimerType } from '@/lib/pixi-engine/game/TimerManager';
 import { GameSetupData as MultipleChoiceGameConfig } from '@/types/gameTypes';
@@ -36,6 +37,7 @@ export class MultipleChoiceGame extends BaseGame<MultipleChoiceGameState> {
     private layoutManager!: MultipleChoiceLayoutManager;
     private currentAnswerOptions: AnswerOptionUIData[] = []; // Store current question's answer options
     private readonly QUESTION_TIMER_ID = 'multipleChoiceQuestionTimer';
+    private resolvingTurn = false;
     
     constructor(config: GameConfig, managers: PixiEngineManagers) {
         super(config, managers);
@@ -187,17 +189,7 @@ export class MultipleChoiceGame extends BaseGame<MultipleChoiceGameState> {
 
             this.dataManager.initializeSequencer(this.config.teams.length);
 
-            // Show a brief transition with question counter before first question
-            const firstQuestionIndex = this.getState().currentQuestionIndex;
-            const totalQuestions = this.dataManager.getTotalQuestionsToAsk();
-            console.log("[MultipleChoiceGame] initImplementation: Showing question counter transition...");
-            await this.showTransition({ 
-                type: 'turn', 
-                message: 'Get Ready!', 
-                duration: 2000, 
-                autoHide: true,
-                questionCounter: { current: firstQuestionIndex + 1, total: totalQuestions }
-            });
+            await this._showQuestionTurn('Get Ready!', 2000);
             if (this.isDestroyed) return;
 
             // Show the first question using the sequencer
@@ -484,6 +476,7 @@ export class MultipleChoiceGame extends BaseGame<MultipleChoiceGameState> {
              return;
         }
         if (this.getState().hasTriggeredGameOver) { return; }
+        if (this.resolvingTurn) return;
 
         // Delegate disabling buttons
         this.uiManager.setAnswerButtonsEnabled(false);
@@ -511,81 +504,12 @@ export class MultipleChoiceGame extends BaseGame<MultipleChoiceGameState> {
         }
 
         // Process the answer (emits events, stops timer, updates score via rules)
+        this.resolvingTurn = true;
         this._processAnswerSelection(question, selectedOption, generatedOptions);
 
-        const isSequenceFinished = this.dataManager.isSequenceFinished();
-
-        // --- Transition Logic ---
-        await new Promise(resolve => setTimeout(resolve, 1500)); // Feedback delay
-
-        if (this.isDestroyed || this.getState().hasTriggeredGameOver) { return; }
-
-        if (isSequenceFinished) {
-            this._triggerGameOver();
-        } else {
-            // Determine next team 
-            const currentTeamIndex = this.getState().activeTeamIndex;
-            const nextTeamIndex = (currentTeamIndex + 1) % this.config.teams.length;
-            const nextTeam = this.config.teams[nextTeamIndex];
-            const nextTeamId = nextTeam?.id ?? 'unknown';
-            const nextTeamName = nextTeam?.name || `Team ${nextTeamIndex + 1}`;
-            
-            console.log(`[MultipleChoiceGame] _handleAnswerSelected: Current team index: ${currentTeamIndex}, Next team index: ${nextTeamIndex}, Next team ID: ${nextTeamId}`);
-            
-            // State update only needs team change
-            const nextState = { 
-                activeTeamIndex: nextTeamIndex,
-                activeTeam: nextTeamId 
-            };
-
-            // *** MOVE STATE UPDATE HERE ***
-            this.setState(nextState);
-            console.log(`[MultipleChoiceGame] _handleAnswerSelected: State updated BEFORE transition. New active team index: ${this.getState().activeTeamIndex}, New active team ID: ${this.getState().activeTeam}`); 
-            
-            // --- Calculate if power-up roll should trigger ---
-            const progressIndex = this.dataManager.getCurrentProgressIndex();
-            const numTeams = this.config.teams.length;
-            // Trigger roll after each player has had one turn (progress index >= num teams)
-            const shouldTriggerRoll = progressIndex >= numTeams;
-            console.log(`[MultipleChoiceGame] _handleAnswerSelected: Checking power-up roll trigger. ProgressIndex: ${progressIndex}, NumTeams: ${numTeams}, ShouldTrigger: ${shouldTriggerRoll}`);
-            // --- End calculation ---
-
-            console.log(`[MultipleChoiceGame] _handleAnswerSelected: Calling showTransition (turn) for ${nextTeamName}...`);
-            
-            // Question counter now handled in transition screen
-            
-            // Get question counter info for the next question
-            const nextQuestionIndex = this.dataManager.getCurrentProgressIndex();
-            const totalQuestions = this.dataManager.getTotalQuestionsToAsk();
-            
-            await this.showTransition({ 
-                type: 'turn', 
-                message: `${nextTeamName}'s Turn!`,
-                duration: 3000,
-                autoHide: true,
-                // Only trigger power-up roll if power-ups are enabled AND should trigger
-                triggerPowerupRoll: this.config.powerups.powerupsEnabled && shouldTriggerRoll,
-                powerupWheelSegments:
-                  this.config.powerups.powerupsEnabled && shouldTriggerRoll
-                    ? this._getPowerupWheelSegmentsForTeam(nextTeamId)
-                    : undefined,
-                // Add question counter info
-                questionCounter: { current: nextQuestionIndex + 1, total: totalQuestions }
-            });
-            console.log("[MultipleChoiceGame] _handleAnswerSelected: AFTER await showTransition (turn).");
-
-            if (this.isDestroyed || this.getState().hasTriggeredGameOver) {
-                console.log("[MultipleChoiceGame] _handleAnswerSelected: Game over detected after turn transition. Exiting.");
-                return; 
-            }
-            
-            console.log("[MultipleChoiceGame] _handleAnswerSelected: Calling _showQuestion() for next turn...");
-            this._showQuestion();
-            console.log("[MultipleChoiceGame] _handleAnswerSelected: AFTER _showQuestion() for next turn.");
-            this.uiManager?.setAnswerButtonsEnabled(true);
-        }
+        await this._advanceAfterFeedback();
     }
-    
+
     /**
      * Process a user's answer selection
      */
@@ -608,37 +532,9 @@ export class MultipleChoiceGame extends BaseGame<MultipleChoiceGameState> {
         }
         // --- End Guard ---
         
-        // --- DEBUG: Check active powerups for the current team --- START ---
-        if (currentTeamId) {
-            const activePUs = this.powerUpManager.getActivePowerupsForTarget(currentTeamId);
-            console.log(`[MultipleChoiceGame._processAnswerSelection] Active Powerups for team ${currentTeamId}:`, 
-                activePUs.length > 0 ? activePUs.map(p => ({id: p.id, instanceId: p.instanceId, remaining: p.remainingDurationMs})) : 'None'
-            );
-        }
-        // --- DEBUG: Check active powerups for the current team --- END ---
-        
-        // Check for 'double_points' power-up
         let scoreMultiplier = 1;
-        console.log(`[MultipleChoiceGame._processAnswerSelection] Checking double_points for team: ${currentTeamId}`); // DEBUG LOG
-        const doublePointsActive = currentTeamId && isCorrect ? this.isPowerUpActive('double_points', currentTeamId) : false; // DEBUG LOG HELPER
-        console.log(`[MultipleChoiceGame._processAnswerSelection] isPowerUpActive('double_points') result: ${doublePointsActive}`); // DEBUG LOG
-        if (doublePointsActive) {
-            scoreMultiplier = 2; // Or read from power-up definition if value is variable
-            console.log(`[MultipleChoiceGame] Double Points active! Score multiplier: ${scoreMultiplier}`); // Existing log
-
-            // --- Deactivate Double Points Instance --- START ---
-            if (currentTeamId) { 
-                const activeInstances = this.powerUpManager.getActivePowerupsForTarget(currentTeamId)
-                                           .filter(p => p.id === 'double_points');
-                if (activeInstances.length > 0) {
-                    const instanceToDeactivate = activeInstances[0]; // Deactivate the first one found
-                    console.log(`[MultipleChoiceGame] Deactivating double_points instance ${instanceToDeactivate.instanceId} after applying effect.`);
-                    this.powerUpManager.deactivatePowerUp(instanceToDeactivate.instanceId);
-                } else {
-                     console.warn("[MultipleChoiceGame] Double points was active, but couldn't find instance to deactivate?");
-                }
-            }
-            // --- Deactivate Double Points Instance --- END ---
+        if (isCorrect && this.powerUpManager.deactivatePowerUpByTypeAndTarget(DOUBLE_POINTS_ID, currentTeamId)) {
+            scoreMultiplier = 2;
         }
 
         // Comeback: multi-round 1.5× points while its own timer is running
@@ -717,6 +613,7 @@ export class MultipleChoiceGame extends BaseGame<MultipleChoiceGameState> {
 
     private async _handleTimerComplete(payload: TimerEventPayload): Promise<void> {
         console.log(`[MultipleChoiceGame] _handleTimerComplete: Entered function for timer ${payload.timerId}`);
+        if (this.resolvingTurn) return;
 
         // Check 1: Is it the correct timer?
         if (payload.timerId !== this.QUESTION_TIMER_ID) {
@@ -730,6 +627,7 @@ export class MultipleChoiceGame extends BaseGame<MultipleChoiceGameState> {
             return;
         }
 
+        this.resolvingTurn = true;
         // Check 3: Update timer count state
         try {
             console.log(`[MultipleChoiceGame] _handleTimerComplete: Updating timerCompleteCount...`); // Added log
@@ -757,91 +655,9 @@ export class MultipleChoiceGame extends BaseGame<MultipleChoiceGameState> {
             return; // Stop if this section fails
         }
 
-        // Determine if the sequence is finished using the sequencer
-        // We check *before* getting the next question in this case
-        const isSequenceFinished = this.dataManager.isSequenceFinished(); 
-        console.log(`[MultipleChoiceGame] _handleTimerComplete: Is sequence finished? ${isSequenceFinished}`);
-
-        // --- Transition Logic --- 
-        console.log("[MultipleChoiceGame] _handleTimerComplete: Waiting 1.5s for feedback..."); 
-        await new Promise(resolve => setTimeout(resolve, 1500)); // Feedback delay
-        console.log("[MultipleChoiceGame] _handleTimerComplete: Finished feedback delay.");
-
-        if (this.isDestroyed || this.getState().hasTriggeredGameOver) { 
-            console.log("[MultipleChoiceGame] _handleTimerComplete: Game over detected after feedback delay. Exiting.");
-            return; 
-        } 
-        
-        // <<< MODIFIED: Use sequencer finish state >>>
-        if (isSequenceFinished) {
-            console.log("[MultipleChoiceGame] _handleTimerComplete: Sequencer finished after timeout. Triggering game over."); 
-            this._triggerGameOver();
-        } else {
-             console.log("[MultipleChoiceGame] _handleTimerComplete: Not last question. Calculating next turn..."); 
-             const currentTeamIndex = this.getState().activeTeamIndex; 
-             const nextTeamIndex = (currentTeamIndex + 1) % this.config.teams.length;
-             const nextTeam = this.config.teams[nextTeamIndex];
-             const nextTeamId = nextTeam?.id ?? 'unknown';
-             const nextTeamName = nextTeam?.name || `Team ${nextTeamIndex + 1}`;
-             
-             console.log(`[MultipleChoiceGame] _handleTimerComplete: Current team index: ${currentTeamIndex}, Next team index: ${nextTeamIndex}, Next team ID: ${nextTeamId}`);
-             
-             // State update only needs team change
-             const nextState = { 
-                 activeTeamIndex: nextTeamIndex,
-                 activeTeam: nextTeamId 
-             };
-             
-             // *** MOVE STATE UPDATE HERE ***
-             this.setState(nextState); 
-             console.log(`[MultipleChoiceGame] _handleTimerComplete: State updated BEFORE transition. New active team index: ${this.getState().activeTeamIndex}, New active team ID: ${this.getState().activeTeam}`); 
-
-             // --- Calculate if power-up roll should trigger ---
-             const progressIndex = this.dataManager.getCurrentProgressIndex();
-             const numTeams = this.config.teams.length;
-             // Trigger roll after each player has had one turn (progress index >= num teams)
-             const shouldTriggerRoll = progressIndex >= numTeams;
-             console.log(`[MultipleChoiceGame] _handleTimerComplete: Checking power-up roll trigger. ProgressIndex: ${progressIndex}, NumTeams: ${numTeams}, ShouldTrigger: ${shouldTriggerRoll}`);
-             // --- End calculation ---
-
-             console.log(`[MultipleChoiceGame] _handleTimerComplete: Calling showTransition (turn) for ${nextTeamName}...`);
-             
-             // Question counter now handled in transition screen
-             
-             // Get question counter info for the next question
-             const nextQuestionIndex = this.dataManager.getCurrentProgressIndex();
-             const totalQuestions = this.dataManager.getTotalQuestionsToAsk();
-             
-             await this.showTransition({ 
-                 type: 'turn', 
-                 message: `${nextTeamName}'s Turn!`, 
-                 duration: 3000, 
-                 autoHide: true,
-                 // Only trigger power-up roll if power-ups are enabled AND should trigger
-                 triggerPowerupRoll: this.config.powerups.powerupsEnabled && shouldTriggerRoll,
-                 powerupWheelSegments:
-                   this.config.powerups.powerupsEnabled && shouldTriggerRoll
-                     ? this._getPowerupWheelSegmentsForTeam(nextTeamId)
-                     : undefined,
-                 // Add question counter info
-                 questionCounter: { current: nextQuestionIndex + 1, total: totalQuestions }
-             });
-             console.log("[MultipleChoiceGame] _handleTimerComplete: AFTER await showTransition (turn)."); 
-
-             if (this.isDestroyed || this.getState().hasTriggeredGameOver) {
-                  console.log("[MultipleChoiceGame] _handleTimerComplete: Game over detected after turn transition. Exiting.");
-                  return;
-             }
-
-             console.log("[MultipleChoiceGame] _handleTimerComplete: Calling _showQuestion() for next turn..."); 
-             this._showQuestion();
-             console.log("[MultipleChoiceGame] _handleTimerComplete: AFTER _showQuestion() for next turn."); 
-
-             this.uiManager?.setAnswerButtonsEnabled(true);
-             console.log("[MultipleChoiceGame] _handleTimerComplete: End of method."); 
-        }
+        await this._advanceAfterFeedback();
     }
-    
+
     private _handleTimeUp(): void {
         if (!this.dataManager || !this.uiManager) return;
         // Get current question based on state index
@@ -885,12 +701,49 @@ export class MultipleChoiceGame extends BaseGame<MultipleChoiceGameState> {
         this.uiManager.showAnswerFeedback(generatedOptions, null);
     }
 
-    /**
-     * Builds standings-aware wheel segments for the team about to play.
-     */
-    private _getPowerupWheelSegmentsForTeam(teamId: string | number) {
+    private async _advanceAfterFeedback(): Promise<void> {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        if (this.isDestroyed || this.getState().hasTriggeredGameOver) return;
+
+        if (this.dataManager.isSequenceFinished()) {
+            this._triggerGameOver();
+            return;
+        }
+
+        const nextTeamIndex = (this.getState().activeTeamIndex + 1) % this.config.teams.length;
+        const nextTeam = this.config.teams[nextTeamIndex];
+        if (nextTeamIndex === 0) {
+            this.powerUpManager.recordTeamQuizRound(this.scoringManager.getAllScores());
+        }
+        this.setState({ activeTeamIndex: nextTeamIndex, activeTeam: nextTeam.id });
+        await this._showQuestionTurn(nextTeam.name + "'s Turn!", 3000);
+        if (this.isDestroyed || this.getState().hasTriggeredGameOver) return;
+
+        this._showQuestion();
+        this.uiManager.setAnswerButtonsEnabled(true);
+        this.resolvingTurn = false;
+    }
+
+    private async _showQuestionTurn(message: string, duration: number): Promise<void> {
+        const questionIndex = this.dataManager.getCurrentProgressIndex();
+        const total = this.dataManager.getTotalQuestionsToAsk();
+        const team = this.config.teams[this.getState().activeTeamIndex];
         const scores = this.scoringManager.getAllScores();
-        return this.powerUpManager.getWheelSegmentsForSpin(teamId, scores);
+        const guaranteed = this.powerUpManager.shouldGuaranteeDoublePoints(team.id, questionIndex, total, scores)
+            && this.activatePowerUp(DOUBLE_POINTS_ID, team.id);
+        const segments = !guaranteed && questionIndex >= this.config.teams.length
+            ? this.powerUpManager.getWheelSegmentsForSpin(team.id, scores)
+            : [];
+
+        await this.showTransition({
+            type: 'turn',
+            message: guaranteed ? team.name + ' gets Double Points!' : message,
+            duration,
+            autoHide: true,
+            triggerPowerupRoll: segments.length > 0,
+            powerupWheelSegments: segments,
+            questionCounter: { current: questionIndex + 1, total },
+        });
     }
 
     /**
@@ -946,4 +799,4 @@ export class MultipleChoiceGame extends BaseGame<MultipleChoiceGameState> {
          // --- End Guard Check ---
     }
     // --- End Add Handlers ---
-} 
+}

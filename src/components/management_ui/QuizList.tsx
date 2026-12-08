@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   AlertDialog,
@@ -27,6 +28,7 @@ interface QuizListProps {
   mode?: QuizListMode
   onUnfavorite?: (quizId: string) => void
   onUnlike?: (quizId: string) => void
+  onDelete?: (quizId: string) => void
 }
 
 function questionCountOf(quiz: Quiz): number {
@@ -52,8 +54,8 @@ export default function QuizList({
   mode = 'owned',
   onUnfavorite,
   onUnlike,
+  onDelete,
 }: QuizListProps) {
-  const [quizzes, setQuizzes] = useState<Quiz[]>(initialQuizzes)
   const [deleteQuizId, setDeleteQuizId] = useState<string | null>(null)
   const [assignQuiz, setAssignQuiz] = useState<Quiz | null>(null)
   const [assignTitle, setAssignTitle] = useState('')
@@ -62,22 +64,6 @@ export default function QuizList({
   const [assigning, setAssigning] = useState(false)
   const router = useRouter()
   const { addToast } = useCustomToast()
-
-  useEffect(() => {
-    setQuizzes(initialQuizzes)
-  }, [initialQuizzes])
-
-  const handleEdit = (id: string) => {
-    router.push(`/quizzes/${id}/edit`)
-  }
-
-  const handlePlay = (id: string) => {
-    router.push(`/games/${id}`)
-  }
-
-  const handleLesson = (id: string) => {
-    router.push(`/quizzes/${id}/lesson`)
-  }
 
   const openAssign = (quiz: Quiz) => {
     const due = new Date()
@@ -133,7 +119,6 @@ export default function QuizList({
     try {
       const res = await fetch(`/api/quizzes/${id}/favorite`, { method: 'POST' })
       if (!res.ok) throw new Error('Failed')
-      setQuizzes((prev) => prev.filter((q) => q.id !== id))
       onUnfavorite?.(id)
       addToast('Removed from favorites.', { variant: 'success', position: 'top-center' })
     } catch {
@@ -145,7 +130,6 @@ export default function QuizList({
     try {
       const res = await fetch(`/api/quizzes/${id}/like`, { method: 'POST' })
       if (!res.ok) throw new Error('Failed')
-      setQuizzes((prev) => prev.filter((q) => q.id !== id))
       onUnlike?.(id)
       addToast('Removed like.', { variant: 'success', position: 'top-center' })
     } catch {
@@ -158,9 +142,8 @@ export default function QuizList({
     try {
       const response = await fetch(`/api/quizzes/${deleteQuizId}`, { method: 'DELETE' })
       if (response.ok) {
-        setQuizzes(quizzes.filter((quiz) => quiz.id !== deleteQuizId))
         setDeleteQuizId(null)
-        router.refresh()
+        onDelete?.(deleteQuizId)
         addToast('Quiz deleted successfully.', { variant: 'success', position: 'top-center' })
       } else {
         addToast('Failed to delete quiz. Please try again.', { variant: 'error', position: 'top-center' })
@@ -173,8 +156,9 @@ export default function QuizList({
   return (
     <>
       <div className="grid gap-4">
-        {quizzes.map((quiz) => {
+        {initialQuizzes.map((quiz) => {
           const stats = getQuizStatistics(quiz.statistics)
+          const playHref = `/games/${quiz.id}`
           return (
             <Card
               key={quiz.id}
@@ -246,15 +230,17 @@ export default function QuizList({
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 [&_button]:shrink-0 [&_button]:whitespace-nowrap">
-                    <button
-                      type="button"
+                  <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+                    <Link
+                      href={playHref}
+                      prefetch={false}
+                      onMouseEnter={() => router.prefetch(playHref)}
+                      onFocus={() => router.prefetch(playHref)}
                       className="text-sm grandstander flex items-center gap-1 font-semibold text-green-700"
-                      onClick={() => handlePlay(quiz.id)}
                     >
                       <Play className="h-5 w-5 stroke-green-700 fill-green-700" />
                       Play
-                    </button>
+                    </Link>
                     {mode === 'owned' && quiz.quizType === 'MULTIPLE_CHOICE' && questionCountOf(quiz) > 0 && (
                       <button
                         type="button"
@@ -265,25 +251,25 @@ export default function QuizList({
                       </button>
                     )}
                     {mode === 'owned' && (
-                      <button
-                        type="button"
+                      <Link
+                        href={`/quizzes/${quiz.id}/lesson${quiz.quizType === 'SORTING' ? '?check=worksheet' : ''}`}
+                        prefetch={false}
                         className="text-sm grandstander flex items-center gap-1 font-semibold text-[#114257]"
-                        onClick={() => handleLesson(quiz.id)}
                       >
                         <BookOpen className="h-5 w-5 stroke-[#114257]" />
-                        Lesson
-                      </button>
+                        {quiz.quizType === 'SORTING' ? 'Worksheet' : 'Lesson'}
+                      </Link>
                     )}
                     {mode === 'owned' && (
                       <>
-                        <button
-                          type="button"
+                        <Link
+                          href={`/quizzes/${quiz.id}/edit`}
+                          prefetch={false}
                           className="text-sm grandstander flex items-center gap-1 font-semibold text-blue-700"
-                          onClick={() => handleEdit(quiz.id)}
                         >
                           <Edit className="h-5 w-5 stroke-blue-700" />
                           Edit
-                        </button>
+                        </Link>
                         <button
                           type="button"
                           className="text-sm grandstander flex items-center gap-1 font-semibold text-red-700"

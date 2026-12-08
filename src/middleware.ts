@@ -1,5 +1,5 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
-import { NextResponse } from 'next/server'
+import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server'
 
 const isClerkEnabled = !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 
@@ -18,7 +18,11 @@ const clerkHandler = isClerkEnabled
     })
   : null
 
-export default clerkHandler ?? (() => NextResponse.next())
+export default function middleware(request: NextRequest, event: NextFetchEvent) {
+  // The agent route verifies its own bearer key and has no Clerk session.
+  if (request.nextUrl.pathname === '/api/agent/quizzes') return NextResponse.next()
+  return clerkHandler?.(request, event) ?? NextResponse.next()
+}
 
 export const config = {
   matcher: [

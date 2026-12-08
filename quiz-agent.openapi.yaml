@@ -1,0 +1,148 @@
+openapi: 3.1.0
+info:
+  title: PlaytoZ Quiz Agent
+  version: 1.0.0
+  description: Create a playable multiple-choice quiz from questions extracted or drafted in chat.
+servers:
+  - url: https://your-playtoz-site.example
+paths:
+  /api/agent/quizzes:
+    post:
+      operationId: createPlaytoZQuiz
+      summary: Publish a multiple-choice quiz to the PlaytoZ catalog
+      x-openai-isConsequential: true
+      security:
+        - QuizAgentKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizInput'
+      responses:
+        '201':
+          description: Quiz created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizResult'
+        '200':
+          description: Quiz already created for this request ID and payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizResult'
+        '400':
+          description: Malformed JSON
+        '401':
+          description: Invalid or missing API key
+        '409':
+          description: Request ID already used with a different quiz payload
+        '410':
+          description: The quiz associated with this request ID was deleted
+        '415':
+          description: Content type must be application/json
+        '422':
+          description: Invalid quiz. Each issue includes a path to the field and an error message.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  issues:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path:
+                          type: array
+                          items:
+                            oneOf:
+                              - type: string
+                              - type: integer
+                        message:
+                          type: string
+        '500':
+          description: Quiz save failed. Retry using the original request ID and payload.
+        '503':
+          description: The quiz agent API has not been enabled on the site
+components:
+  securitySchemes:
+    QuizAgentKey:
+      type: http
+      scheme: bearer
+  schemas:
+    QuizInput:
+      type: object
+      additionalProperties: false
+      required: [requestId, title, questions]
+      properties:
+        requestId:
+          type: string
+          format: uuid
+          description: Generate a fresh UUID per quiz. Reuse it with the same payload when retrying after a timeout or server error.
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 1000
+        tags:
+          type: array
+          maxItems: 12
+          items:
+            type: string
+            minLength: 1
+            maxLength: 60
+        questions:
+          type: array
+          minItems: 1
+          maxItems: 40
+          items:
+            $ref: '#/components/schemas/QuestionInput'
+    QuestionInput:
+      type: object
+      additionalProperties: false
+      required: [question, answers, correctAnswer]
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 500
+        answers:
+          type: array
+          minItems: 2
+          maxItems: 4
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+        correctAnswer:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: The exact text of one of the answer choices.
+    QuizResult:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, title, questionCount, playUrl, editUrl]
+          properties:
+            id:
+              type: string
+            title:
+              type: string
+            questionCount:
+              type: integer
+            playUrl:
+              type: string
+              format: uri
+            editUrl:
+              type: string
+              format: uri

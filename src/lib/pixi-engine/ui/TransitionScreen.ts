@@ -456,7 +456,7 @@ export class TransitionScreen extends PIXI.Container {
     // Predetermine a fair landing segment so animation can ease onto it;
     // the reported result still comes from the arrow/segment under the pointer.
     const filledIndexes = this.currentSelectablePowerups
-      .map((p, i) => (p && p.id !== 'none' ? i : -1))
+      .map((p, i) => (p ? i : -1))
       .filter((i) => i >= 0);
     const preselectedSegmentIndex =
       filledIndexes.length > 0
@@ -472,6 +472,7 @@ export class TransitionScreen extends PIXI.Container {
 
     this.powerupSpinWheel = new PowerupSpinWheel({
       powerups: this.currentSelectablePowerups,
+      style: this.theme.powerupWheel,
       preselectedSegmentIndex,
       onSelection: (selectedPowerup) => {
         this.finalSelectedPowerupId = selectedPowerup.id;

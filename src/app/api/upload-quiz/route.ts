@@ -1,7 +1,9 @@
 import { NextRequest } from 'next/server';
 import { parse } from 'csv-parse/sync';
 import { Prisma } from '../../../../prisma/app/generated/prisma/client';
-import { prisma, withDatabaseRetry, updateLastAccessTime } from '@/lib/prisma';
+import { prisma, withDatabaseRetry } from '@/lib/prisma';
+import { quizPlayabilityFields } from '@/lib/quiz-summary';
+import { revalidateQuizCatalog } from '@/lib/quiz-catalog';
 import { errorResponse, handleApiError, successResponse } from '@/lib/api-utils';
 import { parseFormData } from '@/lib/formDataUtils';
 import { csvRowSchema, csvUploadSchema, CsvRowInput } from '@/lib/schemas';
@@ -121,9 +123,6 @@ export async function POST(request: NextRequest) {
     // Log what's happening
     console.log(`Creating quiz "${title}" with ${questions.length} questions. Description: ${description}, Type: ${actualQuizType}, Tags: ${tags?.join(', ')}`);
     
-    // Update the database access time marker
-    updateLastAccessTime();
-
     // Create the quiz in the database with enhanced retry mechanism
     const quiz = await withDatabaseRetry(async () => {
       return prisma.quiz.create({
@@ -136,6 +135,7 @@ export async function POST(request: NextRequest) {
           authorId: userId,
           statistics: statistics ? statistics as Prisma.InputJsonObject : undefined,
           defaultSettings: defaultSettings ? defaultSettings as Prisma.InputJsonObject : undefined,
+          ...quizPlayabilityFields(actualQuizType, questions),
           questions: {
             create: questions,
           },
@@ -146,6 +146,7 @@ export async function POST(request: NextRequest) {
       });
     });
 
+    revalidateQuizCatalog();
     console.log(`Quiz created successfully with ID: ${quiz.id}`);
     return successResponse(quiz);
   } catch (error) {

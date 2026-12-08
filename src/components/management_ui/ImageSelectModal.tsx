@@ -8,7 +8,6 @@ import { UploadCloud, Search, Loader2, ChevronDown, ChevronUp, X } from 'lucide-
 import PasteQuestionImageButton from '@/components/management_ui/PasteQuestionImageButton';
 import Image from 'next/image';
 import { useCustomToast } from '@/components/ui/CustomToast';
-import { GiphyFetch } from '@giphy/js-fetch-api';
 import type { IGif } from '@giphy/js-types';
 
 interface PixabayImage {
@@ -218,6 +217,7 @@ export default function ImageSelectModal({
     }
     setIsLoadingGiphy(true);
     try {
+      const { GiphyFetch } = await import('@giphy/js-fetch-api');
       const gf = new GiphyFetch(giphyApiKey);
       const { data, pagination } = await gf.search(q, {
         offset,

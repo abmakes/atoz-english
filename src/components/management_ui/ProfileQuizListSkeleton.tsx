@@ -1,5 +1,3 @@
-'use client'
-
 const PLACEHOLDER_TITLES = [
   'Published quiz title',
   'Another classroom set',
@@ -10,7 +8,6 @@ const PLACEHOLDER_TITLES = [
 type ProfileQuizListSkeletonProps = {
   count?: number
 }
-
 /**
  * Horizontal profile quiz-card placeholders (matches QuizList layout).
  */
@@ -25,7 +22,6 @@ export default function ProfileQuizListSkeleton({ count = 4 }: ProfileQuizListSk
       {Array.from({ length: count }).map((_, index) => (
         <ProfileQuizCardSkeleton
           key={index}
-          index={index}
           title={PLACEHOLDER_TITLES[index % PLACEHOLDER_TITLES.length]}
         />
       ))}
@@ -33,13 +29,11 @@ export default function ProfileQuizListSkeleton({ count = 4 }: ProfileQuizListSk
   )
 }
 
-function ProfileQuizCardSkeleton({ index, title }: { index: number; title: string }) {
-  const delayMs = 80 + index * 90
-
+function ProfileQuizCardSkeleton({ title }: { title: string }) {
   return (
     <div
-      className="bg-white border-2 border-[#1E5167] shadow-[4px_4px_0px_0px_#1E5167] flex flex-row overflow-hidden rounded-lg quiz-skel-cascade"
-      style={{ animationDelay: `${delayMs}ms` }}
+      className="bg-white border-2 border-[#1E5167] shadow-[4px_4px_0px_0px_#1E5167] flex flex-row overflow-hidden rounded-lg"
+      aria-hidden="true"
     >
       <div className="relative w-36 shrink-0 min-h-[140px] quiz-skel-thumb overflow-hidden sm:w-44">
         <div className="absolute inset-0 quiz-skel-shimmer" />
@@ -67,23 +61,5 @@ function ProfileQuizCardSkeleton({ index, title }: { index: number; title: strin
         </div>
       </div>
     </div>
-  )
-}
-
-/** Blurred / shimmer stats line while remote counts load */
-export function ProfileStatsSkeleton({ draftCount }: { draftCount: number }) {
-  return (
-    <p className="text-sm text-muted-foreground mt-1 inclusive-sans flex flex-wrap items-center gap-x-1 gap-y-1">
-      <span className="inline-block h-4 w-16 rounded quiz-skel-shimmer align-middle" />
-      <span>published ·</span>
-      <span className="text-[#114257] font-medium">
-        {draftCount} draft{draftCount === 1 ? '' : 's'}
-      </span>
-      <span>·</span>
-      <span className="inline-block h-4 w-12 rounded quiz-skel-shimmer align-middle" />
-      <span>liked ·</span>
-      <span className="inline-block h-4 w-14 rounded quiz-skel-shimmer align-middle" />
-      <span>favorites</span>
-    </p>
   )
 }

@@ -248,9 +248,11 @@ function TypeCard({
   const { playing, onCycleComplete, replay } = useCappedPreviewPlay(isSelected)
 
   return (
-    <motion.div
+    <motion.button
+      type="button"
+      aria-pressed={isSelected}
       className={cn(
-        "relative cursor-pointer rounded-lg border-2 p-3 transition-all duration-200",
+        "relative cursor-pointer rounded-lg border-2 p-3 text-left transition-all duration-200",
         isSelected
           ? "border-[var(--primary-accent)] bg-[var(--surface-cloud)] shadow-[3px_3px_0px_0px_var(--border-dark)]"
           : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm",
@@ -307,7 +309,7 @@ function TypeCard({
           </div>
         </div>
       </div>
-    </motion.div>
+    </motion.button>
   )
 }
 

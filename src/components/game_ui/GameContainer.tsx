@@ -160,6 +160,7 @@ const GameContainer: React.FC<GameContainerProps> = ({ quizId, gameSlug, quizSum
                   type: 'modifyScore',
                   params: {
                     target: 'payload.teamId',
+                    roundUp: gameSlug === 'multiple-choice',
                   },
                 },
               ],

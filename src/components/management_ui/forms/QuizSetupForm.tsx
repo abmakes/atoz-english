@@ -103,13 +103,6 @@ export default function QuizSetupForm({
   const handleAiGenerate = () => {
     const data = buildSetupData();
     if (!data) return;
-    if (quizType !== QuestionType.MULTIPLE_CHOICE) {
-      addToast('AI generation currently supports multiple-choice quizzes only.', {
-        variant: 'error',
-        position: 'top-center',
-      });
-      return;
-    }
     onAiGenerate?.(data);
   };
 
@@ -222,7 +215,7 @@ export default function QuizSetupForm({
       </div>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        {onAiGenerate && (
+        {onAiGenerate && (quizType === QuestionType.MULTIPLE_CHOICE || quizType === QuestionType.SORTING) && (
           <Button
             type="button"
             variant="outline"

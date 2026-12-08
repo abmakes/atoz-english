@@ -95,13 +95,13 @@ export default function Navigation() {
           <SignedIn>
             <Link href="/create" className="text-[--text-color] transition-colors hover:font-semibold">Create</Link>
             <Link href="/tools" className="text-[--text-color] transition-colors hover:font-semibold">Tools</Link>
-            <Link href="/quizzes" className="text-violet-500 transition-colors hover:font-semibold">Profile</Link>
+            <Link href="/quizzes" className="text-violet-500 transition-colors hover:font-semibold">Dashboard</Link>
           </SignedIn>
         ) : (
           <>
             <Link href="/create" className="text-[--text-color] transition-colors hover:font-semibold">Create</Link>
             <Link href="/tools" className="text-[--text-color] transition-colors hover:font-semibold">Tools</Link>
-            <Link href="/quizzes" className="text-violet-500 transition-colors hover:font-semibold">Profile</Link>
+            <Link href="/quizzes" className="text-violet-500 transition-colors hover:font-semibold">Dashboard</Link>
           </>
         )}
 
@@ -159,7 +159,7 @@ export default function Navigation() {
                   className="text-violet-500 transition-colors hover:font-semibold py-2"
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
-                  Profile
+                  Dashboard
                 </Link>
               </SignedIn>
             ) : (
@@ -183,7 +183,7 @@ export default function Navigation() {
                   className="text-violet-500 transition-colors hover:font-semibold py-2"
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
-                  Profile
+                  Dashboard
                 </Link>
               </>
             )}

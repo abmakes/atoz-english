@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { prisma, withDatabaseRetry, warmupDatabase, isDatabaseIdle } from '@/lib/prisma'
+import { prisma, withDatabaseRetry } from '@/lib/prisma'
 import { put } from '@vercel/blob'
 import { QuestionType } from '@/types/question_types'
 import { Quiz as ITQuiz, Question as ITQuestion } from '@/types'
 import { Prisma } from '../../../../prisma/app/generated/prisma/client'
 import { quizSettingsSchema, quizSortSchema } from '@/lib/schemas'
 import { requireAuth, isUnauthorized, getOptionalUserId } from '@/lib/auth'
-import { getQuizStatistics, sortByStatistics, emptyStatisticsJson } from '@/lib/quiz-statistics'
+import { getQuizStatistics, sortByStatistics } from '@/lib/quiz-statistics'
 import { getPublicQuizCatalog, revalidateQuizCatalog, withCatalogEngagement } from '@/lib/quiz-catalog'
-import { quizPlayabilityFields } from '@/lib/quiz-summary'
+import { quizCreateData } from '@/lib/quiz-create'
 
 // Define Zod Schema for a Question (used in POST)
 const QuestionSchema = z.object({
@@ -164,8 +164,6 @@ export async function POST(request: Request) {
     if (isUnauthorized(authResult)) return authResult
     const { userId } = authResult
 
-    if (isDatabaseIdle()) await warmupDatabase() 
-
     const formData = await request.formData()
     const parsedData: Partial<ParsedQuizData> & { questions: Array<Partial<ParsedQuestionData>> } = { 
       questions: [] 
@@ -300,27 +298,17 @@ export async function POST(request: Request) {
         }
     }))
 
-    const playabilityFields = quizPlayabilityFields(validatedData.quizType, questionsToCreate)
-
-    const createData: Prisma.QuizCreateInput = {
+    const createData = quizCreateData({
         title: validatedData.title,
-        description: validatedData.description || null,
+        description: validatedData.description,
         imageUrl: finalQuizImageUrl,
         quizType: validatedData.quizType,
-        tags: validatedData.tags || [],
-        statistics: validatedData.statistics
-          ? (validatedData.statistics as Prisma.InputJsonValue)
-          : emptyStatisticsJson(),
-        defaultSettings: validatedData.defaultSettings
-          ? (validatedData.defaultSettings as Prisma.InputJsonValue)
-          : Prisma.JsonNull,
-        authorId: validatedData.authorId ?? userId,
-        questionCount: playabilityFields.questionCount,
-        playability: playabilityFields.playability,
-        questions: {
-          create: questionsToCreate,
-        },
-    };
+        tags: validatedData.tags,
+        statistics: validatedData.statistics as Prisma.InputJsonValue | undefined,
+        defaultSettings: validatedData.defaultSettings as Prisma.InputJsonValue | undefined,
+        authorId: userId,
+        questions: questionsToCreate,
+    })
 
     const createdQuiz = await withDatabaseRetry(async () =>
       prisma.quiz.create({

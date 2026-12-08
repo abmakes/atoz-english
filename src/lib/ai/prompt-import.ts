@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { QuestionType } from '@/types/question_types';
+import { normalizeStructuredAnswer } from '@/lib/structured-question';
 import {
   levelFromTags,
   levelLabelFromId,
@@ -24,7 +25,11 @@ const csvStyleRowSchema = z.object({
   answer3: z.string().optional(),
   answer4: z.string().optional(),
   answers: z.array(z.string()).optional(),
-  correctAnswer: z.string().min(1),
+  correctAnswer: z.union([
+    z.string().min(1),
+    z.array(z.string()),
+    z.array(z.object({ left: z.string(), right: z.string() })),
+  ]),
   type: z.string().optional(),
   imageUrl: z.string().optional(),
 });
@@ -94,8 +99,26 @@ export function buildExternalAiPrompt(input: ExternalPromptInput): string {
     input.exampleSentences?.trim() || 'None provided';
   const themesVocabulary =
     input.themesVocabulary?.trim() || 'None provided';
+  const type = input.quizType;
+  const format = type === QuestionType.SORTING
+    ? {
+        name: 'word-order',
+        example: [{ question: 'Put the words in order.', type, correctAnswer: ['Sam', 'is', 'drawing', 'a cat.'] }],
+        rules: 'Give the words or short chunks in the one correct order as correctAnswer. Keep names and punctuation intact. The app will display the words as ordering items.',
+      }
+    : type === QuestionType.MATCHING
+      ? {
+          name: 'matching',
+          example: [{ question: 'Match each animal to its home.', type, correctAnswer: [{ left: 'bird', right: 'nest' }, { left: 'bee', right: 'hive' }] }],
+          rules: 'Give the intended pairs as correctAnswer. Each left item must match exactly one right item.',
+        }
+      : {
+          name: 'multiple-choice',
+          example: [{ question: '…', answers: ['…', '…', '…', '…'], correctAnswer: '…', imageKeyword: '…' }],
+          rules: 'correctAnswer must exactly match one answer. Optionally use answer1–answer4 instead of answers.',
+        };
 
-  return `Create a ${count}-question multiple-choice English quiz for young learners.
+  return `Create a ${count}-question ${format.name} English quiz for young learners.
 
 Quiz: ${title}
 Description: ${description}
@@ -105,9 +128,9 @@ Example sentences / grammar: ${exampleSentences}
 Themes / vocabulary: ${themesVocabulary}
 
 Return ONLY JSON (no markdown, no commentary), as an array like:
-[{"question":"...","answers":["...","...","...","..."],"correctAnswer":"...","imageKeyword":"..."}]
+${JSON.stringify(format.example)}
 
-correctAnswer must exactly match one answer. Optionally use answer1–answer4 instead of answers.`;
+${format.rules}`;
 }
 
 export function parseImportedQuestionsJson(
@@ -138,24 +161,39 @@ export function parseImportedQuestionsJson(
     : payload.data.questions;
 
   return rows.map((row, index) => {
+    const type = parseQuestionType(row.type, quizOverallType);
+    const question = row.question.trim();
+    const imageUrl = row.imageUrl?.trim() || PLACEHOLDER_IMAGE;
+    if (type === QuestionType.SORTING || type === QuestionType.MATCHING) {
+      const value = typeof row.correctAnswer === 'string' ? row.correctAnswer : JSON.stringify(row.correctAnswer);
+      const answer = normalizeStructuredAnswer(type, value);
+      if (!answer) {
+        throw new Error(type === QuestionType.SORTING
+          ? `Question ${index + 1}: correctAnswer needs at least two words or chunks in order.`
+          : `Question ${index + 1}: correctAnswer needs complete left and right pairs.`);
+      }
+      return { question, ...answer, type, imageUrl, imageFile: null };
+    }
+
     const answers = answersFromRow(row);
     if (answers.length < 2) {
       throw new Error(
         `Question ${index + 1}: need at least 2 answers (use answers[] or answer1–answer4).`
       );
     }
-    if (!answers.includes(row.correctAnswer.trim())) {
+    const correctAnswer = typeof row.correctAnswer === 'string' ? row.correctAnswer.trim() : '';
+    if (!answers.includes(correctAnswer)) {
       throw new Error(
         `Question ${index + 1}: correctAnswer must exactly match one of the answers.`
       );
     }
     return {
-      question: row.question.trim(),
+      question,
       answers,
-      correctAnswer: row.correctAnswer.trim(),
-      imageUrl: row.imageUrl?.trim() || PLACEHOLDER_IMAGE,
+      correctAnswer,
+      imageUrl,
       imageFile: null,
-      type: parseQuestionType(row.type, quizOverallType),
+      type,
     };
   });
 }

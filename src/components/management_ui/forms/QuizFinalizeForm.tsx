@@ -11,7 +11,6 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 import type { QuizSetupData, Question, QuizSettingsData } from '@/components/management_ui/QuizEditor';
-import { useCustomToast } from '@/components/ui/CustomToast';
 import { Badge } from '@/components/ui/badge';
 
 interface PowerUp {
@@ -102,7 +101,6 @@ export default function QuizFinalizeForm({
   isPublishing = false,
   publishStatusMessage,
 }: QuizFinalizeFormProps) {
-  const { addToast } = useCustomToast();
   const [currentTheme, setCurrentTheme] = useState<string | undefined>(
     initialQuizSettings.theme ?? 'default'
   );
@@ -134,27 +132,19 @@ export default function QuizFinalizeForm({
 
   const handlePublish = async () => {
     if (isPublishing) return;
-    try {
-      await onFinalize({
-        quizSetup: quizSetupData,
-        questions: questionsList,
-        settings: {
-          theme: currentTheme,
-          powerUps: selectedPowerUps,
-          gameMode,
-          guessOptions,
-          timeLimit,
-          music,
-          soundEffects,
-        },
-      });
-    } catch (error) {
-      console.error('Failed to publish quiz:', error);
-      addToast('Failed to publish quiz. Please try again.', {
-        variant: 'error',
-        position: 'top-center',
-      });
-    }
+    await onFinalize({
+      quizSetup: quizSetupData,
+      questions: questionsList,
+      settings: {
+        theme: currentTheme,
+        powerUps: selectedPowerUps,
+        gameMode,
+        guessOptions,
+        timeLimit,
+        music,
+        soundEffects,
+      },
+    });
   };
 
   const previewQuestion = questionsList[currentPreviewQuestionIndex];

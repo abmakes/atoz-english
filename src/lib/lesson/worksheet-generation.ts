@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import { levelGuidance } from '@/lib/ai/quiz-generation'
 import { resolveLexicon } from '@/lib/lexicon/resolver'
+import { classroomGrammarGuidance } from '@/lib/lexicon/classroom-grammar'
+import { readSortingItems } from '@/lib/structured-question'
+import { QuestionType } from '@/types/question_types'
 import { levelLabelFromId, type CefrLevelId } from '@/lib/taxonomy/quiz-taxonomy'
 import {
   EXERCISE_TITLE,
@@ -231,6 +234,10 @@ function present(drafts: PracticeDraft[], input: GenerateInput, rejected: Reject
 
 function sourceLine(source: PracticeSource): string {
   const answer = source.correctAnswer.trim()
+  if (source.type === QuestionType.SORTING) {
+    const items = readSortingItems(answer)?.filter((item) => item.trim())
+    if (items && items.length >= 2) return finishWorksheetSentence(items.join(' '))
+  }
   if (!answer || answer.startsWith('[') || answer.startsWith('{')) return source.question.trim()
   return /_{2,}/.test(source.question)
     ? source.question.replace(/_{2,}/, answer).trim()
@@ -241,10 +248,11 @@ export function worksheetPrompt(input: Omit<GenerateInput, 'generate'>, counts: 
   const grammar = (input.grammar ?? []).join(', ') || 'the language in the quiz'
   const selection = resolveLexicon({ level: input.level, tags: input.grammar ?? [], limit: 60 })
   const pictures = input.questions
-    .filter((source) => source.imageUrl && source.id)
+    .filter((source) => hasPictureChoice(source) && source.id)
     .slice(0, 12)
     .map((source) => ({ id: source.id, shows: sourceLine(source) }))
   const quizLines = input.questions.slice(0, 12).map(sourceLine)
+  const grammarGuide = classroomGrammarGuidance(input.level, input.grammar ?? [], [input.title, input.sourceText, ...quizLines].join(' '))
 
   const sections: string[] = []
   if (counts.choice > 0) {
@@ -286,7 +294,7 @@ export function worksheetPrompt(input: Omit<GenerateInput, 'generate'>, counts: 
 - Never ask about a person or thing the student cannot see. Do not write "What does he see?", "What does the girl water?", "What do they clean?", "What do we buy?" or "Where does the bird fly?".`)
   }
 
-  return `You write one printed grammar worksheet for young learners of English, in the style of Cambridge Starters, Movers and Flyers. A student works alone with a pencil. The teacher marks it with an answer key, so every item has exactly one correct answer.
+  return `You write an original printed grammar worksheet for school-age learners of English. A student works alone with a pencil. Closed questions have exactly one correct answer the teacher can mark.
 
 Language point: ${grammar}
 Level: ${levelLabelFromId(input.level)} (${input.level}). ${levelGuidance(input.level)}
@@ -296,6 +304,9 @@ Quiz lines, with the answer filled in: ${JSON.stringify(quizLines)}
 Text the teacher pasted: ${(input.sourceText ?? '').replace(/\s+/g, ' ').trim().slice(0, 2000) || 'None'}
 Words the class knows: ${selection.words.slice(0, 60).join(', ') || 'Use simple everyday words.'}
 Useful patterns: ${selection.grammarPatterns.join('; ') || 'Short sentences at this level.'}
+
+Grammar focus and level:
+${grammarGuide}
 
 Rules for every item:
 - The student can answer from what is printed, from a fact every child knows, or, on a long question, from their own life or a named place.
@@ -676,10 +687,14 @@ function realPicture(url: string | null | undefined): url is string {
   return !path.endsWith('/placeholder.webp') && !path.endsWith('/placeholder.png')
 }
 
+function hasPictureChoice(question: PracticeSource): boolean {
+  return question.type !== QuestionType.SORTING && question.type !== QuestionType.MATCHING && realPicture(question.imageUrl)
+}
+
 function quizPictureDrafts(questions: PracticeSource[], limit = 6): PracticeDraft[] {
   const scaffold = worksheetScaffold(undefined)
   return questions
-    .filter((question) => realPicture(question.imageUrl))
+    .filter(hasPictureChoice)
     .slice(0, limit)
     .map((question, index) => {
       const answers = uniqueAnswers(question.answers, question.correctAnswer).map(finishChoiceLabel)

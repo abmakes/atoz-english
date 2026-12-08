@@ -52,6 +52,7 @@ export interface PowerupConfig {
 
 /** How many wedges the Score Attack spin wheel shows each roll. */
 export const SCORE_MODE_WHEEL_SEGMENT_COUNT = 8;
+export const DOUBLE_POINTS_ID = 'double_points';
 
 /**
  * Catalog of Score Attack spin-wheel powers.
@@ -62,7 +63,7 @@ export const SCORE_MODE_WHEEL_SEGMENT_COUNT = 8;
  */
 export const STANDARD_SCORE_MODE_POWERUPS: PowerupDefinition[] = [
   {
-    id: 'double_points',
+    id: DOUBLE_POINTS_ID,
     name: 'Double Points',
     description: 'Doubles points earned for this question.',
     effectType: 'score_multiplier',
@@ -98,7 +99,7 @@ export const STANDARD_SCORE_MODE_POWERUPS: PowerupDefinition[] = [
   {
     id: 'comeback',
     name: 'Comeback',
-    description: 'For 60 seconds, earn 50% extra points each turn. Only available when behind by more than 100 points.',
+    description: 'Earn 50% extra points for 60 seconds. Appears when you trail by at least 100 points or after three consecutive rounds behind.',
     effectType: 'score_boost',
     durationSeconds: 60,
     effectParams: { multiplier: 1.5, minPointsBehind: 100 },

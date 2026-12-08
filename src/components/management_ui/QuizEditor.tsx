@@ -1,19 +1,15 @@
 'use client'
 
 import { useState, useRef, useEffect, useCallback } from 'react'
+import dynamic from 'next/dynamic'
 import QuizForm, { QuizFormHandle } from "@/components/management_ui/forms/QuizForm"
-import UploadForm from "@/components/management_ui/forms/UploadForm"
-import PromptImportForm from "@/components/management_ui/forms/PromptImportForm"
 import QuizSetupForm from "@/components/management_ui/forms/QuizSetupForm"
-import AIGenerationForm, {
-  type AIGenerationDraftBrief,
-} from "@/components/management_ui/forms/AIGenerationForm"
+import type { AIGenerationDraftBrief } from "@/components/management_ui/forms/AIGenerationForm"
 import DownloadButton from "@/components/management_ui/DownloadButton"
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { QuestionType } from '@/types/question_types'
-import QuizFinalizeForm from "@/components/management_ui/forms/QuizFinalizeForm"
 import { useCustomToast } from '@/components/ui/CustomToast'
 import {
   Dialog,
@@ -24,7 +20,6 @@ import {
 } from '@/components/ui/dialog'
 import { Sparkles, Upload, Pencil, ArrowRight, Check, ArrowLeft, Plus, ClipboardCopy } from 'lucide-react'
 import {
-  clearWorkingDraft,
   deleteQuizDraft,
   draftHasContent,
   getQuizDraft,
@@ -39,6 +34,7 @@ import {
 } from '@/lib/game-mode-eligibility'
 import {
   CEFR_LEVELS,
+  levelLabelFromId,
   QUESTION_STYLE_OPTIONS,
   SENTENCE_FORM_OPTIONS,
   VOCABULARY_FOCUS_OPTIONS,
@@ -50,10 +46,32 @@ import {
   type VocabularyFocus,
 } from '@/lib/taxonomy/quiz-taxonomy'
 import { mergeApprovedQuestions } from '@/lib/ai/review-commit'
+import { readQuizSaveResponse } from '@/lib/quiz-save-response'
+import { matchingAnswer, normalizeStructuredAnswer, sortingAnswer, WORD_ORDER_PROMPT } from '@/lib/structured-question'
 import {
   QUESTION_SHAPE_LABELS,
   type QuestionShapeLabel,
 } from '@/lib/ai/question-shapes'
+
+function EditorSectionLoading() {
+  return <p className="p-4 text-sm text-slate-600" role="status">Loading quiz tools…</p>
+}
+
+const AIGenerationForm = dynamic(() => import('@/components/management_ui/forms/AIGenerationForm'), {
+  loading: EditorSectionLoading,
+})
+const SortingGenerationForm = dynamic(() => import('@/components/management_ui/forms/SortingGenerationForm'), {
+  loading: EditorSectionLoading,
+})
+const UploadForm = dynamic(() => import('@/components/management_ui/forms/UploadForm'), {
+  loading: EditorSectionLoading,
+})
+const PromptImportForm = dynamic(() => import('@/components/management_ui/forms/PromptImportForm'), {
+  loading: EditorSectionLoading,
+})
+const QuizFinalizeForm = dynamic(() => import('@/components/management_ui/forms/QuizFinalizeForm'), {
+  loading: EditorSectionLoading,
+})
 
 function hydrateGenerationBrief(
   draft: DraftGenerationBrief,
@@ -162,12 +180,14 @@ interface QuizEditorProps {
   quizId?: string;
   /** Resume a specific local draft (from Profile → Drafts) */
   resumeDraftId?: string;
+  creationMethod?: 'ai' | 'spreadsheet' | 'prompt';
+  initialQuizType?: QuestionType;
   initialData?: {
     quizSetup: QuizSetupData;
     questions: Question[];
     settings: QuizSettingsData;
   };
-  onSuccess?: (quizId: string) => void;
+  onSuccess?: (quizId: string, quizType: QuestionType) => void;
 }
 
 // ============================================================================
@@ -186,7 +206,7 @@ interface QuizEditorProps {
  * - 'create': For new quizzes
  * - 'edit': For updating existing quizzes (pre-populated with initial data)
  */
-export default function QuizEditor({ mode, quizId, resumeDraftId, initialData, onSuccess }: QuizEditorProps) {
+export default function QuizEditor({ mode, quizId, resumeDraftId, creationMethod, initialQuizType, initialData, onSuccess }: QuizEditorProps) {
   // ============================================================================
   // STATE MANAGEMENT
   // ============================================================================
@@ -207,7 +227,7 @@ export default function QuizEditor({ mode, quizId, resumeDraftId, initialData, o
       description: '',
       coverImageUrl: '/images/placeholder.webp',
       coverImageFile: null,
-      quizType: QuestionType.MULTIPLE_CHOICE,
+      quizType: initialQuizType ?? QuestionType.MULTIPLE_CHOICE,
       tags: [],
     }
     return {
@@ -243,7 +263,10 @@ export default function QuizEditor({ mode, quizId, resumeDraftId, initialData, o
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null)
   const draftHydrated = useRef(false)
   const publishCompletedRef = useRef(false)
-  const workingDraftId = getWorkingDraftId(mode, quizId)
+  const creationEntry = initialQuizType === QuestionType.SORTING ? 'sorting' : creationMethod
+  const workingDraftId = mode === 'create' && creationEntry
+    ? `create:${creationEntry}`
+    : getWorkingDraftId(mode, quizId)
 
   const buildDraftSnapshot = useCallback((): QuizDraftSnapshot => {
     return {
@@ -300,15 +323,28 @@ export default function QuizEditor({ mode, quizId, resumeDraftId, initialData, o
     generationBrief,
   ])
 
-  const persistDraft = useCallback((reason: 'auto' | 'manual' | 'pre-submit' = 'auto') => {
-    if (publishCompletedRef.current) return
+  const persistDraft = useCallback((
+    reason: 'auto' | 'manual' | 'pre-submit' = 'auto',
+    settings?: QuizSettingsData
+  ) => {
+    if (publishCompletedRef.current) return false
     const snapshot = buildDraftSnapshot()
-    if (!draftHasContent(snapshot) && reason === 'auto') return
-    upsertQuizDraft(snapshot)
+    if (settings) snapshot.settings = settings
+    if (!draftHasContent(snapshot) && reason === 'auto') return false
+    try {
+      upsertQuizDraft(snapshot)
+    } catch (error) {
+      console.warn('Could not save the quiz draft locally:', error)
+      if (reason === 'manual') {
+        addToast('Could not save the draft on this device.', { variant: 'error', position: 'top-center' })
+      }
+      return false
+    }
     setDraftSavedAt(snapshot.updatedAt)
     if (reason === 'manual') {
       addToast('Draft saved on this device.', { variant: 'success', position: 'top-center' })
     }
+    return true
   }, [buildDraftSnapshot, addToast])
 
   // Restore local draft once on mount (create, or edit with matching draft)
@@ -409,6 +445,9 @@ export default function QuizEditor({ mode, quizId, resumeDraftId, initialData, o
     setQuizSetupData(data)
     // Do not seed an empty question — wait until Manual / Upload / AI adds content.
     setCreationStep('content')
+    if (creationMethod === 'spreadsheet') setUploadModalOpen(true)
+    if (creationMethod === 'prompt') setPromptModalOpen(true)
+    if (creationMethod === 'ai' && data.quizType !== QuestionType.MATCHING) setAiModalOpen(true)
   }
 
   const handleSetupAiGenerate = (data: QuizSetupData) => {
@@ -495,40 +534,29 @@ export default function QuizEditor({ mode, quizId, resumeDraftId, initialData, o
         return;
       }
       
-      // For multiple choice and sorting questions, check all answer fields
-      if ([QuestionType.MULTIPLE_CHOICE, QuestionType.SORTING].includes(q.type)) {
+      if (q.type === QuestionType.SORTING || q.type === QuestionType.MATCHING) {
+        if (!normalizeStructuredAnswer(q.type, q.correctAnswer)) {
+          const requirement = q.type === QuestionType.SORTING
+            ? 'Add at least two words or chunks and fill in every row.'
+            : 'Add at least one pair and fill in both sides of every pair.'
+          addToast(`Question ${i + 1}. ${requirement}`, { variant: 'error', position: 'top-center' })
+          return
+        }
+        continue
+      }
+
+      if (q.type === QuestionType.MULTIPLE_CHOICE) {
         if (q.answers.some(ans => !ans.trim())) {
           addToast(`All answer fields for question ${i + 1} must be filled.`, { variant: 'error', position: 'top-center' });
           return;
         }
       }
       
-      // Check correct answer (except for matching questions which have complex structure)
-      if (!q.correctAnswer.trim() && q.type !== QuestionType.MATCHING) {
+      if (!q.correctAnswer.trim()) {
          addToast(`Correct answer for question ${i + 1} must be specified.`, { variant: 'error', position: 'top-center' });
          return;
       }
       
-      // Special validation for matching questions
-      if (q.type === QuestionType.MATCHING) {
-        try {
-          const pairs = JSON.parse(q.correctAnswer);
-          if (!Array.isArray(pairs) || pairs.length === 0) {
-            addToast(`Please provide at least one pair for matching question ${i + 1}.`, { variant: 'error', position: 'top-center' });
-            return;
-          }
-          for (const pair of pairs) {
-            if (!pair.prompt || !pair.prompt.trim() || !pair.answer || !pair.answer.trim()) {
-              addToast(`Both parts of each pair must be filled for matching question ${i + 1}.`, { variant: 'error', position: 'top-center' });
-              return;
-            }
-          }
-        } catch (e) {
-          console.error("Error parsing correct answer for matching question:", e);
-          addToast(`Correct answer format for matching question ${i + 1} is invalid.`, { variant: 'error', position: 'top-center' });
-          return;
-        }
-      }
     }
 
     // All validation passed, move to publish step
@@ -825,11 +853,10 @@ export default function QuizEditor({ mode, quizId, resumeDraftId, initialData, o
     setIsPublishing(true)
     setPublishStatusMessage('Preparing your quiz…')
     addToast(`${action} your quiz...`, { variant: 'info', position: 'top-center' });
-    setIsPublishing(true)
 
     const { quizSetup, questions, settings } = finalizedData;
     setQuizSettings(settings);
-    persistDraft('pre-submit');
+    const savedLocally = persistDraft('pre-submit', settings);
 
     try {
       setPublishStatusMessage('Downloading and storing images…')
@@ -850,14 +877,15 @@ export default function QuizEditor({ mode, quizId, resumeDraftId, initialData, o
       }
 
       updatedQuestions.forEach((q, index) => {
+        const answer = normalizeStructuredAnswer(q.type, q.correctAnswer) ?? q
         if (q.id) {
           formData.append(`questions[${index}][id]`, q.id);
         }
         
         formData.append(`questions[${index}][question]`, q.question);
-        formData.append(`questions[${index}][correctAnswer]`, q.correctAnswer);
+        formData.append(`questions[${index}][correctAnswer]`, answer.correctAnswer);
         formData.append(`questions[${index}][type]`, q.type);
-        formData.append(`questions[${index}][answers]`, JSON.stringify(q.answers));
+        formData.append(`questions[${index}][answers]`, JSON.stringify(answer.answers));
         
         if (q.imageFile) {
           formData.append(`questions[${index}][imageFile]`, q.imageFile);
@@ -893,20 +921,14 @@ export default function QuizEditor({ mode, quizId, resumeDraftId, initialData, o
         body: formData,
       });
       
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `Failed to ${mode === 'create' ? 'create' : 'update'} quiz`);
-      }
-      
-      const result = await response.json();
-      console.log(`Quiz ${mode === 'create' ? 'created' : 'updated'} successfully:`, result);
+      const publishedId = await readQuizSaveResponse(response);
 
       // Stop autosave before clearing so a stay-on-page tick cannot recreate drafts
       publishCompletedRef.current = true
-      clearWorkingDraft(mode, quizId)
-      deleteQuizDraft(getWorkingDraftId(mode, quizId))
-      if (resumeDraftId) {
-        deleteQuizDraft(resumeDraftId)
+      try {
+        deleteQuizDraft(resumeDraftId || workingDraftId)
+      } catch (error) {
+        console.warn('Quiz saved, but local draft cleanup failed:', error)
       }
       setDraftSavedAt(null)
       setGenerationBrief(null)
@@ -916,23 +938,21 @@ export default function QuizEditor({ mode, quizId, resumeDraftId, initialData, o
       const successMessage = mode === 'create' ? 'Quiz Published Successfully!' : 'Quiz Updated Successfully!';
       addToast(successMessage, { variant: 'success', position: 'top-center' });
       
-      const publishedId = result.data?.id as string | undefined
-      if (onSuccess && publishedId) {
-        onSuccess(publishedId);
+      if (onSuccess) {
+        onSuccess(publishedId, quizSetup.quizType);
       } else {
         setIsPublishing(false)
         setPublishStatusMessage('')
       }
     } catch (error) {
       console.error(`Failed to ${mode === 'create' ? 'submit' : 'update'} quiz:`, error);
-      persistDraft('pre-submit');
       setIsPublishing(false)
       setPublishStatusMessage('')
+      const message = error instanceof Error ? error.message : 'The quiz could not be saved.'
       addToast(
-        `Error ${mode === 'create' ? 'submitting' : 'updating'} quiz: ${error instanceof Error ? error.message : 'Unknown error'}. Your draft was kept on this device.`,
+        savedLocally ? `${message} Your draft was kept on this device.` : message,
         { variant: 'error', position: 'top-center' }
       );
-      throw error
     }
   };
 
@@ -1147,15 +1167,14 @@ export default function QuizEditor({ mode, quizId, resumeDraftId, initialData, o
                       size="sm"
                       className="h-8 w-auto grandstander px-2 text-red-600"
                       onClick={() => {
-                        clearWorkingDraft(mode, quizId)
-                        if (resumeDraftId) deleteQuizDraft(resumeDraftId)
+                        deleteQuizDraft(resumeDraftId || workingDraftId)
                         setDraftSavedAt(null)
                         setQuizSetupData({
                           title: '',
                           description: '',
                           coverImageUrl: '/images/placeholder.webp',
                           coverImageFile: null,
-                          quizType: QuestionType.MULTIPLE_CHOICE,
+                          quizType: initialQuizType ?? QuestionType.MULTIPLE_CHOICE,
                           tags: [],
                         })
                         setQuestionsList([])
@@ -1197,9 +1216,12 @@ export default function QuizEditor({ mode, quizId, resumeDraftId, initialData, o
                         onClick={() => {
                           setQuestionsList([
                             {
-                              question: '',
-                              answers: ['', '', '', ''],
-                              correctAnswer: '',
+                              question: quizSetupData.quizType === QuestionType.SORTING ? WORD_ORDER_PROMPT : '',
+                              ...(quizSetupData.quizType === QuestionType.SORTING
+                                ? sortingAnswer(['', '', ''])
+                                : quizSetupData.quizType === QuestionType.MATCHING
+                                  ? matchingAnswer([{ left: '', right: '' }])
+                                  : { answers: ['', '', '', ''], correctAnswer: '' }),
                               imageUrl: '/images/placeholder.webp',
                               imageFile: null,
                               type: quizSetupData.quizType,
@@ -1237,7 +1259,7 @@ export default function QuizEditor({ mode, quizId, resumeDraftId, initialData, o
                         <span className="text-base font-semibold">Prompt</span>
                         <span className="text-xs text-slate-600">Copy for ChatGPT / Gemini</span>
                       </button>
-                      <button
+                      {quizSetupData.quizType !== QuestionType.MATCHING && <button
                         type="button"
                         onClick={() => setAiModalOpen(true)}
                         className="flex min-h-[9rem] flex-col items-center justify-center gap-3 rounded-xl border-2 border-violet-700 bg-violet-600 px-4 py-5 text-center text-white shadow-[4px_4px_0px_0px_var(--border-dark)] transition hover:bg-violet-500"
@@ -1247,7 +1269,7 @@ export default function QuizEditor({ mode, quizId, resumeDraftId, initialData, o
                         </div>
                         <span className="text-base font-semibold">AI generate</span>
                         <span className="text-xs text-violet-100">Create with AI</span>
-                      </button>
+                      </button>}
                     </div>
                   </div>
                 ) : (
@@ -1299,7 +1321,7 @@ export default function QuizEditor({ mode, quizId, resumeDraftId, initialData, o
                         </div>
                         Prompt
                       </Button>
-                      <Button
+                      {quizSetupData.quizType !== QuestionType.MATCHING && <Button
                         type="button"
                         variant="default"
                         onClick={() => {
@@ -1311,7 +1333,7 @@ export default function QuizEditor({ mode, quizId, resumeDraftId, initialData, o
                       >
                         <Sparkles size={16} className="mr-2" />
                         AI Generator
-                      </Button>
+                      </Button>}
                     </div>
                     <QuizForm
                       ref={quizFormRef}
@@ -1387,11 +1409,24 @@ export default function QuizEditor({ mode, quizId, resumeDraftId, initialData, o
                       AI Question Generator
                     </DialogTitle>
                     <DialogDescription className="text-sm text-slate-600">
-                      Choose example question shapes, then generate the full quiz.
+                      {quizSetupData.quizType === QuestionType.SORTING
+                        ? 'Generate word-order questions from your grammar notes or a model sentence.'
+                        : 'Choose example question shapes, then generate the full quiz.'}
                     </DialogDescription>
                   </DialogHeader>
                   <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
-                    <AIGenerationForm
+                    {quizSetupData.quizType === QuestionType.SORTING ? (
+                      <SortingGenerationForm
+                        setup={quizSetupData}
+                        onGenerate={(questions, level) => {
+                          setQuizSetupData((setup) => ({
+                            ...setup,
+                            tags: normalizeDiscoveryTags([...setup.tags.filter((tag) => !normalizeCefrLevel(tag)), levelLabelFromId(level)]),
+                          }))
+                          handleAddQuestions(questions)
+                        }}
+                      />
+                    ) : <AIGenerationForm
                       key={aiFormKey}
                       onQuestionsGenerated={handleAddQuestions}
                       onTagsSync={handleAiTagsSync}
@@ -1401,7 +1436,7 @@ export default function QuizEditor({ mode, quizId, resumeDraftId, initialData, o
                       existingTags={quizSetupData.tags}
                       initialBrief={generationBrief}
                       onBriefChange={setGenerationBrief}
-                    />
+                    />}
                   </div>
                 </DialogContent>
               </Dialog>

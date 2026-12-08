@@ -1,6 +1,8 @@
 import type { Question } from '@/components/management_ui/QuizEditor'
 import type { ReviewableQuestion } from '@/components/management_ui/AIQuestionReviewPanel'
 import { discoveryTagsFromBrief, type GenerationBrief } from '@/lib/ai/generation-brief'
+import { WORD_ORDER_PROMPT } from '@/lib/structured-question'
+import { QuestionType } from '@/types/question_types'
 
 /**
  * Pure helpers for committing AI-reviewed questions into the quiz editor.
@@ -10,7 +12,7 @@ import { discoveryTagsFromBrief, type GenerationBrief } from '@/lib/ai/generatio
 export function isEmptyQuestionStub(question: Question | undefined): boolean {
   if (!question) return false
   return (
-    !question.question.trim() &&
+    (!question.question.trim() || (question.type === QuestionType.SORTING && question.question === WORD_ORDER_PROMPT)) &&
     question.answers.every((answer) => !answer.trim())
   )
 }

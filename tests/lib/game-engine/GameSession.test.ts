@@ -91,6 +91,32 @@ describe('GameSession', () => {
     expect(services.scoringManager.getScore('team-a')).toBe(10)
   })
 
+  it.each(['fixed', 'progressive'])('rounds a Comeback award up in %s scoring', async (mode) => {
+    const { GameSession } = await import('@/lib/game-engine/core/GameSession')
+    const session = new GameSession()
+    const config = createTestConfig({ gameSlug: 'multiple-choice' })
+    Object.assign(config.rules.rules[0].actions[0].params, {
+      mode,
+      points: 5,
+      pointsPerSecond: 5,
+      roundUp: true,
+    })
+    session.init(config)
+    const { eventBus, scoringManager } = session.getServices()
+
+    eventBus.emit(GAME_EVENTS.ANSWER_SELECTED, {
+      questionId: 'q1',
+      selectedOptionId: 'q1-answer-0',
+      isCorrect: true,
+      teamId: 'team-a',
+      remainingTimeMs: 900,
+      scoreMultiplier: 1.5,
+    })
+
+    expect(scoringManager.getScore('team-a')).toBe(8)
+    session.destroy()
+  })
+
   it('rejects double init and is idempotent on destroy', async () => {
     const { GameSession } = await import('@/lib/game-engine/core/GameSession')
     const session = new GameSession()

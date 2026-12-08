@@ -8,8 +8,8 @@ export default function HomeworkAssignmentPage({ params }: { params: Promise<{ i
   const { id } = use(params)
   return (
     <ProtectedRoute>
-      <div className="container mx-auto max-w-5xl p-4">
-        <HomeworkReport assignmentId={id} />
+      <div className="mx-auto w-full max-w-7xl px-2 pb-12 pt-4 sm:px-6 sm:pt-6">
+        <HomeworkReport key={id} assignmentId={id} />
       </div>
     </ProtectedRoute>
   )

@@ -15,10 +15,27 @@ interface AssignmentRow {
 }
 
 const KIND_STYLE = {
-  quiz: 'border-sky-300 bg-sky-100 text-sky-900',
-  thoughts: 'border-violet-300 bg-violet-100 text-violet-900',
-  story: 'border-emerald-300 bg-emerald-100 text-emerald-900',
+  quiz: { label: 'Quiz', className: 'bg-sky-100 text-sky-900' },
+  thoughts: { label: 'Thoughts', className: 'bg-violet-100 text-violet-900' },
+  story: { label: 'Story', className: 'bg-emerald-100 text-emerald-900' },
 } as const
+
+const dateFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
+
+function AssignmentTime({ value }: { value: string | null }) {
+  const date = value ? new Date(value) : null
+  if (!value || !date || Number.isNaN(date.getTime())) {
+    return <span className="text-slate-500" aria-label="No date set">—</span>
+  }
+
+  return (
+    <time dateTime={value} title={formatDue(value)} className="block leading-tight">
+      <span className="block font-medium text-[#114257]">{dateFormat.format(date)}</span>
+      <span className="mt-0.5 block text-[11px] text-slate-600 sm:text-xs">{timeFormat.format(date)}</span>
+    </time>
+  )
+}
 
 export default function AssignmentsPanel() {
   const [rows, setRows] = useState<AssignmentRow[] | null>(null)
@@ -56,39 +73,50 @@ export default function AssignmentsPanel() {
   }
 
   return (
-    <div className="overflow-x-auto rounded-2xl border-2 border-[#1E5167] bg-white">
-      <table className="w-full min-w-[640px] text-left text-sm">
-        <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+    <div className="overflow-hidden rounded-2xl border border-sky-200 bg-white shadow-sm">
+      <table aria-label="Assignments" className="w-full table-fixed text-left">
+        <thead className="border-b border-sky-100 bg-sky-50 text-xs text-[#114257]">
           <tr>
-            <th className="px-4 py-3 font-semibold">Assignment</th>
-            <th className="px-4 py-3 font-semibold">Kind</th>
-            <th className="px-4 py-3 font-semibold">Assigned</th>
-            <th className="px-4 py-3 font-semibold">Due</th>
-            <th className="px-4 py-3 font-semibold">Submissions</th>
+            <th scope="col" className="px-3 py-3 font-semibold sm:px-4">Assignment</th>
+            <th scope="col" className="w-[4.75rem] px-1 py-3 text-center font-semibold sm:w-28">
+              <span className="sm:hidden">Submitted</span>
+              <span className="hidden sm:inline">Submissions</span>
+            </th>
+            <th scope="col" className="w-24 px-2 py-3 font-semibold sm:w-32 sm:px-4 lg:w-40">Assigned</th>
+            <th scope="col" className="hidden w-32 px-4 py-3 font-semibold sm:table-cell lg:w-40">Due</th>
           </tr>
         </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={`${row.kind}-${row.id}`} className="border-b border-slate-100 last:border-0">
-              <td className="px-4 py-3">
-                <Link href={row.href} className="font-semibold text-[#114257] underline-offset-2 hover:underline">
-                  {row.title}
-                </Link>
-              </td>
-              <td className="px-4 py-3">
-                <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-bold ${KIND_STYLE[row.kind]}`}>
-                  {row.kind === 'quiz' ? 'Quiz' : row.kind === 'thoughts' ? 'Thoughts' : 'Story'}
-                </span>
-              </td>
-              <td className="px-4 py-3">{formatDue(row.assignedAt)}</td>
-              <td className="px-4 py-3">{formatDue(row.dueAt)}</td>
-              <td className="px-4 py-3">
-                <span className={`inline-flex min-w-8 justify-center rounded-full border px-2.5 py-0.5 font-bold tabular-nums ${row.submissions > 0 ? 'border-emerald-300 bg-emerald-100 text-emerald-900' : 'border-slate-200 bg-slate-100 text-slate-600'}`}>
-                  {row.submissions}
-                </span>
-              </td>
-            </tr>
-          ))}
+        <tbody className="divide-y divide-slate-100">
+          {rows.map((row) => {
+            const kind = KIND_STYLE[row.kind]
+            return (
+              <tr key={`${row.kind}-${row.id}`} className="hover:bg-sky-50/60 focus-within:bg-sky-50/60">
+                <th scope="row" className="p-0 font-normal">
+                  <Link href={row.href} className="group flex min-h-14 flex-col items-start justify-center gap-1.5 rounded-lg px-3 py-3 text-[#114257] focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-sky-600 sm:px-4">
+                    <span className="text-sm font-semibold leading-snug underline-offset-2 [overflow-wrap:anywhere] group-hover:underline">{row.title}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold leading-none ${kind.className}`}>
+                      {kind.label}
+                    </span>
+                  </Link>
+                </th>
+                <td className="px-1 py-3 text-center">
+                  <span className={`inline-flex min-w-6 justify-center rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums ${row.submissions > 0 ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-100 text-slate-600'}`}>
+                    {row.submissions}
+                  </span>
+                </td>
+                <td className="px-2 py-3 text-xs sm:px-4 sm:text-sm">
+                  <AssignmentTime value={row.assignedAt} />
+                  {row.dueAt && (
+                    <div className="mt-2 sm:hidden">
+                      <span className="mb-0.5 block text-[10px] font-semibold text-slate-600">Due</span>
+                      <AssignmentTime value={row.dueAt} />
+                    </div>
+                  )}
+                </td>
+                <td className="hidden px-4 py-3 text-sm sm:table-cell"><AssignmentTime value={row.dueAt} /></td>
+              </tr>
+            )
+          })}
         </tbody>
       </table>
     </div>

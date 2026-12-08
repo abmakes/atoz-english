@@ -138,6 +138,13 @@ exports.Prisma.QuizScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.QuizAgentRequestScalarFieldEnum = {
+  authorId: 'authorId',
+  requestId: 'requestId',
+  payloadHash: 'payloadHash',
+  quizId: 'quizId'
+};
+
 exports.Prisma.QuizLikeScalarFieldEnum = {
   id: 'id',
   quizId: 'quizId',
@@ -409,6 +416,7 @@ exports.HomeworkEndReason = exports.$Enums.HomeworkEndReason = {
 
 exports.Prisma.ModelName = {
   Quiz: 'Quiz',
+  QuizAgentRequest: 'QuizAgentRequest',
   QuizLike: 'QuizLike',
   QuizFavorite: 'QuizFavorite',
   Question: 'Question',

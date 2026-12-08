@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma, withDatabaseRetry } from '@/lib/prisma'
 import { requireAuth, isUnauthorized } from '@/lib/auth'
 import { getQuizStatistics, toStatisticsJson } from '@/lib/quiz-statistics'
+import { revalidateQuizPicker } from '@/lib/quiz-summary'
 
 export const dynamic = 'force-dynamic'
 
@@ -63,6 +64,7 @@ export async function POST(
       stats.favoritesCount += 1
     }
 
+    revalidateQuizPicker(quizId)
     return NextResponse.json({
       data: { favorited, favoritesCount: stats.favoritesCount },
     })

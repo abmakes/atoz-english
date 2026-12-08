@@ -358,6 +358,10 @@ export class RuleEngine {
                 const scoreMultiplier = typeof eventPayload?.scoreMultiplier === 'number' && eventPayload.scoreMultiplier > 0 
                                         ? eventPayload.scoreMultiplier 
                                         : 1;
+                const applyScoreMultiplier = (points: number): number => {
+                    const multipliedPoints = points * scoreMultiplier;
+                    return params.roundUp === true ? Math.ceil(multipliedPoints) : multipliedPoints;
+                };
                 // DEBUG LOG:
                 console.log(`   -> [RuleEngine.modifyScore] Received event payload:`, context.eventPayload);
                 console.log(`   -> [RuleEngine.modifyScore] Score multiplier determined from payload: ${scoreMultiplier}`);
@@ -382,7 +386,7 @@ export class RuleEngine {
                 } else {
                         const remainingSeconds = Math.ceil(remainingTimeMs / 1000); // Round UP seconds
                         const calculatedPoints = remainingSeconds * pointsPerSecond;
-                        const finalPoints = calculatedPoints * scoreMultiplier; // <<< APPLY MULTIPLIER >>>
+                        const finalPoints = applyScoreMultiplier(calculatedPoints);
 
                         console.log(`   -> Progressive score: ${remainingSeconds}s * ${pointsPerSecond}/s * ${scoreMultiplier}x = ${finalPoints} points for team ${teamId}`);
                         // DEBUG LOG:
@@ -401,7 +405,7 @@ export class RuleEngine {
                         return;
                     }
 
-                    const finalPoints = points * scoreMultiplier; // <<< APPLY MULTIPLIER >>>
+                    const finalPoints = applyScoreMultiplier(points);
 
                     console.log(`   -> Fixed score: ${points} points * ${scoreMultiplier}x = ${finalPoints} points for team ${teamId}`);
                     // DEBUG LOG:

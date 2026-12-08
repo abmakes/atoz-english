@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import GameModePicker from '@/components/games/GameModePicker'
-import { getQuizPickerSummary } from '@/lib/quiz-summary'
+import { getCachedQuizPickerSummary } from '@/lib/quiz-summary'
 
 export const revalidate = 60
 
@@ -12,7 +12,7 @@ export default async function GameModePickerPage({
   const { quizId } = await params
   let quiz = null
   try {
-    quiz = await getQuizPickerSummary(quizId)
+    quiz = await getCachedQuizPickerSummary(quizId)
   } catch (error) {
     console.error('Mode picker summary failed:', error)
   }

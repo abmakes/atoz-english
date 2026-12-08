@@ -23,7 +23,7 @@ export const GRAMMAR_PROFILES: readonly GrammarProfile[] = [
   },
   {
     tag: 'Present Continuous',
-    minimumLevel: 'A1',
+    minimumLevel: 'PRE_A1',
     wordClasses: ['verb'],
     patterns: ['subject + am/is/are + verb-ing'],
     questionStyles: ['Picture description', 'Choose the correct form', 'Fill the gap'],

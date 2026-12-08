@@ -1,11 +1,12 @@
 import * as PIXI from 'pixi.js';
 import { Text } from 'pixi.js';
 import { SelectablePowerupInfo } from '../game/PowerUpManager';
-import { getThemeConfig } from '../../themes';
+import type { PixiThemeConfig } from '../../themes';
 
 export interface PowerupSpinWheelConfig {
   /** Ordered wheel segments (duplicates allowed — one slot per entry). */
   powerups: SelectablePowerupInfo[];
+  style?: PixiThemeConfig['powerupWheel'];
   /**
    * Optional predetermined landing powerup id. Prefer preselectedSegmentIndex
    * when duplicates exist so the arrow and result stay in sync.
@@ -21,11 +22,27 @@ interface WheelSegment {
   powerup: SelectablePowerupInfo | null;
   color: number;
   text: string;
+  symbol?: string;
 }
 
 const TWO_PI = Math.PI * 2;
 const WEDGE_FLASH_MS = 400;
 const RESULT_HOLD_MS = 2800;
+const INK = 0x114257;
+const WHEEL_STYLES = {
+  splash: { edge: 0x49c8ff, bevel: 0x98e1ff, bevelShadow: 0x2582ae, pointer: 0xffdc6a },
+  'splash-dark': { edge: 0x3c8ed2, bevel: 0x9acbff, bevelShadow: 0x284978, pointer: 0xffdc6a },
+  sticker: { edge: 0x42c0a9, bevel: 0xffffff, bevelShadow: 0xffffff, pointer: 0xff9c8c },
+};
+const POWER_ART: Record<string, { symbol?: string; splash: number; sticker: number }> = {
+  double_points: { symbol: '2×', splash: 0xffdb64, sticker: 0xff9c8c },
+  time_extension: { symbol: '+5s', splash: 0x69d8c7, sticker: 0xa5d7ff },
+  fifty_fifty: { symbol: '½', splash: 0xa2d9ff, sticker: 0xb7e982 },
+  comeback: { symbol: '↑', splash: 0xffaca6, sticker: 0xe2c5ff },
+  faster_clock: { symbol: '−', splash: 0xffb88b, sticker: 0xffc38f },
+  blurred_vision: { symbol: '≈', splash: 0xd8c5fb, sticker: 0xf0bde3 },
+  none: { splash: 0xe7edf3, sticker: 0xe7edf3 },
+};
 
 /**
  * Spin wheel for powerup selection.
@@ -63,11 +80,13 @@ export class PowerupSpinWheel extends PIXI.Container {
   private centerY = 0;
   private radius = 0;
 
-  private themeConfig: ReturnType<typeof getThemeConfig>['pixiConfig'];
+  private readonly style: NonNullable<PixiThemeConfig['powerupWheel']>;
+  private readonly palette: (typeof WHEEL_STYLES)[keyof typeof WHEEL_STYLES];
+  private readonly reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  private readonly wheelLabels: PIXI.Container[] = [];
+  private lastPointerSlot = -1;
+  private pointerTickMs = -1000;
   private wheelSegments: WheelSegment[] = [];
-
-  private readonly DARK_BLUE = 0x1e3a8a;
-  private readonly WHITE = 0xffffff;
 
   constructor(config: PowerupSpinWheelConfig) {
     super();
@@ -77,8 +96,8 @@ export class PowerupSpinWheel extends PIXI.Container {
     this.onSelection = config.onSelection;
     this.onSpinComplete = config.onSpinComplete;
 
-    this.themeConfig = getThemeConfig('default').pixiConfig;
-    void this.themeConfig;
+    this.style = config.style ?? 'splash';
+    this.palette = WHEEL_STYLES[this.style];
 
     this.wheel = new PIXI.Container();
     this.pointer = new PIXI.Graphics();
@@ -115,9 +134,10 @@ export class PowerupSpinWheel extends PIXI.Container {
 
     for (let i = 0; i < slots.length; i++) {
       const powerup = slots[i];
-      const color = i % 2 === 0 ? this.DARK_BLUE : this.WHITE;
+      const art = POWER_ART[powerup?.id ?? 'none'] ?? POWER_ART.none;
+      const color = this.style === 'sticker' ? art.sticker : art.splash;
       const text = powerup ? powerup.displayName : 'No Power-up';
-      this.wheelSegments.push({ powerup, color, text });
+      this.wheelSegments.push({ powerup, color, text, symbol: art.symbol });
     }
   }
 
@@ -128,7 +148,7 @@ export class PowerupSpinWheel extends PIXI.Container {
     this.createPointer();
 
     setTimeout(() => {
-      if (!this.spinning && !this.revealInProgress) {
+      if (!this.destroyed && !this.spinning && !this.revealInProgress && !this.hasReportedSelection) {
         this.spin();
       }
     }, 500);
@@ -188,12 +208,14 @@ export class PowerupSpinWheel extends PIXI.Container {
   }
 
   public spin(): void {
-    if (this.spinning || this.revealInProgress) return;
+    if (this.destroyed || this.spinning || this.revealInProgress || this.hasReportedSelection) return;
 
     this.spinning = true;
     this.hasReportedSelection = false;
     this.spinElapsedMs = 0;
-    this.spinDurationMs = 4000 + Math.random() * 1500;
+    this.spinDurationMs = this.reducedMotion ? 160 : this.style === 'sticker' ? 2900 : 2450;
+    this.lastPointerSlot = -1;
+    this.pointerTickMs = -1000;
 
     const targetIndex = this.resolveTargetSegmentIndex();
     const extraSpins = 4 + Math.floor(Math.random() * 3);
@@ -245,7 +267,7 @@ export class PowerupSpinWheel extends PIXI.Container {
     // Pulse opacity
     let elapsed = 0;
     const pulse = () => {
-      if (!this.wedgeHighlight) return;
+      if (this.destroyed || !this.wedgeHighlight) return;
       elapsed += 16;
       const t = (elapsed % 200) / 200;
       this.wedgeHighlight.alpha = 0.55 + 0.45 * Math.sin(t * Math.PI);
@@ -255,7 +277,7 @@ export class PowerupSpinWheel extends PIXI.Container {
         this.wedgeHighlight.alpha = 0.7;
       }
     };
-    requestAnimationFrame(pulse);
+    if (!this.reducedMotion) requestAnimationFrame(pulse);
   }
 
   private _showResultCard(powerup: SelectablePowerupInfo): void {
@@ -270,8 +292,9 @@ export class PowerupSpinWheel extends PIXI.Container {
     this.pointer.alpha = 0.5;
 
     const isDebuff = powerup.polarity === 'debuff';
-    const cardBg = isDebuff ? 0xb91c1c : 0x0f766e;
-    const accent = isDebuff ? 0xfca5a5 : 0x5eead4;
+    const isNeutral = powerup.id === 'none';
+    const accent = this.style === 'splash-dark' ? this.palette.bevel : this.palette.edge;
+    const borderColor = isDebuff ? 0xffb797 : isNeutral ? 0xe7edf3 : accent;
 
     const card = new PIXI.Container();
     const padX = 48;
@@ -281,41 +304,42 @@ export class PowerupSpinWheel extends PIXI.Container {
       fontFamily: 'Grandstander',
       fontSize: 56,
       fontWeight: 'bold',
-      fill: 0xffffff,
+      fill: INK,
       align: 'center',
-      stroke: { color: 0x000000, width: 5 },
     });
     label.anchor.set(0.5);
 
-    const subtitle = new Text(isDebuff ? 'Power-down!' : 'Power-up!', {
+    const subtitle = new Text(isNeutral ? '' : isDebuff ? 'Power-down!' : 'Power-up!', {
       fontFamily: 'Grandstander',
       fontSize: 22,
       fontWeight: 'bold',
-      fill: accent,
+      fill: INK,
       align: 'center',
     });
     subtitle.anchor.set(0.5);
 
     const cardWidth = Math.max(label.width, subtitle.width) + padX * 2;
-    const cardHeight = label.height + subtitle.height + padY * 2 + 12;
+    const subtitleSpace = isNeutral ? 0 : subtitle.height + 10;
+    const cardHeight = label.height + subtitleSpace + padY * 2;
 
-    const bg = new PIXI.Graphics();
-    bg.beginFill(cardBg, 0.96);
-    bg.drawRoundedRect(-cardWidth / 2, -cardHeight / 2, cardWidth, cardHeight, 20);
-    bg.endFill();
-    bg.lineStyle(5, 0xffd700, 1);
-    bg.drawRoundedRect(-cardWidth / 2, -cardHeight / 2, cardWidth, cardHeight, 20);
+    const borderWidth = 6;
+    const bg = new PIXI.Graphics()
+      .roundRect(6 - cardWidth / 2, 6 - cardHeight / 2, cardWidth, cardHeight, 20).fill(INK)
+      .roundRect(-cardWidth / 2, -cardHeight / 2, cardWidth, cardHeight, 20).fill(borderColor)
+      .roundRect(borderWidth - cardWidth / 2, borderWidth - cardHeight / 2,
+        cardWidth - 2 * borderWidth, cardHeight - 2 * borderWidth, 20 - borderWidth).fill(0xffffff);
 
     subtitle.y = -cardHeight / 2 + padY + subtitle.height / 2;
-    label.y = subtitle.y + subtitle.height / 2 + 10 + label.height / 2;
+    label.y = subtitleSpace / 2;
 
     card.addChild(bg);
     card.addChild(subtitle);
     card.addChild(label);
     card.x = this.centerX;
     card.y = this.centerY;
-    card.scale.set(0.6);
-    card.alpha = 0;
+    const fit = Math.min(1, this.centerX * 1.8 / cardWidth);
+    card.scale.set(this.reducedMotion ? fit : fit * 0.6);
+    card.alpha = this.reducedMotion ? 1 : 0;
 
     this.overlayContainer.addChild(card);
     this.resultCard = card;
@@ -323,16 +347,17 @@ export class PowerupSpinWheel extends PIXI.Container {
     // Pop-in
     const start = performance.now();
     const animateIn = () => {
-      if (!this.resultCard) return;
+      if (this.destroyed || this.resultCard !== card) return;
       const t = Math.min(1, (performance.now() - start) / 280);
       const eased = 1 - Math.pow(1 - t, 3);
-      this.resultCard.scale.set(0.6 + 0.4 * eased);
+      card.scale.set(fit * (0.6 + 0.4 * eased));
       this.resultCard.alpha = eased;
       if (t < 1) requestAnimationFrame(animateIn);
     };
-    requestAnimationFrame(animateIn);
-
-    this._createConfettiAroundCard();
+    if (!this.reducedMotion) {
+      requestAnimationFrame(animateIn);
+      if (!isNeutral && !isDebuff) this._createConfettiAroundCard();
+    }
   }
 
   private _createConfettiAroundCard(): void {
@@ -359,6 +384,7 @@ export class PowerupSpinWheel extends PIXI.Container {
       const rotationSpeed = (Math.random() - 0.5) * 0.15;
 
       const animate = () => {
+        if (this.destroyed || confetti.destroyed) return;
         confetti.y += fallSpeed;
         confetti.rotation += rotationSpeed;
         confetti.alpha -= 0.012;
@@ -380,6 +406,7 @@ export class PowerupSpinWheel extends PIXI.Container {
     this._flashWinningWedge(winningIndex);
 
     await new Promise((r) => setTimeout(r, WEDGE_FLASH_MS));
+    if (this.destroyed) return;
 
     this._showResultCard(selected);
 
@@ -388,6 +415,7 @@ export class PowerupSpinWheel extends PIXI.Container {
     }
 
     await new Promise((r) => setTimeout(r, RESULT_HOLD_MS));
+    if (this.destroyed) return;
 
     this.revealInProgress = false;
     this.onSpinComplete?.();
@@ -412,10 +440,12 @@ export class PowerupSpinWheel extends PIXI.Container {
   }
 
   private createWheel(): void {
-    this.wheel.removeChildren();
+    for (const child of this.wheel.removeChildren()) child.destroy({ children: true });
+    this.wheelLabels.length = 0;
     this.wedgeHighlight = null;
 
     const segmentAngle = this.segmentAngle;
+    this.wheel.addChild(this.createRim());
 
     this.wheelSegments.forEach((segmentData, index) => {
       const segment = new PIXI.Graphics();
@@ -428,112 +458,116 @@ export class PowerupSpinWheel extends PIXI.Container {
       segment.lineTo(this.centerX, this.centerY);
       segment.endFill();
 
-      segment.lineStyle(4, 0xffffff, 0.8);
+      segment.lineStyle(3, INK);
       segment.moveTo(this.centerX, this.centerY);
       segment.arc(this.centerX, this.centerY, this.radius, startAngle, endAngle);
       segment.lineTo(this.centerX, this.centerY);
 
       this.wheel.addChild(segment);
-      this.addPowerupText(segmentData, index, segmentAngle, startAngle);
+      this.addPowerupText(segmentData, segmentAngle, startAngle);
     });
 
-    const centerCircle = new PIXI.Graphics();
-    centerCircle.beginFill(0xffd700);
-    centerCircle.drawCircle(this.centerX, this.centerY, this.radius * 0.15);
-    centerCircle.endFill();
-    centerCircle.lineStyle(6, 0xffffff);
-    centerCircle.drawCircle(this.centerX, this.centerY, this.radius * 0.15);
-    this.wheel.addChild(centerCircle);
-
-    const outerBorder = new PIXI.Graphics();
-    outerBorder.lineStyle(8, this.DARK_BLUE);
-    outerBorder.drawCircle(this.centerX, this.centerY, this.radius);
-    this.wheel.addChild(outerBorder);
+    const hub = new PIXI.Graphics()
+      .circle(this.centerX, this.centerY, this.radius * 0.24).fill(INK)
+      .circle(this.centerX, this.centerY, this.radius * 0.215).fill(this.palette.edge)
+      .circle(this.centerX, this.centerY, this.radius * 0.175).fill(0xffffff)
+      .star(this.centerX, this.centerY, 4, this.radius * 0.095, this.radius * 0.03).fill(INK);
+    this.wheel.addChild(hub);
 
     this.wheel.pivot.set(this.centerX, this.centerY);
     this.wheel.x = this.centerX;
     this.wheel.y = this.centerY;
     this.wheel.alpha = 1;
+    this.applyWheelRotation(this.currentRotation);
+  }
+
+  private createRim(): PIXI.Graphics {
+    const rim = new PIXI.Graphics();
+    const { centerX: x, centerY: y, radius } = this;
+    const { edge, bevel, bevelShadow } = this.palette;
+
+    if (this.style === 'sticker') {
+      const scallops = (centerX: number, centerY: number, scale: number) => {
+        const outline: number[] = [];
+        for (let point = 0; point < 128; point++) {
+          const angle = point * TWO_PI / 128;
+          const distance = radius * (scale + 0.038 * Math.cos(8 * angle));
+          outline.push(centerX + Math.cos(angle) * distance, centerY + Math.sin(angle) * distance);
+        }
+        return outline;
+      };
+      return rim.poly(scallops(x + 5, y + 6, 1.13)).fill(INK)
+        .poly(scallops(x, y, 1.13)).fill(INK)
+        .poly(scallops(x, y, 1.105)).fill(edge)
+        .poly(scallops(x, y, 1.075)).fill(bevel)
+        .circle(x, y, radius * 1.017).fill(INK);
+    }
+
+    return rim.circle(x + 5, y + 6, radius * 1.14).fill(INK)
+      .circle(x, y, radius * 1.14).fill(INK)
+      .circle(x, y, radius * 1.115).fill(edge)
+      .circle(x, y, radius * 1.085).fill(bevelShadow)
+      .arc(x, y, radius * 1.067, Math.PI * 0.97, Math.PI * 1.96)
+      .stroke({ color: bevel, width: Math.max(2, radius * 0.035), cap: 'round' })
+      .circle(x, y, radius * 1.017).fill(INK);
+  }
+
+  private applyWheelRotation(angle: number): void {
+    this.wheel.rotation = angle;
+    for (const label of this.wheelLabels) label.rotation = -angle;
   }
 
   private addPowerupText(
     segmentData: WheelSegment,
-    _index: number,
     segmentAngle: number,
     startAngle: number
   ): void {
     const midAngle = startAngle + segmentAngle / 2;
     const textRadius = this.radius * 0.7;
     const words = segmentData.text.split(' ');
+    const lines = segmentData.symbol ? [segmentData.symbol, ...words] : words;
 
-    const fontSize = Math.min(this.radius * 0.07, 28);
+    const fontSize = Math.min(this.radius * 0.088, 28);
     const lineHeight = fontSize * 1.3;
-    const fill = segmentData.color === this.WHITE ? this.DARK_BLUE : 0xffffff;
 
     const textContainer = new PIXI.Container();
     textContainer.x = this.centerX + Math.cos(midAngle) * textRadius;
     textContainer.y = this.centerY + Math.sin(midAngle) * textRadius;
 
-    words.forEach((word, wordIndex) => {
+    lines.forEach((word, wordIndex) => {
       const wordText = new Text(word, {
         fontFamily: 'Grandstander',
-        fontSize: fontSize,
-        fill,
+        fontSize: segmentData.symbol && wordIndex === 0 ? fontSize * 1.6 : fontSize,
+        fill: INK,
         fontWeight: 'bold',
         align: 'center',
-        dropShadow: {
-          color: segmentData.color === this.WHITE ? 0xffffff : 0x000000,
-          alpha: 0.6,
-          angle: Math.PI / 4,
-          distance: 2,
-          blur: 1,
-        },
       });
 
       wordText.anchor.set(0.5);
       wordText.x = 0;
-      wordText.y = (wordIndex - (words.length - 1) / 2) * lineHeight;
+      wordText.y = (wordIndex - (lines.length - 1) / 2) * lineHeight;
       textContainer.addChild(wordText);
     });
 
-    textContainer.rotation = midAngle + Math.PI / 2;
+    this.wheelLabels.push(textContainer);
     this.wheel.addChild(textContainer);
   }
 
   private createPointer(): void {
     this.pointer.clear();
 
-    const tipY = -this.radius + 12;
-    const baseY = -this.radius - 42;
-    const halfWidth = 28;
-
-    this.pointer.beginFill(0xffff00);
-    this.pointer.moveTo(0, tipY);
-    this.pointer.lineTo(-halfWidth, baseY);
-    this.pointer.lineTo(halfWidth, baseY);
-    this.pointer.closePath();
-    this.pointer.endFill();
-
-    this.pointer.lineStyle(4, 0xffffff);
-    this.pointer.moveTo(0, tipY);
-    this.pointer.lineTo(-halfWidth, baseY);
-    this.pointer.lineTo(halfWidth, baseY);
-    this.pointer.closePath();
-
-    this.pointer.lineStyle(2, 0x114257, 0.9);
-    this.pointer.moveTo(0, tipY);
-    this.pointer.lineTo(-halfWidth, baseY);
-    this.pointer.lineTo(halfWidth, baseY);
-    this.pointer.closePath();
-
-    this.pointer.x = this.centerX;
-    this.pointer.y = this.centerY;
+    const halfWidth = Math.min(30, this.radius * 0.14);
+    const tipY = this.radius * 0.21;
+    this.pointer.poly([-halfWidth, 0, halfWidth, 0, halfWidth * 0.82, tipY * 0.38,
+      0, tipY, -halfWidth * 0.82, tipY * 0.38])
+      .fill(this.palette.pointer).stroke({ color: INK, width: 4, join: 'round' });
+    this.pointer.position.set(this.centerX, this.centerY - this.radius * 1.18);
     this.pointer.alpha = 1;
   }
 
   /** Quiet accent sparkles — never dense enough to cover labels. */
   private createSparkles(): void {
-    if (!this.spinning) return;
+    if (!this.spinning || this.reducedMotion) return;
 
     const progress = Math.min(1, this.spinElapsedMs / this.spinDurationMs);
     const velocityRatio = Math.max(0, 1 - progress);
@@ -560,15 +594,34 @@ export class PowerupSpinWheel extends PIXI.Container {
     if (this.spinning) {
       this.spinElapsedMs += Math.max(0, deltaMs);
       const t = Math.min(1, this.spinElapsedMs / this.spinDurationMs);
-      const eased = this.easeOutCubic(t);
-      this.currentRotation =
-        this.spinStartRotation + (this.spinEndRotation - this.spinStartRotation) * eased;
-      this.wheel.rotation = this.currentRotation;
+      const anticipation = this.reducedMotion ? 0 : 0.07;
+      const windup = this.reducedMotion ? 0 : 0.18;
+      if (t < anticipation) {
+        this.currentRotation = this.spinStartRotation - windup * this.easeOutCubic(t / anticipation);
+      } else {
+        const progress = (t - anticipation) / (1 - anticipation);
+        this.currentRotation = this.spinStartRotation - windup +
+          (this.spinEndRotation - this.spinStartRotation + windup) * this.easeOutCubic(progress);
+        if (!this.reducedMotion && this.style === 'sticker' && progress > 0.83) {
+          const bounce = (progress - 0.83) / 0.17;
+          this.currentRotation += Math.sin(bounce * TWO_PI) * (1 - bounce) * 0.11;
+        }
+      }
+      this.applyWheelRotation(this.currentRotation);
+      const slot = this.segmentIndexAtPointer(this.currentRotation);
+      if (slot !== this.lastPointerSlot) {
+        this.lastPointerSlot = slot;
+        this.pointerTickMs = this.spinElapsedMs;
+      }
+      if (!this.reducedMotion) {
+        this.pointer.rotation = 0.23 * Math.max(0, 1 - (this.spinElapsedMs - this.pointerTickMs) / 95);
+      }
       this.createSparkles();
 
       if (t >= 1) {
         this.currentRotation = this.spinEndRotation;
-        this.wheel.rotation = this.currentRotation;
+        this.applyWheelRotation(this.currentRotation);
+        this.pointer.rotation = 0;
         this.spinning = false;
         this.cursor = 'pointer';
         this.eventMode = 'static';
@@ -600,7 +653,7 @@ export class PowerupSpinWheel extends PIXI.Container {
   public destroy(options?: boolean | PIXI.DestroyOptions | undefined): void {
     this.sparkles.forEach((sparkle) => sparkle.destroy());
     this.sparkles = [];
-    super.destroy(options);
+    super.destroy(options ?? { children: true });
   }
 }
 

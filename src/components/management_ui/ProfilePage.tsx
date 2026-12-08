@@ -5,11 +5,9 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent } from '@/components/ui/tabs'
 import QuizList from '@/components/management_ui/QuizList'
-import ProfileQuizListSkeleton, {
-  ProfileStatsSkeleton,
-} from '@/components/management_ui/ProfileQuizListSkeleton'
+import ProfileQuizListSkeleton from '@/components/management_ui/ProfileQuizListSkeleton'
 import type { Quiz } from '@/types'
 import { getQuizStatistics } from '@/lib/quiz-statistics'
 import { useIsClerkActive } from '@/components/auth/ClerkActiveProvider'
@@ -24,8 +22,12 @@ import {
   listQuizDrafts,
   type QuizDraftSnapshot,
 } from '@/lib/quiz-draft-storage'
-import { FileEdit, Trash2 } from 'lucide-react'
+import { FileEdit, Heart, Trash2 } from 'lucide-react'
 import AssignmentsPanel from '@/components/management_ui/AssignmentsPanel'
+import TeacherDashboardActions from '@/components/management_ui/TeacherDashboardActions'
+import DashboardTabs from '@/components/management_ui/DashboardTabs'
+
+type InitialTab = 'create' | 'published' | 'assignments'
 
 /**
  * Profile shell — Published, Drafts, Liked, Favorites.
@@ -36,21 +38,20 @@ function ProfileShell({
   imageUrl,
   initialLists,
   ready,
+  initialTab,
 }: {
   displayName: string
   imageUrl?: string
   initialLists: ProfileQuizLists
   ready: boolean
+  initialTab: InitialTab
 }) {
   const router = useRouter()
   const [owned, setOwned] = useState<Quiz[]>(initialLists.owned)
   const [favorites, setFavorites] = useState<Quiz[]>(initialLists.favorites)
   const [liked, setLiked] = useState<Quiz[]>(initialLists.liked)
-  const [drafts, setDrafts] = useState<QuizDraftSnapshot[]>(() =>
-    typeof window !== 'undefined' ? listQuizDrafts().filter(draftHasContent) : []
-  )
+  const [drafts, setDrafts] = useState<QuizDraftSnapshot[]>([])
   const [loadingRemote, setLoadingRemote] = useState(!ready)
-  const [tab, setTab] = useState('published')
 
   const refreshDrafts = useCallback(() => {
     setDrafts(listQuizDrafts().filter(draftHasContent))
@@ -61,7 +62,13 @@ function ProfileShell({
   }, [refreshDrafts])
 
   useEffect(() => {
-    if (ready) return
+    if (ready) {
+      setOwned(initialLists.owned)
+      setFavorites(initialLists.favorites)
+      setLiked(initialLists.liked)
+      setLoadingRemote(false)
+      return
+    }
     let cancelled = false
     void (async () => {
       try {
@@ -86,7 +93,7 @@ function ProfileShell({
     return () => {
       cancelled = true
     }
-  }, [ready])
+  }, [ready, initialLists])
 
   const totalLikesReceived = useMemo(
     () => owned.reduce((sum, quiz) => sum + getQuizStatistics(quiz.statistics).likes, 0),
@@ -107,9 +114,9 @@ function ProfileShell({
   }
 
   return (
-    <div className="container mx-auto p-4 max-w-5xl">
-      <header className="mb-8 flex flex-col sm:flex-row sm:items-center gap-4 border-2 border-[#1E5167] rounded-2xl p-4 sm:p-6 bg-white shadow-[4px_4px_0px_0px_#1E5167]">
-        <div className="relative h-20 w-20 rounded-full overflow-hidden border-2 border-[#1E5167] bg-slate-100 shrink-0">
+    <div className="mx-auto w-full max-w-7xl px-2 pb-12 pt-6 sm:px-6">
+      <header className="mb-7 flex items-start gap-4 sm:items-center">
+        <div className="relative h-12 w-12 rounded-full overflow-hidden border-2 border-[#1E5167] bg-white shrink-0 sm:h-16 sm:w-16">
           {imageUrl ? (
             <Image src={imageUrl} alt="" fill className="object-cover" unoptimized />
           ) : (
@@ -119,54 +126,50 @@ function ProfileShell({
           )}
         </div>
         <div className="flex-1 min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-bold grandstander text-[#114257] truncate">
-            {displayName}
-          </h1>
-          {loadingRemote ? (
-            <ProfileStatsSkeleton draftCount={drafts.length} />
-          ) : (
-            <div className="mt-3 flex flex-wrap gap-2">
-              <ProfileStat label="Published" value={owned.length} tone="sky" />
-              <ProfileStat label="Drafts" value={drafts.length} tone="amber" />
-              <ProfileStat label="Liked" value={liked.length} tone="rose" />
-              <ProfileStat label="Favorites" value={favorites.length} tone="violet" />
-              <ProfileStat label="Likes received" value={totalLikesReceived} tone="emerald" />
-            </div>
-          )}
+          <h1 className="grandstander text-3xl font-bold text-[#114257] sm:text-4xl">Teacher dashboard</h1>
+          <p className="mt-1 truncate text-sm font-semibold text-slate-700">{displayName}</p>
         </div>
-        <Link href="/create" passHref>
-          <Button className="grandstander shrink-0">Create New Quiz</Button>
-        </Link>
       </header>
 
-      <Tabs value={tab} onValueChange={setTab} className="w-full">
-        <TabsList className="mb-6 bg-white border-2 border-[#1E5167] flex flex-wrap h-auto gap-1 p-1">
-          <TabsTrigger value="published" className="grandstander">
-            Published
-          </TabsTrigger>
-          <TabsTrigger value="drafts" className="grandstander">
-            Drafts ({drafts.length})
-          </TabsTrigger>
-          <TabsTrigger value="liked" className="grandstander">
-            Liked
-          </TabsTrigger>
-          <TabsTrigger value="favorites" className="grandstander">
-            Favorites
-          </TabsTrigger>
-          <TabsTrigger value="assignments" className="grandstander">
-            Assignments
-          </TabsTrigger>
-        </TabsList>
+      <Tabs key={initialTab} defaultValue={initialTab} className="w-full">
+        <DashboardTabs counts={{
+          published: loadingRemote ? undefined : owned.length,
+          drafts: drafts.length,
+          liked: loadingRemote ? undefined : liked.length,
+          favorites: loadingRemote ? undefined : favorites.length,
+        }} />
+
+        <TabsContent value="create">
+          <TeacherDashboardActions />
+        </TabsContent>
 
         <TabsContent value="assignments">
+          <h2 className="grandstander mb-3 text-2xl font-bold text-[#114257]">Assignments</h2>
           <AssignmentsPanel />
         </TabsContent>
 
         <TabsContent value="published">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="grandstander text-2xl font-bold text-[#114257]">Published quizzes</h2>
+            {!loadingRemote && (
+              <p className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-700">
+                <Heart size={15} className="text-rose-600" aria-hidden="true" />
+                {totalLikesReceived} likes received
+              </p>
+            )}
+          </div>
           {loadingRemote ? (
             <ProfileQuizListSkeleton count={4} />
           ) : owned.length > 0 ? (
-            <QuizList key={`owned-${owned.map((quiz) => quiz.id).join(',')}`} initialQuizzes={owned} mode="owned" />
+            <QuizList
+              initialQuizzes={owned}
+              mode="owned"
+              onDelete={(id) => {
+                setOwned((prev) => prev.filter((quiz) => quiz.id !== id))
+                setLiked((prev) => prev.filter((quiz) => quiz.id !== id))
+                setFavorites((prev) => prev.filter((quiz) => quiz.id !== id))
+              }}
+            />
           ) : (
             <div className="text-center py-10 border-2 border-dashed border-[#1E5167] rounded-2xl">
               <p className="text-xl text-gray-500 mb-4 grandstander">
@@ -182,6 +185,7 @@ function ProfileShell({
         </TabsContent>
 
         <TabsContent value="drafts">
+          <h2 className="grandstander mb-3 text-2xl font-bold text-[#114257]">Drafts</h2>
           {drafts.length > 0 ? (
             <div className="grid gap-4">
               {drafts.map((draft) => (
@@ -254,11 +258,11 @@ function ProfileShell({
         </TabsContent>
 
         <TabsContent value="liked">
+          <h2 className="grandstander mb-3 text-2xl font-bold text-[#114257]">Liked quizzes</h2>
           {loadingRemote ? (
             <ProfileQuizListSkeleton count={4} />
           ) : liked.length > 0 ? (
             <QuizList
-              key={`liked-${liked.map((quiz) => quiz.id).join(',')}`}
               initialQuizzes={liked}
               mode="liked"
               onUnlike={(id) => setLiked((prev) => prev.filter((quiz) => quiz.id !== id))}
@@ -276,11 +280,11 @@ function ProfileShell({
         </TabsContent>
 
         <TabsContent value="favorites">
+          <h2 className="grandstander mb-3 text-2xl font-bold text-[#114257]">Favorites</h2>
           {loadingRemote ? (
             <ProfileQuizListSkeleton count={4} />
           ) : favorites.length > 0 ? (
             <QuizList
-              key={`fav-${favorites.map((quiz) => quiz.id).join(',')}`}
               initialQuizzes={favorites}
               mode="favorited"
               onUnfavorite={(id) => setFavorites((prev) => prev.filter((quiz) => quiz.id !== id))}
@@ -304,36 +308,14 @@ function ProfileShell({
   )
 }
 
-function ProfileStat({
-  label,
-  value,
-  tone,
-}: {
-  label: string
-  value: number
-  tone: 'sky' | 'amber' | 'rose' | 'violet' | 'emerald'
-}) {
-  const toneClass = {
-    sky: 'border-sky-300 bg-sky-100 text-sky-900',
-    amber: 'border-amber-300 bg-amber-100 text-amber-900',
-    rose: 'border-rose-300 bg-rose-100 text-rose-900',
-    violet: 'border-violet-300 bg-violet-100 text-violet-900',
-    emerald: 'border-emerald-300 bg-emerald-100 text-emerald-900',
-  }[tone]
-  return (
-    <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-semibold ${toneClass}`}>
-      <span className="grandstander text-base font-black">{value}</span>
-      {label}
-    </span>
-  )
-}
-
 function ProfileWithClerk({
   initialLists,
   ready,
+  initialTab,
 }: {
   initialLists: ProfileQuizLists
   ready: boolean
+  initialTab: InitialTab
 }) {
   const { user } = useUser()
   const displayName =
@@ -347,6 +329,7 @@ function ProfileWithClerk({
       imageUrl={user?.imageUrl}
       initialLists={initialLists}
       ready={ready}
+      initialTab={initialTab}
     />
   )
 }
@@ -354,15 +337,17 @@ function ProfileWithClerk({
 export default function ProfilePage({
   initialLists,
   ready,
+  initialTab,
 }: {
   initialLists: ProfileQuizLists
   ready: boolean
+  initialTab: InitialTab
 }) {
   const clerkActive = useIsClerkActive()
 
   if (clerkActive) {
-    return <ProfileWithClerk initialLists={initialLists} ready={ready} />
+    return <ProfileWithClerk initialLists={initialLists} ready={ready} initialTab={initialTab} />
   }
 
-  return <ProfileShell displayName="Your profile" initialLists={initialLists} ready={ready} />
+  return <ProfileShell displayName="Your profile" initialLists={initialLists} ready={ready} initialTab={initialTab} />
 }

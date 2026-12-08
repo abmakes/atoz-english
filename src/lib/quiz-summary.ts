@@ -1,4 +1,5 @@
-import { Prisma } from '../../prisma/app/generated/prisma/client'
+import type { Prisma } from '../../prisma/app/generated/prisma/client'
+import { revalidateTag, unstable_cache } from 'next/cache'
 import { prisma, withDatabaseRetry } from '@/lib/prisma'
 import { CATALOG_PLACEHOLDER_IMAGE, shouldSkipCatalogQuery } from '@/lib/quiz-catalog-card'
 import {
@@ -10,7 +11,19 @@ import {
 import { getQuizStatistics } from '@/lib/quiz-statistics'
 import type { QuizDefaultSettings } from '@/types/gameTypes'
 
-export type { QuizPickerSummary }
+export const QUIZ_PICKER_TAG = 'quiz-picker'
+
+export function revalidateQuizPicker(quizId: string) {
+  revalidateTag(`${QUIZ_PICKER_TAG}:${quizId}`)
+}
+
+export function getCachedQuizPickerSummary(quizId: string) {
+  return unstable_cache(
+    getQuizPickerSummary,
+    [QUIZ_PICKER_TAG],
+    { revalidate: 60, tags: [QUIZ_PICKER_TAG, `${QUIZ_PICKER_TAG}:${quizId}`] }
+  )(quizId)
+}
 
 const PLAYABILITY_QUESTION_SELECT = {
   type: true,
@@ -70,33 +83,6 @@ async function persistPlayability(
     console.warn('Failed to persist quiz playability:', error)
   }
   return { questionCount, playability }
-}
-
-/**
- * Fill playability for quizzes that only have a question count from the SQL backfill.
- * Loads answer lengths, not question text.
- */
-export async function backfillMissingPlayability(): Promise<void> {
-  if (shouldSkipCatalogQuery()) return
-
-  const missing = await withDatabaseRetry(
-    () =>
-      prisma.quiz.findMany({
-        where: { playability: { equals: Prisma.DbNull } },
-        select: {
-          id: true,
-          quizType: true,
-          questions: { select: PLAYABILITY_QUESTION_SELECT },
-        },
-      }),
-    'Finding quizzes missing playability'
-  )
-
-  if (missing.length === 0) return
-
-  await Promise.all(
-    missing.map((quiz) => persistPlayability(quiz.id, quiz.quizType, quiz.questions))
-  )
 }
 
 const pickerSelect = {

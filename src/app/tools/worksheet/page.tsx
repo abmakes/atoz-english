@@ -35,12 +35,24 @@ export default function WorksheetToolPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [sheets, setSheets] = useState<SheetSummary[]>([])
+  const [libraryStatus, setLibraryStatus] = useState<'loading' | 'ready' | 'error'>('loading')
 
   useEffect(() => {
-    void fetch('/api/tools/worksheets')
-      .then((response) => response.json())
-      .then((body: { sheets?: SheetSummary[] }) => setSheets(body.sheets ?? []))
-      .catch(() => setSheets([]))
+    const controller = new AbortController()
+    void fetch('/api/tools/worksheets', { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error('Could not load saved worksheets.')
+        return response.json() as Promise<{ sheets: SheetSummary[] }>
+      })
+      .then((body) => {
+        if (controller.signal.aborted) return
+        setSheets(body.sheets)
+        setLibraryStatus('ready')
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLibraryStatus('error')
+      })
+    return () => controller.abort()
   }, [])
 
   const generate = async (choice: { pages: 1 | 2; sections: WorksheetPick[] }) => {
@@ -150,7 +162,7 @@ export default function WorksheetToolPage() {
             Choose the questions
           </Button>
         </div>
-        <div className="mt-10">
+        <div id="saved-worksheets" className="mt-10 scroll-mt-20">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold">Saved worksheets</h2>
             <Link href="/tools/worksheet-runs" className="text-sm underline">Generation reports</Link>
@@ -163,6 +175,9 @@ export default function WorksheetToolPage() {
               </li>
             ))}
           </ul>
+          {libraryStatus === 'loading' && <p className="mt-2 text-sm text-slate-600" role="status">Loading saved worksheets…</p>}
+          {libraryStatus === 'error' && <p className="mt-2 text-sm text-red-700" role="status">Could not load saved worksheets.</p>}
+          {libraryStatus === 'ready' && sheets.length === 0 && <p className="mt-2 text-sm text-slate-600">Your saved worksheets will appear here.</p>}
         </div>
         <ImageSelectModal
           isOpen={picking}

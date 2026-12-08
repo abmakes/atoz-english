@@ -338,6 +338,7 @@ function sourcePractice(question: SourceQuestion) {
     question: question.question,
     answers: question.answers,
     correctAnswer: question.correctAnswer,
+    type: question.type,
     imageUrl: question.imageUrl,
   }
 }

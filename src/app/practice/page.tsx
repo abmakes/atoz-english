@@ -51,6 +51,7 @@ export default function PracticePage() {
           <Link
             key={game.slug}
             href={`/practice/${game.slug}`}
+            prefetch={false}
             className="neo-card flex h-full flex-col overflow-hidden bg-white"
           >
             {'image' in game && game.image ? (

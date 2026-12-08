@@ -41,7 +41,10 @@ const QuizCreateSchema = z.object({
 })
 
 // Define Zod Schema for the PUT request data (after parsing FormData)
-const QuizUpdateSchema = QuizCreateSchema.extend({})
+const QuizUpdateSchema = QuizCreateSchema.refine(({ questions }) => {
+    const ids = questions.flatMap(({ id }) => id ? [id] : [])
+    return new Set(ids).size === ids.length
+}, { message: 'A question ID can only appear once', path: ['questions'] })
 
 // Placeholder image URL
 const PLACEHOLDER_IMAGE = '/images/placeholder.webp'
@@ -64,6 +67,7 @@ type QuestionPayloadForUpdate = {
 
 // Add route segment config if needed
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 /**
  * Handles DELETE requests to remove a specific quiz and its associated questions.
@@ -199,7 +203,6 @@ export async function PUT(
              console.error('PUT /api/quizzes/[id] - Error: Quiz ID is required');
              return NextResponse.json({ error: "Quiz ID is required" }, { status: 400 })
         }
-        // Optional: if (isDatabaseIdle()) await warmupDatabase();
 
         const formData = await request.formData();
         console.log('PUT /api/quizzes/[id] - FormData received');
@@ -208,12 +211,6 @@ export async function PUT(
           questions: [] 
         };
         
-        console.log("--- FormData Entries ---");
-        for (const [key, value] of formData.entries()) {
-          console.log(`${key}: ${value}`);
-        }
-        console.log("------------------------");
-
         parsedData.title = formData.get('title') as string;
         parsedData.description = formData.get('description') as string || undefined;
         parsedData.quizImageFile = formData.get('quizImageFile') as File || undefined;
@@ -239,9 +236,7 @@ export async function PUT(
         const defaultSettingsString = formData.get('defaultSettings') as string;
         if (defaultSettingsString) {
             try {
-                const parsedSettings = JSON.parse(defaultSettingsString);
-                console.log("API Route: Parsed defaultSettings:", parsedSettings); // For debugging
-                parsedData.defaultSettings = parsedSettings;
+                parsedData.defaultSettings = JSON.parse(defaultSettingsString);
             } catch (e) {
                 console.warn('Failed to parse defaultSettings JSON string from FormData', e);
                 parsedData.defaultSettings = undefined;
@@ -283,14 +278,11 @@ export async function PUT(
             parsedData.questions.push(questionData as ParsedQuestionData);
             i++;
         }
-        console.log('PUT /api/quizzes/[id] - Parsed FormData for Zod:', JSON.stringify(parsedData, null, 2));
-
         const validationResult = QuizUpdateSchema.safeParse(parsedData);
         if (!validationResult.success) {
             console.error("PUT /api/quizzes/[id] - Zod Validation Errors:", validationResult.error.flatten());
             return NextResponse.json({ error: "Invalid input data", details: validationResult.error.flatten() }, { status: 400 });
         }
-        console.log('PUT /api/quizzes/[id] - Zod validation successful. Validated data:', JSON.stringify(validationResult.data, null, 2));
 
         const validatedData = validationResult.data;
         const { 
@@ -322,7 +314,6 @@ export async function PUT(
              console.log('PUT /api/quizzes/[id] - No new quiz image file to upload. Current quizImageUrl:', finalQuizImageUrl);
         }
 
-        console.log('PUT /api/quizzes/[id] - Processing question images. Incoming questions:', JSON.stringify(incomingQuestions, null, 2));
         if (!incomingQuestions || !Array.isArray(incomingQuestions)) {
           console.error('PUT /api/quizzes/[id] - Error: incomingQuestions is not an array or is null/undefined after Zod validation.');
           return NextResponse.json({ error: "Internal server error: question data processing failed after validation." }, { status: 500 });
@@ -353,7 +344,6 @@ export async function PUT(
         }));
         
         const validProcessedQuestions = processedQuestions.filter(q => q !== null) as ParsedQuestionData[];
-        console.log('PUT /api/quizzes/[id] - Processed questions (after image uploads):', JSON.stringify(validProcessedQuestions, null, 2));
 
         const questionDataForUpdate: QuestionPayloadForUpdate[] = validProcessedQuestions.map((q) => {
           if (!q) {
@@ -369,8 +359,7 @@ export async function PUT(
             type: q.type,
           };
         });
-        console.log('PUT /api/quizzes/[id] - Data prepared for updateQuiz function:', JSON.stringify(questionDataForUpdate, null, 2));
-
+        console.log(`PUT /api/quizzes/${id} - Saving ${questionDataForUpdate.length} questions`);
         const updatedQuizFromDbFunction = await updateQuiz(id, {
           title: validatedTitle,
           description: validatedDescription,
@@ -418,8 +407,14 @@ export async function PUT(
         if (error instanceof z.ZodError) { 
             return NextResponse.json({ error: "Invalid data structure after parsing.", details: error.flatten() }, { status: 400 });
         }
+
+        if (error instanceof Prisma.PrismaClientKnownRequestError &&
+            ['P1001', 'P1002', 'P2024', 'P2028'].includes(error.code)) {
+            return NextResponse.json({
+                error: 'The quiz database could not finish the save. Please try again.',
+            }, { status: 503 });
+        }
         
-        const errorMessage = error instanceof Error ? error.message : 'Unknown internal server error during quiz update.';
-        return NextResponse.json({ error: `Failed to update quiz: ${errorMessage}` }, { status: 500 });
+        return NextResponse.json({ error: 'The quiz could not be updated. Please try again.' }, { status: 500 });
     }
 }

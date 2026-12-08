@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { GenerationBrief } from '@/lib/ai/generation-brief';
+import { classroomGrammarGuidance } from '@/lib/lexicon/classroom-grammar';
 import { levelLabelFromId } from '@/lib/taxonomy/quiz-taxonomy';
 
 export const SHAPE_SAMPLE_COUNT = 6;
@@ -254,6 +255,9 @@ TEACHER CONTEXT:
 - Grammar focus: ${brief.grammarFocus.join(', ') || 'Short classroom language'}
 - Lesson summary: ${brief.lessonSummary?.trim() || 'None'}
 - Vocabulary the teacher named: ${brief.keyVocabulary?.join(', ') || 'None'}
+
+LEVEL AND GRAMMAR:
+${classroomGrammarGuidance(brief.level, brief.grammarFocus, [brief.teacherNotes, example, brief.lessonSummary].join(' '))}
 
 MIX:
 ${mix}

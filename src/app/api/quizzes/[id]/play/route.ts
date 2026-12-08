@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma, withDatabaseRetry } from '@/lib/prisma'
 import { getQuizStatistics, toStatisticsJson } from '@/lib/quiz-statistics'
+import { revalidateQuizPicker } from '@/lib/quiz-summary'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,6 +38,7 @@ export async function POST(
       },
     })
 
+    revalidateQuizPicker(quizId)
     return NextResponse.json({ data: { playsCount } })
   } catch (error) {
     console.error('Failed to record play:', error)

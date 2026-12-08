@@ -15,36 +15,23 @@ import {
 } from '@/components/ui/select';
 import type { QuizListItem } from '@/types/gameTypes';
 import type { QuizSort } from '@/lib/schemas';
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useGameStore } from '@/stores/useGameStore';
 import { TagDrawer } from '@/components/management_ui/TagDrawer';
 import { ALL_TAG_CATEGORIES } from '@/lib/tags';
 import { discoveryTagMatches } from '@/lib/taxonomy/quiz-taxonomy';
-import LoadingSpinner from '@/components/loading_spinner';
 import QuizCatalogSkeleton from '@/components/management_ui/QuizCatalogSkeleton';
 import { toast } from 'sonner';
 import { useIsClerkActive } from '@/components/auth/ClerkActiveProvider';
 import { useAuth } from '@clerk/nextjs';
 import { CATALOG_PLACEHOLDER_IMAGE } from '@/lib/quiz-catalog-card';
+import { sortByStatistics } from '@/lib/quiz-statistics';
 
-async function getQuizzesClient(sort: QuizSort): Promise<QuizListItem[]> {
-  const apiUrl = `/api/quizzes?sort=${sort}`;
-  try {
-    const res = await fetch(apiUrl, { cache: 'no-store' });
-    if (!res.ok) {
-      throw new Error(`Failed to fetch quizzes: ${res.statusText}`);
-    }
-    const data = await res.json();
-    if (!data || !Array.isArray(data.data)) {
-      console.warn('API response format unexpected (expected { data: [...] }):', data);
-      return [];
-    }
-    return data.data;
-  } catch (error) {
-    console.error('Error fetching quizzes:', error);
-    return [];
-  }
+async function fetchCatalogData<T>(url: string, signal: AbortSignal): Promise<T> {
+  const response = await fetch(url, { cache: 'no-store', signal });
+  if (!response.ok) throw new Error(`Catalog request failed (${response.status})`);
+  return (await response.json()).data;
 }
 
 function quizQuestionCount(quiz: QuizListItem): number {
@@ -71,7 +58,7 @@ function useFinePointerHover() {
 export default function GamesCatalog({
   initialQuizzes,
 }: {
-  initialQuizzes: QuizListItem[];
+  initialQuizzes: QuizListItem[] | null;
 }) {
   const clerkActive = useIsClerkActive();
   if (clerkActive) {
@@ -80,18 +67,17 @@ export default function GamesCatalog({
   return (
     <GamesPageContent
       initialQuizzes={initialQuizzes}
-      isSignedIn={false}
       authLoaded
     />
   );
 }
 
-function GamesPageWithAuth({ initialQuizzes }: { initialQuizzes: QuizListItem[] }) {
-  const { isSignedIn, isLoaded } = useAuth();
+function GamesPageWithAuth({ initialQuizzes }: { initialQuizzes: QuizListItem[] | null }) {
+  const { userId, isLoaded } = useAuth();
   return (
     <GamesPageContent
       initialQuizzes={initialQuizzes}
-      isSignedIn={!!isSignedIn}
+      userId={userId}
       authLoaded={isLoaded}
     />
   );
@@ -99,71 +85,85 @@ function GamesPageWithAuth({ initialQuizzes }: { initialQuizzes: QuizListItem[] 
 
 function GamesPageContent({
   initialQuizzes,
-  isSignedIn,
+  userId,
   authLoaded,
 }: {
-  initialQuizzes: QuizListItem[];
-  isSignedIn: boolean;
+  initialQuizzes: QuizListItem[] | null;
+  userId?: string | null;
   authLoaded: boolean;
 }) {
-  const [allQuizzes, setAllQuizzes] = useState<QuizListItem[]>(initialQuizzes);
+  const [allQuizzes, setAllQuizzes] = useState<QuizListItem[]>(initialQuizzes ?? []);
   const [searchTerm, setSearchTerm] = useState('');
-  const [isLoading, setIsLoading] = useState(initialQuizzes.length === 0);
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isLoading, setIsLoading] = useState(initialQuizzes === null);
+  const [loadedEngagementUser, setLoadedEngagementUser] = useState<string>();
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [sort, setSort] = useState<QuizSort>('newest');
   const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
   const [navigatingQuizId, setNavigatingQuizId] = useState<string | null>(null);
+  const [isNavigating, startNavigation] = useTransition();
   const [flippedQuizId, setFlippedQuizId] = useState<string | null>(null);
   const fineHover = useFinePointerHover();
   const router = useRouter();
   const setQuizzes = useGameStore((state) => state.setQuizzes);
-  const hasLoadedOnce = useRef(false);
-  const requestId = useRef(0);
-
-  const loadQuizzes = useCallback(async (sortValue: QuizSort) => {
-    const id = ++requestId.current;
-    const showingServerCards = !hasLoadedOnce.current && initialQuizzes.length > 0;
-    if (hasLoadedOnce.current) {
-      setIsRefreshing(true);
-    } else if (!showingServerCards) {
-      setIsLoading(true);
-    }
-    try {
-      const fetchedQuizzes = await getQuizzesClient(sortValue);
-      if (id !== requestId.current) return;
-      if (fetchedQuizzes.length > 0 || !showingServerCards) {
-        setAllQuizzes(fetchedQuizzes);
-        setQuizzes(fetchedQuizzes);
-      }
-      hasLoadedOnce.current = true;
-    } finally {
-      if (id === requestId.current) {
-        setIsLoading(false);
-        setIsRefreshing(false);
-      }
-    }
-  }, [initialQuizzes.length, setQuizzes]);
+  const isSignedIn = Boolean(userId);
+  const engagementReady = isSignedIn && loadedEngagementUser === userId;
 
   useEffect(() => {
-    if (initialQuizzes.length > 0) {
-      setQuizzes(initialQuizzes);
-    }
+    if (!initialQuizzes) return;
+    setAllQuizzes(initialQuizzes);
+    setQuizzes(initialQuizzes);
   }, [initialQuizzes, setQuizzes]);
 
   useEffect(() => {
     if (!authLoaded) return;
-    const serverCardsAreEnough =
-      !hasLoadedOnce.current &&
-      initialQuizzes.length > 0 &&
-      sort === 'newest' &&
-      !isSignedIn;
-    if (serverCardsAreEnough) {
-      hasLoadedOnce.current = true;
-      return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    setLoadedEngagementUser(undefined);
+
+    async function load() {
+      let cards = initialQuizzes;
+      try {
+        if (cards === null) {
+          setIsLoading(true);
+          cards = await fetchCatalogData<QuizListItem[]>('/api/quizzes', signal);
+          if (!signal.aborted) {
+            setAllQuizzes(cards);
+            setQuizzes(cards);
+          }
+          return;
+        }
+        if (userId && cards.length > 0) {
+          const { likedIds, favoriteIds } = await fetchCatalogData<{
+            likedIds: string[];
+            favoriteIds: string[];
+          }>('/api/quizzes/engagement', signal);
+          if (signal.aborted) return;
+          const liked = new Set(likedIds);
+          const favorited = new Set(favoriteIds);
+          setAllQuizzes((quizzes) => quizzes.map((quiz) => ({
+            ...quiz,
+            likedByMe: liked.has(quiz.id),
+            favoritedByMe: favorited.has(quiz.id),
+          })));
+        }
+      } catch (error) {
+        if (signal.aborted) return;
+        console.error('Failed to load catalog data:', error);
+        setAllQuizzes((quizzes) => quizzes.map((quiz) => ({
+          ...quiz,
+          likedByMe: false,
+          favoritedByMe: false,
+        })));
+      } finally {
+        if (!signal.aborted) {
+          setLoadedEngagementUser(userId ?? undefined);
+          setIsLoading(false);
+        }
+      }
     }
-    void loadQuizzes(sort);
-  }, [authLoaded, isSignedIn, sort, loadQuizzes, initialQuizzes]);
+    void load();
+    return () => controller.abort();
+  }, [authLoaded, userId, initialQuizzes, setQuizzes]);
 
   const handleTagToggle = (tag: string) => {
     setSelectedTags((prev) =>
@@ -303,9 +303,13 @@ function GamesPageContent({
     }
   };
 
-  const filteredQuizzes = useMemo(() => {
-    let quizzesToFilter = allQuizzes;
+  const sortedQuizzes = useMemo(
+    () => sort === 'newest' ? allQuizzes : sortByStatistics(allQuizzes, sort),
+    [allQuizzes, sort]
+  );
 
+  const filteredQuizzes = useMemo(() => {
+    let quizzesToFilter = sortedQuizzes;
     if (selectedTags.length > 0) {
       quizzesToFilter = quizzesToFilter.filter((quiz) =>
         selectedTags.every((selectedTag) =>
@@ -316,8 +320,8 @@ function GamesPageContent({
 
     if (!searchTerm) return quizzesToFilter;
 
+    const term = searchTerm.toLowerCase();
     return quizzesToFilter.filter((quiz) => {
-      const term = searchTerm.toLowerCase();
       const titleMatch = quiz.title.toLowerCase().includes(term);
       const descriptionMatch = quiz.description
         ? quiz.description.toLowerCase().includes(term)
@@ -325,7 +329,7 @@ function GamesPageContent({
       const searchTagMatch = quiz.tags?.some((tag) => tag.toLowerCase().includes(term)) ?? false;
       return titleMatch || descriptionMatch || searchTagMatch;
     });
-  }, [allQuizzes, searchTerm, selectedTags]);
+  }, [sortedQuizzes, searchTerm, selectedTags]);
 
   useEffect(() => {
     setFlippedQuizId(null);
@@ -333,7 +337,7 @@ function GamesPageContent({
 
   const openQuiz = (quizId: string) => {
     setNavigatingQuizId(quizId);
-    router.push(`/games/${quizId}`);
+    startNavigation(() => router.push(`/games/${quizId}`));
   };
 
   const catalogEmpty = !isLoading && (!allQuizzes || allQuizzes.length === 0);
@@ -435,7 +439,7 @@ function GamesPageContent({
           <QuizCatalogSkeleton count={8} />
         ) : (
           <>
-            {filteredQuizzes.length === 0 && !isLoading && !isRefreshing && (
+            {filteredQuizzes.length === 0 && !isLoading && (
               <div className="text-center py-10">
                 <p className="text-xl text-gray-500 mb-4">
                   No quizzes match your search or selected tags.
@@ -444,35 +448,35 @@ function GamesPageContent({
             )}
 
             <div className="relative w-full">
-              {isRefreshing && (
-                <div className="absolute inset-0 z-10 flex items-start justify-center pt-16 bg-white/40 pointer-events-none">
-                  <LoadingSpinner size={10} />
-                </div>
-              )}
-
-              <div
-                className={`grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 ${
-                  isRefreshing ? 'opacity-60' : ''
-                }`}
-              >
+              <div className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {filteredQuizzes.map((quiz, index) => {
-                  const isNavigating = navigatingQuizId === quiz.id;
+                  const opening = isNavigating && navigatingQuizId === quiz.id;
                   const isFlipped = flippedQuizId === quiz.id;
+                  const quizHref = `/games/${quiz.id}`;
+                  const liked = engagementReady && quiz.likedByMe;
+                  const favorited = engagementReady && quiz.favoritedByMe;
                   return (
                   <article
                     className={`block group cursor-pointer relative ${
-                      isNavigating ? 'opacity-70 pointer-events-none' : ''
+                      opening ? 'opacity-70 pointer-events-none' : ''
                     }`}
                     key={quiz.id}
                     onClick={() => {
-                      if (isNavigating) return;
+                      if (opening) return;
                       if (fineHover) {
                         openQuiz(quiz.id);
                         return;
                       }
                       setFlippedQuizId((current) => (current === quiz.id ? null : quiz.id));
                     }}
+                    onMouseEnter={() => {
+                      if (fineHover) router.prefetch(quizHref);
+                    }}
+                    onFocus={(event) => {
+                      if (event.currentTarget === event.target) router.prefetch(quizHref);
+                    }}
                     onKeyDown={(event) => {
+                      if (event.currentTarget !== event.target || opening) return;
                       if (event.key !== 'Enter' && event.key !== ' ') return;
                       event.preventDefault();
                       if (fineHover) {
@@ -492,7 +496,7 @@ function GamesPageContent({
                     }
                     aria-pressed={fineHover ? undefined : isFlipped}
                   >
-                    {isNavigating && (
+                    {opening && (
                       <div className="absolute inset-0 z-20 flex items-center justify-center rounded-[32px] bg-white/50 pointer-events-none">
                         <span className="grandstander font-bold text-[#114257] text-lg bg-white/90 px-4 py-2 rounded-full border-2 border-[#1E5167] shadow-[3px_3px_0px_0px_#1E5167]">
                           Opening…
@@ -520,10 +524,12 @@ function GamesPageContent({
                         }`}
                       >
                         <Link
-                          href={`/games/${quiz.id}`}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setNavigatingQuizId(quiz.id);
+                          href={quizHref}
+                          prefetch={false}
+                          onClick={(event) => event.stopPropagation()}
+                          onNavigate={(event) => {
+                            event.preventDefault();
+                            openQuiz(quiz.id);
                           }}
                           className="inline-flex items-center gap-1 rounded-full border-2 border-[#1E5167] bg-white px-3 py-0.5 pt-1 text-sm font-bold grandstander text-[#114257] shadow-[3px_3px_0px_0px_#1E5167]"
                         >
@@ -536,13 +542,14 @@ function GamesPageContent({
                         <div className="flex items-center justify-center gap-3">
                           <button
                             type="button"
-                            aria-label={quiz.likedByMe ? 'Unlike quiz' : 'Like quiz'}
+                            aria-label={liked ? 'Unlike quiz' : 'Like quiz'}
+                            disabled={isSignedIn && !engagementReady}
                             onClick={(e) => toggleLike(e, quiz)}
                             className="flex items-center gap-0.5 hover:opacity-80"
                           >
                             <Heart
                               className={`h-4 w-4 ${
-                                quiz.likedByMe
+                                liked
                                   ? 'fill-red-500 stroke-red-500'
                                   : 'stroke-red-500 fill-transparent'
                               }`}
@@ -554,13 +561,14 @@ function GamesPageContent({
 
                           <button
                             type="button"
-                            aria-label={quiz.favoritedByMe ? 'Remove favorite' : 'Favorite quiz'}
+                            aria-label={favorited ? 'Remove favorite' : 'Favorite quiz'}
+                            disabled={isSignedIn && !engagementReady}
                             onClick={(e) => toggleFavorite(e, quiz)}
                             className="flex items-center gap-0.5 hover:opacity-80"
                           >
                             <Bookmark
                               className={`h-4 w-4 ${
-                                quiz.favoritedByMe
+                                favorited
                                   ? 'fill-[--primary-accent] stroke-[--primary-accent]'
                                   : 'stroke-[#114257] fill-transparent'
                               }`}

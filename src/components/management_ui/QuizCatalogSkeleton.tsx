@@ -1,5 +1,3 @@
-'use client'
-
 const PLACEHOLDER_TITLES = [
   'Quiz loading title',
   'Another quiz name',
@@ -29,7 +27,6 @@ export default function QuizCatalogSkeleton({ count = 8 }: QuizCatalogSkeletonPr
       {Array.from({ length: count }).map((_, index) => (
         <QuizCardSkeleton
           key={index}
-          index={index}
           title={PLACEHOLDER_TITLES[index % PLACEHOLDER_TITLES.length]}
         />
       ))}
@@ -37,14 +34,9 @@ export default function QuizCatalogSkeleton({ count = 8 }: QuizCatalogSkeletonPr
   )
 }
 
-function QuizCardSkeleton({ index, title }: { index: number; title: string }) {
-  const delayMs = 80 + index * 90
-
+function QuizCardSkeleton({ title }: { title: string }) {
   return (
-    <div
-      className="block quiz-skel-cascade"
-      style={{ animationDelay: `${delayMs}ms` }}
-    >
+    <div aria-hidden="true">
       <div className="relative overflow-hidden rounded-[32px] border-2 border-[#1E5167] bg-white shadow-[3px_6px_0px_0px_#1E5167] mb-3">
         <div className="relative h-48 w-full min-w-72 quiz-skel-thumb overflow-hidden">
           <div className="absolute inset-0 quiz-skel-shimmer" />

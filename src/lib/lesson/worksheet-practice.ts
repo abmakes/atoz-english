@@ -269,6 +269,7 @@ export interface PracticeSource {
   question: string
   answers: string[]
   correctAnswer: string
+  type?: string
   imageUrl?: string | null
 }
 

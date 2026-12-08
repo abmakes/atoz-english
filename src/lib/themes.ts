@@ -40,6 +40,7 @@ export interface PixiThemeConfig {
   imagesBasePath: string;
   /** Optional CSS module class name from themes.module.css (for React components) */
   cssModuleClass?: string; // Keep this for React side
+  powerupWheel?: 'splash' | 'splash-dark' | 'sticker';
   /** Static PixiJS theme values */
   pixiConfig: PixiSpecificConfig;
 }
@@ -78,6 +79,7 @@ export const THEMES: Record<string, PixiThemeConfig> = {
     },
   },
   dark: {
+      powerupWheel: 'splash-dark',
       soundsBasePath: '/audio/default/',
       imagesBasePath: '/images/dark/',
       cssModuleClass: 'themeDark',
@@ -105,6 +107,7 @@ export const THEMES: Record<string, PixiThemeConfig> = {
       },
   },
   forest: {
+      powerupWheel: 'sticker',
       soundsBasePath: '/audio/forest/',
       imagesBasePath: '/images/forest/',
       cssModuleClass: 'themeForest',

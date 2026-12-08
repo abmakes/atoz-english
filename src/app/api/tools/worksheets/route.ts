@@ -62,14 +62,14 @@ export async function POST(request: NextRequest) {
         report = next
       },
       generate: generateText,
-      questions: (pictures.length > 0 ? pictures : [{ question: parsed.data.grammar || parsed.data.title, answers: ['yes', 'no'], correctAnswer: 'yes' }]).map(
+      questions: pictures.map(
         (picture, index) => ({
           id: `picture-${index}`,
           question: picture.question,
           answers: picture.answers,
           correctAnswer: picture.correctAnswer,
           type: QuestionType.MULTIPLE_CHOICE,
-          imageUrl: 'imageUrl' in picture ? picture.imageUrl : null,
+          imageUrl: picture.imageUrl,
         })
       ),
     })
