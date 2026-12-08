@@ -23,3 +23,35 @@
   75% { transform: translateX(3px); }
   100% { transform: translateX(0); }
 }
+
+.answerArea {
+  flex-shrink: 0;
+  max-height: 50dvh;
+  overflow-y: auto;
+  margin-right: -6px;
+  margin-bottom: -6px;
+  padding-right: 6px;
+  padding-bottom: 6px;
+}
+
+.answerList {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+}
+
+.answerButton {
+  min-height: 44px;
+  padding-block: .875rem;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  overflow-wrap: anywhere;
+}
+
+.answerArea[data-compact='true'] .answerList { gap: .625rem; }
+
+.answerArea[data-compact='true'] .answerButton {
+  padding-block: .75rem;
+  font-size: 1rem;
+  line-height: 1.5rem;
+}

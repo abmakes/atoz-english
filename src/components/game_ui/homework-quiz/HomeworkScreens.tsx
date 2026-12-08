@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { SceneThemeId } from '@/lib/themes'
 import styles from './homework-screens.module.css'
 
@@ -319,7 +319,30 @@ export function QuizScreen({
   onChoose: (answer: string) => void
 }) {
   const pills = Math.max(1, Math.min(total, 24))
+  const answerArea = useRef<HTMLDivElement>(null)
+  const answerList = useRef<HTMLDivElement>(null)
   const [zoomed, setZoomed] = useState(false)
+
+  useLayoutEffect(() => {
+    const area = answerArea.current
+    const list = answerList.current
+    if (!area || !list) return
+
+    const fitAnswers = () => {
+      // Measure the comfortable layout first so compact spacing can switch off again.
+      delete area.dataset.compact
+      if (area.scrollHeight > area.clientHeight) area.dataset.compact = 'true'
+    }
+
+    fitAnswers()
+    const observer = new ResizeObserver(fitAnswers)
+    observer.observe(list)
+    window.addEventListener('resize', fitAnswers)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', fitAnswers)
+    }
+  }, [answers, question])
   useEffect(() => {
     setZoomed(false)
   }, [question])
@@ -354,63 +377,67 @@ export function QuizScreen({
           ) : null}
         </div>
       </header>
-      <div key={question} className={`${styles.rise} flex min-h-0 flex-1 flex-col justify-evenly overflow-hidden`}>
-        <div className="mx-auto flex min-h-0 w-full max-w-full flex-col items-center" style={{ maxHeight: '48%' }}>
-          {imageUrl ? (
-            <button
-              type="button"
-              onClick={() => setZoomed(true)}
-              className="relative block min-h-0 max-h-full max-w-full overflow-hidden rounded-[24px] border-[3px] bg-white p-0"
-              style={{ borderColor: palette.border }}
-              aria-label="Make the picture bigger"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={imageUrl} alt="" className="block max-h-full max-w-full object-contain" />
-              <span className="pointer-events-none absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#7dd3fc] bg-white text-[#114257]" aria-hidden="true">
-                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <circle cx="10.5" cy="10.5" r="6.25" />
-                  <path d="M15.2 15.2 L20 20" strokeLinecap="round" />
-                </svg>
-              </span>
-            </button>
-          ) : null}
-          {timerRatio !== null ? (
-            <div className="mt-2 h-2 w-full shrink-0 overflow-hidden rounded-full" style={{ background: palette.pillOff }}>
-              <div className="h-full" style={{ width: `${Math.max(0, Math.min(1, timerRatio)) * 100}%`, background: palette.pillOn }} />
-            </div>
-          ) : null}
-        </div>
-        <div className="shrink-0">
-          <h2 className="grandstander text-center text-3xl font-black leading-tight" style={{ color: palette.ink }}>
-            {question}
-          </h2>
-          {note ? (
-            <p className="grandstander mt-2 text-center text-lg font-black" style={{ color: palette.ink }}>{note}</p>
-          ) : null}
+      <div key={question} className="min-h-0 flex-1 overflow-hidden">
+        <div className={`${styles.rise} relative flex h-full flex-col justify-evenly overflow-y-auto`}>
+          <div className="mx-auto flex min-h-0 w-full max-w-full flex-col items-center" style={{ maxHeight: '48%' }}>
+            {imageUrl ? (
+              <button
+                type="button"
+                onClick={() => setZoomed(true)}
+                className="relative block min-h-0 max-h-full max-w-full overflow-hidden rounded-[24px] border-[3px] bg-white p-0"
+                style={{ borderColor: palette.border }}
+                aria-label="Make the picture bigger"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={imageUrl} alt="" className="block max-h-full max-w-full object-contain" />
+                <span className="pointer-events-none absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#7dd3fc] bg-white text-[#114257]" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.5">
+                    <circle cx="10.5" cy="10.5" r="6.25" />
+                    <path d="M15.2 15.2 L20 20" strokeLinecap="round" />
+                  </svg>
+                </span>
+              </button>
+            ) : null}
+            {timerRatio !== null ? (
+              <div className="mt-2 h-2 w-full shrink-0 overflow-hidden rounded-full" style={{ background: palette.pillOff }}>
+                <div className="h-full" style={{ width: `${Math.max(0, Math.min(1, timerRatio)) * 100}%`, background: palette.pillOn }} />
+              </div>
+            ) : null}
+          </div>
+          <div className="shrink-0">
+            <h2 className={`grandstander text-center font-black leading-tight ${question.trim().length > 100 ? 'text-[1.75rem]' : 'text-3xl'}`} style={{ color: palette.ink }}>
+              {question}
+            </h2>
+            {note ? (
+              <p className="grandstander mt-2 text-center text-lg font-black" style={{ color: palette.ink }}>{note}</p>
+            ) : null}
+          </div>
         </div>
       </div>
-      <div className="flex shrink-0 flex-col gap-3">
-        {answers.map((answer, answerIndex) => {
-          const picked = selected === answer
-          const show = selected !== null && correctAnswer !== null
-          const right = show && answer === correctAnswer
-          const wrong = show && picked && answer !== correctAnswer
-          const border = right ? '#15803d' : wrong ? '#be123c' : palette.border
-          const shadow = right ? '#166534' : wrong ? '#9f1239' : palette.shadow
-          const fill = right ? '#dcfce7' : wrong ? '#ffe4e6' : '#ffffff'
-          return (
-            <button
-              key={`${answer}-${answerIndex}`}
-              type="button"
-              disabled={busy}
-              onClick={() => onChoose(answer)}
-              className="grandstander w-full rounded-full border-[3px] px-4 py-3.5 text-lg font-bold transition active:translate-x-1 active:translate-y-1 disabled:opacity-80"
-              style={{ color: '#114257', background: fill, borderColor: border, boxShadow: `4px 5px 0 0 ${shadow}` }}
-            >
-              {answer}
-            </button>
-          )
-        })}
+      <div key={question} ref={answerArea} className={styles.answerArea} role="group" aria-label="Answer choices">
+        <div ref={answerList} className={styles.answerList}>
+          {answers.map((answer, answerIndex) => {
+            const picked = selected === answer
+            const show = selected !== null && correctAnswer !== null
+            const right = show && answer === correctAnswer
+            const wrong = show && picked && answer !== correctAnswer
+            const border = right ? '#15803d' : wrong ? '#be123c' : palette.border
+            const shadow = right ? '#166534' : wrong ? '#9f1239' : palette.shadow
+            const fill = right ? '#dcfce7' : wrong ? '#ffe4e6' : '#ffffff'
+            return (
+              <button
+                key={`${answer}-${answerIndex}`}
+                type="button"
+                disabled={busy}
+                onClick={() => onChoose(answer)}
+                className={`grandstander w-full rounded-full border-[3px] px-4 font-bold transition active:translate-x-1 active:translate-y-1 disabled:opacity-80 ${styles.answerButton}`}
+                style={{ color: '#114257', background: fill, borderColor: border, boxShadow: `4px 5px 0 0 ${shadow}` }}
+              >
+                {answer}
+              </button>
+            )
+          })}
+        </div>
       </div>
       </div>
     </div>
