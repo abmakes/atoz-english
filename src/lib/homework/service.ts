@@ -14,7 +14,7 @@ import {
   type FlameColor,
 } from '@/lib/homework/rules'
 import { sceneThemeId } from '@/lib/themes'
-import { towerFrameForCorrect, towerRunRules } from '@/lib/homework/tower'
+import { QUICK_CHALLENGE_VERSION, towerFrameForCorrect, towerRunRules } from '@/lib/homework/tower'
 
 export class HomeworkError extends Error {
   constructor(
@@ -566,20 +566,13 @@ export async function startAttempt(
   }
 
   assertOpen(assignment)
-  if (input.mode === 'QUICK_CHALLENGE') return { ...unsavedChallenge(studentName, questions, queue), quick: true }
-
-  const prior = await prisma.homeworkAttempt.findFirst({
-    where: {
-      assignmentId: assignment.id,
-      mode: 'HOMEWORK',
-      status: 'FINISHED',
-      studentName: { equals: studentName, mode: 'insensitive' },
-    },
-  })
-  if (!prior) {
-    throw new HomeworkError('Finish the homework once before you take the challenge.', 403)
+  const { questionsPerFloor } = towerRunRules(true, QUICK_CHALLENGE_VERSION)
+  return {
+    ...unsavedChallenge(studentName, questions, queue),
+    quick: true,
+    towerVersion: QUICK_CHALLENGE_VERSION,
+    timeLimitMs: towerFrameForCorrect(0, questionsPerFloor).timeLimitMs,
   }
-  return unsavedChallenge(studentName, questions, queue)
 }
 
 export async function saveHomeworkAnswer(
@@ -890,6 +883,7 @@ export async function submitChallenge(
     clientKey: string
     startedAt: string
     quick?: boolean
+    towerVersion?: number
     events: { questionId: string; selectedAnswer: string; timedOut: boolean; timeUsedMs: number }[]
   }
 ) {
@@ -918,7 +912,7 @@ export async function submitChallenge(
   let livesLeft = STARTING_LIVES
   let extraLifeGranted = false
   let endReason: ReturnType<typeof gradeChallengeTap>['endReason'] = null
-  const { questionsPerFloor, goalCorrect, extraLifeAt } = towerRunRules(input.quick)
+  const { questionsPerFloor, goalCorrect, extraLifeAt } = towerRunRules(input.quick, input.towerVersion)
   const rows: {
     questionId: string
     questionText: string
@@ -1016,5 +1010,5 @@ export async function submitChallenge(
     })
   })
   if (!updated) throw new HomeworkError('That run could not be saved.', 500)
-  return { ...toPlayState(updated, questions, false), quick: input.quick }
+  return { ...toPlayState(updated, questions, false), quick: input.quick, towerVersion: input.towerVersion }
 }

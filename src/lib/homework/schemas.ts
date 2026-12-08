@@ -53,6 +53,7 @@ export const challengeSyncSchema = z.object({
   clientKey: clientKeySchema,
   startedAt: z.string().datetime({ offset: true }),
   quick: z.boolean().optional(),
+  towerVersion: z.literal(2).optional(),
   events: z
     .array(
       z.object({

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { displayNameKey, gradeChallengeTap, shouldShake, type FlameColor } from '@/lib/homework/rules'
+import { displayNameKey, gradeChallengeTap, type FlameColor } from '@/lib/homework/rules'
 import { floorForCorrect, sceneAfterCorrect, towerAnswerCelebrations, towerFrameForCorrect, towerRunRules, TOWER_FLOORS, type TowerCelebration, type TowerScene } from '@/lib/homework/tower'
 import { reshuffleAvoiding } from '@/lib/homework/queue'
 import { formatDue } from '@/lib/assignments/due'
@@ -23,7 +23,7 @@ type AnswerVerdict = {
 }
 
 type Mode = 'HOMEWORK' | 'CHALLENGE'
-type StartMode = Mode | 'QUICK_CHALLENGE'
+type StartMode = 'HOMEWORK' | 'QUICK_CHALLENGE'
 
 interface PublicQuestion {
   id: string
@@ -69,6 +69,7 @@ interface PlayState {
   pendingTowerScene?: TowerScene
   recentAnswerTimes?: number[]
   quick?: boolean
+  towerVersion?: number
 }
 
 interface LeaderRow {
@@ -218,8 +219,8 @@ export default function HomeworkPlay({ token }: { token: string }) {
   }, [loadSession, token])
 
   useEffect(() => {
-    if (session?.finishedHomework) preloadTowerEntrance()
-  }, [session?.finishedHomework])
+    if (session?.acceptingResponses) preloadTowerEntrance()
+  }, [session?.acceptingResponses])
 
   useEffect(() => {
     if (phase !== 'play' || !play) return
@@ -321,7 +322,7 @@ export default function HomeworkPlay({ token }: { token: string }) {
   }
 
   function recordChallenge(current: PlayState, question: PublicQuestion, selectedAnswer: string, timedOut: boolean) {
-    const { questionsPerFloor, goalCorrect, extraLifeAt } = towerRunRules(current.quick)
+    const { questionsPerFloor, goalCorrect, extraLifeAt } = towerRunRules(current.quick, current.towerVersion)
     const currentFloor = floorForCorrect(current.correctCount, questionsPerFloor)
     const limit = current.timeLimitMs ?? towerFrameForCorrect(current.correctCount, questionsPerFloor).timeLimitMs
     const grade = gradeChallengeTap({
@@ -537,7 +538,7 @@ export default function HomeworkPlay({ token }: { token: string }) {
 
   const scene = sceneThemeId(session?.theme)
   const background = sceneBackgroundUrl(scene)
-  const { questionsPerFloor, goalCorrect } = towerRunRules(play?.quick)
+  const { questionsPerFloor, goalCorrect } = towerRunRules(play?.quick, play?.towerVersion)
   const towerFloor = phase === 'play' && play?.mode === 'CHALLENGE' ? floorForCorrect(play.correctCount, questionsPerFloor) : null
   const towerLevel = towerFloor === null ? null : TOWER_FLOORS[towerFloor - 1]
   const towerSky = sceneBackgroundUrl('default')
@@ -572,11 +573,9 @@ export default function HomeworkPlay({ token }: { token: string }) {
           name={name}
           closed={!session.acceptingResponses}
           busy={busy}
-          canChallenge={session.finishedHomework}
           leaderboard={leaderboard}
           onName={setName}
           onStartQuiz={() => void start('HOMEWORK')}
-          onStartChallenge={() => void start('CHALLENGE')}
           onStartQuickChallenge={() => void start('QUICK_CHALLENGE')}
         />
       ) : null}
@@ -604,7 +603,7 @@ export default function HomeworkPlay({ token }: { token: string }) {
           note={verdict?.note ?? null}
           lives={play.mode === 'CHALLENGE' ? play.livesLeft : null}
           timerRatio={play.mode === 'CHALLENGE' && play.timeLimitMs ? Math.max(0, (clockMs ?? play.timeLimitMs) / play.timeLimitMs) : null}
-          shake={Boolean(towerLevel?.hazards.includes('shake') && play.timeLimitMs && shouldShake(play.timeLimitMs / 1000) && !busy)}
+          shake={Boolean(towerLevel?.hazards.includes('shake') && !busy)}
           busy={busy}
           tower={towerLevel && towerFloor !== null ? {
             number: towerFloor,
@@ -635,8 +634,7 @@ export default function HomeworkPlay({ token }: { token: string }) {
           canRetry={session.acceptingResponses}
           busy={busy}
           onAgain={() => void start('HOMEWORK')}
-          onChallenge={() => void start(play.quick ? 'QUICK_CHALLENGE' : 'CHALLENGE')}
-          onQuickChallenge={phase === 'homework-results' ? () => void start('QUICK_CHALLENGE') : undefined}
+          onChallenge={() => void start('QUICK_CHALLENGE')}
           onBack={play.quick ? () => setPhase('name') : undefined}
           leaderboard={leaderboard}
         />

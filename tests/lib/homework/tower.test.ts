@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { challengeSeconds, CHALLENGE_GOAL, gradeChallengeTap, shouldShake, STARTING_LIVES } from '@/lib/homework/rules'
-import { floorForCorrect, QUESTIONS_PER_FLOOR, QUICK_QUESTIONS_PER_FLOOR, sceneAfterCorrect, towerAnswerCelebrations, towerFrameForCorrect, towerRunRules, TOWER_FLOORS } from '@/lib/homework/tower'
+import { floorForCorrect, QUESTIONS_PER_FLOOR, QUICK_CHALLENGE_VERSION, QUICK_QUESTIONS_PER_FLOOR, sceneAfterCorrect, towerAnswerCelebrations, towerFrameForCorrect, towerRunRules, TOWER_FLOORS } from '@/lib/homework/tower'
 
 describe('homework tower progression', () => {
   it('keeps each set of ten correct answers on its floor before climbing', () => {
@@ -17,16 +17,16 @@ describe('homework tower progression', () => {
     expect(sceneAfterCorrect(CHALLENGE_GOAL)).toEqual({ kind: 'finale', floor: 10 })
   })
 
-  it('uses all ten floors in a thirty-answer quick challenge', () => {
+  it('uses all ten floors in a fifty-answer quick challenge', () => {
     const perFloor = QUICK_QUESTIONS_PER_FLOOR
-    expect(perFloor * TOWER_FLOORS.length).toBe(30)
+    expect(perFloor * TOWER_FLOORS.length).toBe(50)
     for (let floor = 1; floor <= 10; floor += 1) {
       const correct = (floor - 1) * perFloor
       expect(floorForCorrect(correct, perFloor)).toBe(floor)
-      expect(sceneAfterCorrect(correct + 2, perFloor)).toBeUndefined()
+      expect(sceneAfterCorrect(correct + 4, perFloor)).toBeUndefined()
       if (floor > 1) expect(sceneAfterCorrect(correct, perFloor)).toEqual({ kind: 'climb', floor })
     }
-    expect(sceneAfterCorrect(30, perFloor)).toEqual({ kind: 'finale', floor: 10 })
+    expect(sceneAfterCorrect(50, perFloor)).toEqual({ kind: 'finale', floor: 10 })
     expect(sceneAfterCorrect(30)).toEqual({ kind: 'climb', floor: 4 })
   })
 
@@ -58,13 +58,17 @@ describe('homework tower celebrations', () => {
 })
 
 describe('quick challenge score replay', () => {
-  it('reuses the floor clock and caps a successful score at thirty', () => {
-    const { questionsPerFloor, goalCorrect, extraLifeAt } = towerRunRules(true)
+  it('reuses the floor clock and caps a successful score at fifty', () => {
+    const { questionsPerFloor, goalCorrect, extraLifeAt } = towerRunRules(true, QUICK_CHALLENGE_VERSION)
+    expect(towerFrameForCorrect(0, questionsPerFloor).seconds).toBe(20)
+    expect(towerFrameForCorrect(49, questionsPerFloor).seconds).toBe(10)
+    expect(towerRunRules(true).goalCorrect).toBe(30)
+    expect(towerRunRules(false).goalCorrect).toBe(100)
     let livesLeft = STARTING_LIVES
     let extraLifeGranted = false
     for (let correctCount = 0; correctCount < goalCorrect; correctCount += 1) {
       const frame = towerFrameForCorrect(correctCount, questionsPerFloor)
-      expect(frame.seconds).toBe(challengeSeconds(Math.floor(correctCount / questionsPerFloor) * QUESTIONS_PER_FLOOR))
+      expect(frame.seconds).toBe(challengeSeconds(Math.floor(correctCount / questionsPerFloor) * QUESTIONS_PER_FLOOR) + 5)
       const grade = gradeChallengeTap({
         correctCount, livesLeft, extraLifeGranted, goalCorrect, extraLifeAt,
         runStartedAtMs: 0, questionStartedAtMs: 0, timeLimitMs: frame.timeLimitMs, nowMs: 1200,
@@ -72,8 +76,8 @@ describe('quick challenge score replay', () => {
       })
       livesLeft = grade.livesLeft
       extraLifeGranted = grade.extraLifeGranted
-      expect(livesLeft).toBe(grade.correctCount >= 6 ? 2 : 1)
-      expect(grade.endReason).toBe(grade.correctCount === 30 ? 'COMPLETE' : null)
+      expect(livesLeft).toBe(grade.correctCount >= 10 ? 2 : 1)
+      expect(grade.endReason).toBe(grade.correctCount === 50 ? 'COMPLETE' : null)
       expect(grade.reachedHundred).toBe(false)
     }
   })

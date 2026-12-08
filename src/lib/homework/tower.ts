@@ -1,7 +1,8 @@
 import { EXTRA_LIFE_AT, frameForCorrect } from './rules'
 
 export const QUESTIONS_PER_FLOOR = 10
-export const QUICK_QUESTIONS_PER_FLOOR = 3
+export const QUICK_QUESTIONS_PER_FLOOR = 5
+export const QUICK_CHALLENGE_VERSION = 2
 
 export type TowerHazard = 'none' | 'tomato' | 'crack' | 'smoke' | 'fire' | 'water' | 'bamboo' | 'shake'
 export type TowerActor = 'pig' | 'crocodile' | 'both'
@@ -28,8 +29,8 @@ export const TOWER_FLOORS: readonly TowerFloor[] = [
   { name: 'Race to the gong', color: '#f3bc5e', landing: 299, hazards: ['fire', 'smoke', 'shake'], actor: 'both' },
 ]
 
-export function towerRunRules(quick?: boolean) {
-  const questionsPerFloor = quick ? QUICK_QUESTIONS_PER_FLOOR : QUESTIONS_PER_FLOOR
+export function towerRunRules(quick?: boolean, version?: number) {
+  const questionsPerFloor = version === QUICK_CHALLENGE_VERSION ? QUICK_QUESTIONS_PER_FLOOR : quick ? 3 : QUESTIONS_PER_FLOOR
   return {
     questionsPerFloor,
     goalCorrect: TOWER_FLOORS.length * questionsPerFloor,
@@ -38,7 +39,11 @@ export function towerRunRules(quick?: boolean) {
 }
 
 export function towerFrameForCorrect(correct: number, questionsPerFloor: number) {
-  return frameForCorrect((floorForCorrect(correct, questionsPerFloor) - 1) * QUESTIONS_PER_FLOOR)
+  const floor = floorForCorrect(correct, questionsPerFloor)
+  const frame = frameForCorrect((floor - 1) * QUESTIONS_PER_FLOOR)
+  // Keep the same floor-by-floor difficulty ramp, with five more seconds to answer.
+  if (questionsPerFloor !== QUICK_QUESTIONS_PER_FLOOR) return frame
+  return { ...frame, seconds: frame.seconds + 5, timeLimitMs: frame.timeLimitMs + 5000 }
 }
 
 export type TowerCelebration = { kind: 'fist' | 'aura'; label: string }

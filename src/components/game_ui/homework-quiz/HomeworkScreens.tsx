@@ -121,11 +121,9 @@ export function StartScreen({
   name,
   closed,
   busy,
-  canChallenge,
   leaderboard,
   onName,
   onStartQuiz,
-  onStartChallenge,
   onStartQuickChallenge,
 }: {
   palette: ScreenPalette
@@ -135,11 +133,9 @@ export function StartScreen({
   name: string
   closed: boolean
   busy: boolean
-  canChallenge: boolean
   leaderboard: LeaderboardRow[] | null
   onName: (value: string) => void
   onStartQuiz: () => void
-  onStartChallenge: () => void
   onStartQuickChallenge: () => void
 }) {
   return (
@@ -172,25 +168,15 @@ export function StartScreen({
           Answer all the questions in the quiz
         </p>
         <p className="mt-4 text-base font-semibold leading-snug" style={{ color: palette.cardInk }}>
-          Then try the challenge to see how many you can get right without making a mistake
+          Quick Challenge takes five correct answers per floor to reach the gong
         </p>
       </section>
       <div className="mt-8 flex flex-col gap-4">
         <PillButton border={palette.border} shadow={palette.shadow} disabled={busy || closed || name.trim().length === 0} onClick={onStartQuiz}>
           {closed ? 'This homework is closed' : 'Start Quiz'}
         </PillButton>
-        {canChallenge ? (
-          <PillButton
-            border={palette.challengeBorder}
-            shadow={palette.challengeShadow}
-            disabled={busy || closed || name.trim().length === 0}
-            onClick={onStartChallenge}
-          >
-            Start Challenge
-          </PillButton>
-        ) : null}
         {!closed ? (
-          <PillButton border={palette.border} shadow={palette.shadow} disabled={busy || name.trim().length === 0} onClick={onStartQuickChallenge}>
+          <PillButton border={palette.challengeBorder} shadow={palette.challengeShadow} disabled={busy || name.trim().length === 0} onClick={onStartQuickChallenge}>
             Quick Challenge
           </PillButton>
         ) : null}
@@ -523,7 +509,6 @@ export function EndScreen({
   busy,
   onAgain,
   onChallenge,
-  onQuickChallenge,
   onBack,
   leaderboard,
 }: {
@@ -538,7 +523,6 @@ export function EndScreen({
   busy: boolean
   onAgain: () => void
   onChallenge: () => void
-  onQuickChallenge?: () => void
   onBack?: () => void
   leaderboard: LeaderboardRow[] | null
 }) {
@@ -573,13 +557,8 @@ export function EndScreen({
               Play Again
             </PillButton>
             <PillButton border={palette.challengeBorder} shadow={palette.challengeShadow} disabled={busy || !canRetry} onClick={onChallenge}>
-              Challenge
+              Quick Challenge
             </PillButton>
-            {onQuickChallenge ? (
-              <PillButton border={palette.border} shadow={palette.shadow} disabled={busy || !canRetry} onClick={onQuickChallenge}>
-                Quick Challenge
-              </PillButton>
-            ) : null}
           </>
         )}
         {onBack ? (
