@@ -377,7 +377,7 @@ export function QuizScreen({
           ) : null}
         </div>
       </header>
-      <div key={question} className="min-h-0 flex-1 overflow-hidden">
+      <div key={`prompt:${question}`} className="min-h-0 flex-1 overflow-hidden">
         <div className={`${styles.rise} relative flex h-full flex-col justify-evenly overflow-y-auto`}>
           <div className="mx-auto flex min-h-0 w-full max-w-full flex-col items-center" style={{ maxHeight: '48%' }}>
             {imageUrl ? (
@@ -414,7 +414,7 @@ export function QuizScreen({
           </div>
         </div>
       </div>
-      <div key={question} ref={answerArea} className={styles.answerArea} role="group" aria-label="Answer choices">
+      <div key={`answers:${question}`} ref={answerArea} className={styles.answerArea} role="group" aria-label="Answer choices">
         <div ref={answerList} className={styles.answerList}>
           {answers.map((answer, answerIndex) => {
             const picked = selected === answer
