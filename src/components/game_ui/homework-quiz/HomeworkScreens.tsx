@@ -430,7 +430,7 @@ export function QuizScreen({
         </div>
         <div className="shrink-0">
           <h2
-            className="grandstander text-center text-3xl font-black leading-tight"
+            className={`grandstander text-center font-black leading-tight ${question.trim().length > 100 ? 'text-[1.75rem]' : 'text-3xl'}`}
             style={{ color: palette.ink }}
             data-tower-target={tower ? 'question' : undefined}
           >
