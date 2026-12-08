@@ -14,6 +14,7 @@ import {
   type FlameColor,
 } from '@/lib/homework/rules'
 import { sceneThemeId } from '@/lib/themes'
+import { QUICK_CHALLENGE_VERSION, towerFrameForCorrect, towerRunRules } from '@/lib/homework/tower'
 
 export class HomeworkError extends Error {
   constructor(
@@ -537,7 +538,7 @@ function unsavedChallenge(studentName: string, questions: QuestionRow[], queue: 
 
 export async function startAttempt(
   token: string,
-  input: { studentName: string; clientKey: string; mode: AttemptMode }
+  input: { studentName: string; clientKey: string; mode: AttemptMode | 'QUICK_CHALLENGE' }
 ) {
   const assignment = await loadAssignmentByToken(token)
   const questions = questionsOf(assignment)
@@ -565,18 +566,13 @@ export async function startAttempt(
   }
 
   assertOpen(assignment)
-  const prior = await prisma.homeworkAttempt.findFirst({
-    where: {
-      assignmentId: assignment.id,
-      mode: 'HOMEWORK',
-      status: 'FINISHED',
-      studentName: { equals: studentName, mode: 'insensitive' },
-    },
-  })
-  if (!prior) {
-    throw new HomeworkError('Finish the homework once before you take the challenge.', 403)
+  const { questionsPerFloor } = towerRunRules(true, QUICK_CHALLENGE_VERSION)
+  return {
+    ...unsavedChallenge(studentName, questions, queue),
+    quick: true,
+    towerVersion: QUICK_CHALLENGE_VERSION,
+    timeLimitMs: towerFrameForCorrect(0, questionsPerFloor).timeLimitMs,
   }
-  return unsavedChallenge(studentName, questions, queue)
 }
 
 export async function saveHomeworkAnswer(
@@ -886,21 +882,25 @@ export async function submitChallenge(
     studentName: string
     clientKey: string
     startedAt: string
+    quick?: boolean
+    towerVersion?: number
     events: { questionId: string; selectedAnswer: string; timedOut: boolean; timeUsedMs: number }[]
   }
 ) {
   const assignment = await loadAssignmentByToken(token)
   assertOpen(assignment)
   const studentName = cleanStudentName(input.studentName)
-  const prior = await prisma.homeworkAttempt.findFirst({
-    where: {
-      assignmentId: assignment.id,
-      mode: 'HOMEWORK',
-      status: 'FINISHED',
-      studentName: { equals: studentName, mode: 'insensitive' },
-    },
-  })
-  if (!prior) throw new HomeworkError('Finish the homework once before you take the challenge.', 403)
+  if (!input.quick) {
+    const prior = await prisma.homeworkAttempt.findFirst({
+      where: {
+        assignmentId: assignment.id,
+        mode: 'HOMEWORK',
+        status: 'FINISHED',
+        studentName: { equals: studentName, mode: 'insensitive' },
+      },
+    })
+    if (!prior) throw new HomeworkError('Finish the homework once before you take the challenge.', 403)
+  }
   const questions = questionsOf(assignment)
   const byId = new Map(questions.map((question) => [question.id, question]))
   const parsedStart = new Date(input.startedAt)
@@ -911,7 +911,8 @@ export async function submitChallenge(
   let correctCount = 0
   let livesLeft = STARTING_LIVES
   let extraLifeGranted = false
-  let endReason: 'WRONG' | 'TIMEOUT' | 'HUNDRED' | null = null
+  let endReason: ReturnType<typeof gradeChallengeTap>['endReason'] = null
+  const { questionsPerFloor, goalCorrect, extraLifeAt } = towerRunRules(input.quick, input.towerVersion)
   const rows: {
     questionId: string
     questionText: string
@@ -929,7 +930,7 @@ export async function submitChallenge(
     if (!event.timedOut && !selected) {
       throw new HomeworkError('That answer is not one of the choices.', 400)
     }
-    const limit = frameForCorrect(correctCount).timeLimitMs
+    const limit = towerFrameForCorrect(correctCount, questionsPerFloor).timeLimitMs
     const grade = gradeChallengeTap({
       correctCount,
       livesLeft,
@@ -937,8 +938,10 @@ export async function submitChallenge(
       runStartedAtMs: startedAt.getTime(),
       questionStartedAtMs: 0,
       timeLimitMs: limit,
-      nowMs: 0,
+      nowMs: event.timeUsedMs,
       timedOut: event.timedOut,
+      extraLifeAt,
+      goalCorrect,
       selectedAnswer: selected,
       correctAnswer: question.correctAnswer,
     })
@@ -961,14 +964,21 @@ export async function submitChallenge(
   const reachedHundred = endReason === 'HUNDRED'
 
   const updated = await prisma.$transaction(async (tx) => {
-    await tx.homeworkAttempt.deleteMany({
-      where: {
-        assignmentId: assignment.id,
-        clientKey: input.clientKey,
-        mode: 'CHALLENGE',
-        status: 'IN_PROGRESS',
-      },
+    const existing = await tx.homeworkAttempt.findFirst({
+      where: { assignmentId: assignment.id, clientKey: input.clientKey, studentName, mode: 'CHALLENGE', status: 'FINISHED', startedAt },
+      include: { answers: true },
     })
+    if (existing) return existing
+    if (!input.quick) {
+      await tx.homeworkAttempt.deleteMany({
+        where: {
+          assignmentId: assignment.id,
+          clientKey: input.clientKey,
+          mode: 'CHALLENGE',
+          status: 'IN_PROGRESS',
+        },
+      })
+    }
     const created = await tx.homeworkAttempt.create({
       data: {
         assignmentId: assignment.id,
@@ -1000,5 +1010,5 @@ export async function submitChallenge(
     })
   })
   if (!updated) throw new HomeworkError('That run could not be saved.', 500)
-  return toPlayState(updated, questions, false)
+  return { ...toPlayState(updated, questions, false), quick: input.quick, towerVersion: input.towerVersion }
 }

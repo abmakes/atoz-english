@@ -39,7 +39,7 @@ export const homeworkSyncSchema = z.object({
 export const startAttemptSchema = z.object({
   studentName: studentNameSchema,
   clientKey: clientKeySchema,
-  mode: z.enum(['HOMEWORK', 'CHALLENGE']),
+  mode: z.enum(['HOMEWORK', 'CHALLENGE', 'QUICK_CHALLENGE']),
 })
 
 export const saveAnswerSchema = z.object({
@@ -52,6 +52,8 @@ export const challengeSyncSchema = z.object({
   studentName: studentNameSchema,
   clientKey: clientKeySchema,
   startedAt: z.string().datetime({ offset: true }),
+  quick: z.boolean().optional(),
+  towerVersion: z.literal(2).optional(),
   events: z
     .array(
       z.object({

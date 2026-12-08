@@ -1,17 +1,29 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { frameForCorrect, gradeChallengeTap, shouldShake, type FlameColor } from '@/lib/homework/rules'
+import { displayNameKey, gradeChallengeTap, type FlameColor } from '@/lib/homework/rules'
+import { floorForCorrect, sceneAfterCorrect, towerAnswerCelebrations, towerFrameForCorrect, towerRunRules, TOWER_FLOORS, type TowerCelebration, type TowerScene } from '@/lib/homework/tower'
 import { reshuffleAvoiding } from '@/lib/homework/queue'
 import { formatDue } from '@/lib/assignments/due'
-import { readChallengeTry, rememberChallengeTry, submitChallengeTry } from '@/lib/homework/localChallenge'
+import { queueFinishedChallenge, readChallengeTry, rememberChallengeTry, syncChallengeScores } from '@/lib/homework/localChallenge'
 import { flushHomeworkTry, readHomeworkTry, rememberHomeworkTry } from '@/lib/homework/localProgress'
 import { sceneBackgroundUrl, sceneThemeId } from '@/lib/themes'
 import { EndScreen, QuizScreen, sceneShell, screenPalette, StartScreen } from '@/components/game_ui/homework-quiz/HomeworkScreens'
+import { TowerCutscene } from './TowerScene'
+import { TowerQuizEffects, type TowerReactionKind } from './TowerHazards'
+import { CELEBRATION_MS, preloadTowerArt, preloadTowerEntrance } from './towerArt'
 
 const CLIENT_KEY = 'playtoz-homework-client'
 
+type AnswerVerdict = {
+  selected: string
+  note: string | null
+  reaction?: TowerReactionKind
+  celebrationLabel?: string
+}
+
 type Mode = 'HOMEWORK' | 'CHALLENGE'
+type StartMode = 'HOMEWORK' | 'QUICK_CHALLENGE'
 
 interface PublicQuestion {
   id: string
@@ -54,6 +66,10 @@ interface PlayState {
   startedAt: string
   queue: string[]
   extraLifeGranted: boolean
+  pendingTowerScene?: TowerScene
+  recentAnswerTimes?: number[]
+  quick?: boolean
+  towerVersion?: number
 }
 
 interface LeaderRow {
@@ -104,34 +120,52 @@ export default function HomeworkPlay({ token }: { token: string }) {
   const [session, setSession] = useState<SessionInfo | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [name, setName] = useState('')
-  const [phase, setPhase] = useState<'loading' | 'name' | 'play' | 'homework-results' | 'challenge-results'>('loading')
+  const [phase, setPhase] = useState<'loading' | 'name' | 'play' | 'tower' | 'homework-results' | 'challenge-results'>('loading')
   const [play, setPlay] = useState<PlayState | null>(null)
   const [index, setIndex] = useState(0)
   const [busy, setBusy] = useState(false)
-  const [verdict, setVerdict] = useState<{ selected: string; correct: boolean; note: string } | null>(null)
+  const [leaderboardUpdate, setLeaderboardUpdate] = useState<'idle' | 'updating' | 'error'>('idle')
+  const scoreSync = useRef(0)
+  const sessionRequest = useRef(0)
+  const [verdict, setVerdict] = useState<AnswerVerdict | null>(null)
   const [clockMs, setClockMs] = useState<number | null>(null)
   const playRef = useRef<PlayState | null>(null)
   const indexRef = useRef(0)
   const timeoutRef = useRef<() => void>(() => undefined)
-  const timingOut = useRef(false)
+  const answerInFlight = useRef(false)
+  const completingCutscene = useRef(false)
   playRef.current = play
   indexRef.current = index
 
   const loadSession = useCallback(async () => {
+    const request = ++sessionRequest.current
     const key = clientKey()
     const info = await readJson<SessionInfo>(
       await fetch(`/api/homework-session/${token}?clientKey=${key}`, { cache: 'no-store' })
     )
-    setSession(info)
+    if (request === sessionRequest.current) setSession(info)
     return info
   }, [token])
+
+  const updateLeaderboard = useCallback(async () => {
+    const update = ++scoreSync.current
+    setLeaderboardUpdate('updating')
+    try {
+      const changed = await syncChallengeScores(token, clientKey())
+      if (changed && update === scoreSync.current) await loadSession()
+      if (update === scoreSync.current) setLeaderboardUpdate('idle')
+    } catch {
+      if (update === scoreSync.current) setLeaderboardUpdate('error')
+    }
+  }, [loadSession, token])
 
   useEffect(() => {
     void (async () => {
       try {
         const info = await loadSession()
+        void updateLeaderboard()
         const local = readHomeworkTry<PlayState>(token, clientKey())
-        if (local && info.acceptingResponses) {
+        if (local && !local.paused && info.acceptingResponses) {
           setName(local.play.studentName)
           setPlay(local.play)
           const open = local.play.questions.findIndex(
@@ -144,24 +178,27 @@ export default function HomeworkPlay({ token }: { token: string }) {
         const localChallenge = readChallengeTry<PlayState>(token, clientKey())
         if (localChallenge && info.acceptingResponses) {
           setName(localChallenge.play.studentName)
+          if (localChallenge.play.pendingTowerScene) {
+            setPlay(localChallenge.play)
+            setPhase('tower')
+            return
+          }
           if (localChallenge.play.status === 'FINISHED') {
             setPlay(localChallenge.play)
             setPhase('challenge-results')
-            void submitChallengeTry<PlayState>(token, clientKey())
-              .then(async (saved) => {
-                if (!saved) return
-                setPlay(saved)
-                await loadSession()
-              })
-              .catch((reason: unknown) => {
-                setError(reason instanceof Error ? reason.message : 'That challenge could not be saved.')
-              })
+            queueFinishedChallenge(token, clientKey())
+            void updateLeaderboard()
             return
           }
           const resumed = { ...localChallenge.play, questionStartedAt: new Date().toISOString() }
           rememberChallengeTry(token, resumed, localChallenge.events, clientKey())
           setPlay(resumed)
           setPhase('play')
+          return
+        }
+        if (local?.paused) {
+          setName(local.play.studentName)
+          setPhase('name')
           return
         }
         if (!info.resume || !info.acceptingResponses || info.resume.mode === 'CHALLENGE') {
@@ -187,7 +224,11 @@ export default function HomeworkPlay({ token }: { token: string }) {
         setPhase('name')
       }
     })()
-  }, [loadSession, token])
+  }, [loadSession, token, updateLeaderboard])
+
+  useEffect(() => {
+    if (session?.acceptingResponses) preloadTowerEntrance()
+  }, [session?.acceptingResponses])
 
   useEffect(() => {
     if (phase !== 'play' || !play) return
@@ -200,25 +241,23 @@ export default function HomeworkPlay({ token }: { token: string }) {
   }, [index, phase, play])
 
   useEffect(() => {
-    if (phase !== 'play' || play?.mode !== 'CHALLENGE' || !play.questionStartedAt || !play.timeLimitMs) return
+    if (phase !== 'play' || busy || play?.mode !== 'CHALLENGE' || !play.questionStartedAt || !play.timeLimitMs) return
     const startedAt = Date.parse(play.questionStartedAt)
     const startedIso = play.questionStartedAt
     const questionId = play.currentQuestionId
     const limit = play.timeLimitMs
-    let timer = 0
     const tick = () => {
       const left = limit - (Date.now() - startedAt)
       setClockMs(left)
       const sameQuestion = playRef.current?.currentQuestionId === questionId && playRef.current.questionStartedAt === startedIso
       if (left <= 0 && sameQuestion) {
-        window.clearInterval(timer)
         timeoutRef.current()
       }
     }
+    const timer = window.setInterval(tick, 100)
     tick()
-    timer = window.setInterval(tick, 100)
     return () => window.clearInterval(timer)
-  }, [phase, play?.mode, play?.questionStartedAt, play?.timeLimitMs, play?.currentQuestionId])
+  }, [busy, phase, play?.mode, play?.questionStartedAt, play?.timeLimitMs, play?.currentQuestionId])
 
   useEffect(() => {
     if (phase !== 'play') return
@@ -233,22 +272,41 @@ export default function HomeworkPlay({ token }: { token: string }) {
     }
   }, [phase, token])
 
-  async function start(mode: Mode) {
+  function leavePractice() {
+    const current = playRef.current
+    if (current?.mode !== 'HOMEWORK' || busy || answerInFlight.current) return
+    const key = clientKey()
+    const local = readHomeworkTry<PlayState>(token, key)
+    if (local) rememberHomeworkTry(token, local.play, key, local.dirty, true)
+    setVerdict(null)
+    setPhase('name')
+  }
+
+  async function start(mode: StartMode) {
     setBusy(true)
     setError(null)
+    if (mode !== 'HOMEWORK') preloadTowerArt()
     try {
-      const state = await readJson<PlayState>(
+      const key = clientKey()
+      const local = mode === 'HOMEWORK' ? readHomeworkTry<PlayState>(token, key) : null
+      const practice = local && displayNameKey(local.play.studentName) === displayNameKey(name) ? local : null
+      const state = practice?.play ?? await readJson<PlayState>(
         await fetch(`/api/homework-session/${token}/attempts`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ studentName: name.trim(), clientKey: clientKey(), mode }),
+          body: JSON.stringify({ studentName: name.trim(), clientKey: key, mode }),
         })
       )
       if (state.mode === 'HOMEWORK' && state.status === 'IN_PROGRESS') {
-        rememberHomeworkTry(token, state, clientKey(), false)
+        rememberHomeworkTry(token, state, key, practice?.dirty ?? false)
       }
       if (state.mode === 'CHALLENGE' && state.status === 'IN_PROGRESS') {
-        rememberChallengeTry(token, state, [], clientKey())
+        const entrance: PlayState = { ...state, questionStartedAt: null, pendingTowerScene: { kind: 'intro', floor: 1 } }
+        rememberChallengeTry(token, entrance, [], key)
+        setPlay(entrance)
+        setClockMs(null)
+        setPhase('tower')
+        return
       }
       setPlay(state)
       if (state.status === 'FINISHED' && state.mode === 'HOMEWORK') {
@@ -271,8 +329,10 @@ export default function HomeworkPlay({ token }: { token: string }) {
     }
   }
 
-  function recordChallenge(current: PlayState, question: PublicQuestion, selectedAnswer: string, timedOut: boolean): PlayState {
-    const limit = current.timeLimitMs ?? frameForCorrect(current.correctCount).timeLimitMs
+  function recordChallenge(current: PlayState, question: PublicQuestion, selectedAnswer: string, timedOut: boolean) {
+    const { questionsPerFloor, goalCorrect, extraLifeAt } = towerRunRules(current.quick, current.towerVersion)
+    const currentFloor = floorForCorrect(current.correctCount, questionsPerFloor)
+    const limit = current.timeLimitMs ?? towerFrameForCorrect(current.correctCount, questionsPerFloor).timeLimitMs
     const grade = gradeChallengeTap({
       correctCount: current.correctCount,
       livesLeft: current.livesLeft ?? 1,
@@ -284,9 +344,47 @@ export default function HomeworkPlay({ token }: { token: string }) {
       timedOut,
       selectedAnswer,
       correctAnswer: question.correctAnswer,
+      extraLifeAt,
+      goalCorrect,
     })
+    const pendingTowerScene: TowerScene | undefined = grade.correct ? sceneAfterCorrect(grade.correctCount, questionsPerFloor)
+      : grade.endReason ? { kind: 'caught', floor: currentFloor } : undefined
+    const endReason = grade.endReason
+    let queue = current.queue.slice(1)
+    if (!endReason && queue.length === 0) {
+      queue = reshuffleAvoiding(
+        current.questions.map((item) => item.id),
+        question.id
+      )
+    }
+    const frame = towerFrameForCorrect(grade.correctCount, questionsPerFloor)
+    const { recentTimes, celebrations } = towerAnswerCelebrations(
+      grade.correct, grade.correctCount, current.recentAnswerTimes ?? [], grade.timeUsedMs,
+    )
+    const next: PlayState = {
+      ...current,
+      selections: [...current.selections, { questionId: question.id, selectedAnswer: grade.timedOut ? '' : selectedAnswer }],
+      currentQuestionId: endReason ? current.currentQuestionId : (queue[0] ?? null),
+      correctCount: grade.correctCount,
+      answeredCount: current.answeredCount + 1,
+      livesLeft: grade.livesLeft,
+      extraLifeGranted: grade.extraLifeGranted,
+      queue,
+      timeLimitMs: endReason ? current.timeLimitMs : frame.timeLimitMs,
+      flame: frame.flame,
+      shake: frame.shake,
+      durationMs: grade.durationMs,
+      status: endReason ? 'FINISHED' : 'IN_PROGRESS',
+      endReason,
+      reachedHundred: grade.reachedHundred,
+      timeToHundredMs: grade.timeToHundredMs,
+      questionStartedAt: null,
+      pendingTowerScene,
+      recentAnswerTimes: recentTimes,
+    }
+    const key = clientKey()
     const events = [
-      ...(readChallengeTry<PlayState>(token, clientKey())?.events ?? []),
+      ...(readChallengeTry<PlayState>(token, key)?.events ?? []),
       {
         questionId: question.id,
         selectedAnswer: grade.timedOut ? '' : selectedAnswer,
@@ -294,73 +392,67 @@ export default function HomeworkPlay({ token }: { token: string }) {
         timeUsedMs: grade.timeUsedMs,
       },
     ]
-    let queue = current.queue.slice(1)
-    if (!grade.endReason && queue.length === 0) {
-      queue = reshuffleAvoiding(
-        current.questions.map((item) => item.id),
-        question.id
-      )
-    }
-    const frame = frameForCorrect(grade.correctCount)
-    const next: PlayState = {
-      ...current,
-      selections: [...current.selections, { questionId: question.id, selectedAnswer: grade.timedOut ? '' : selectedAnswer }],
-      currentQuestionId: grade.endReason ? current.currentQuestionId : (queue[0] ?? null),
-      correctCount: grade.correctCount,
-      answeredCount: current.answeredCount + 1,
-      livesLeft: grade.livesLeft,
-      extraLifeGranted: grade.extraLifeGranted,
-      queue,
-      timeLimitMs: grade.endReason ? current.timeLimitMs : frame.timeLimitMs,
-      flame: frame.flame,
-      shake: frame.shake,
-      durationMs: grade.durationMs,
-      status: grade.endReason ? 'FINISHED' : 'IN_PROGRESS',
-      endReason: grade.endReason,
-      reachedHundred: grade.reachedHundred,
-      timeToHundredMs: grade.timeToHundredMs,
-    }
-    rememberChallengeTry(token, next, events, clientKey())
-    return next
+    rememberChallengeTry(token, next, events, key)
+    return { next, celebrations }
   }
 
-  async function revealChallenge(nextPlay: PlayState, save: Promise<PlayState | null> | null) {
+  async function revealChallenge(nextPlay: PlayState) {
     setVerdict(null)
+    if (nextPlay.pendingTowerScene) {
+      setPlay(nextPlay)
+      setClockMs(null)
+      setPhase('tower')
+      return
+    }
     if (nextPlay.status === 'FINISHED') {
       setPlay(nextPlay)
       setPhase('challenge-results')
-      const saved = await save
-      if (saved) {
-        setPlay(saved)
-        await loadSession()
-      }
+      queueFinishedChallenge(token, clientKey())
+      void updateLeaderboard()
       return
     }
     const revealed = { ...nextPlay, questionStartedAt: new Date().toISOString() }
-    const events = readChallengeTry<PlayState>(token, clientKey())?.events ?? []
-    rememberChallengeTry(token, revealed, events, clientKey())
+    const key = clientKey()
+    const events = readChallengeTry<PlayState>(token, key)?.events ?? []
+    rememberChallengeTry(token, revealed, events, key)
+    setClockMs(revealed.timeLimitMs)
     playRef.current = revealed
     setPlay(revealed)
+    setPhase('play')
+  }
+
+  async function finishTowerScene() {
+    const current = playRef.current
+    if (!current?.pendingTowerScene || completingCutscene.current) return
+    completingCutscene.current = true
+    setBusy(true)
+    try {
+      const next = { ...current, pendingTowerScene: undefined }
+      if (next.status === 'FINISHED') {
+        const events = readChallengeTry<PlayState>(token, clientKey())?.events ?? []
+        rememberChallengeTry(token, next, events, clientKey())
+      }
+      await revealChallenge(next)
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : 'The tower progress could not be saved.')
+      setPlay({ ...current, pendingTowerScene: undefined })
+      setPhase(current.status === 'FINISHED' ? 'challenge-results' : 'name')
+    } finally {
+      completingCutscene.current = false
+      setBusy(false)
+    }
   }
 
   async function choose(answer: string) {
     const current = playRef.current
-    if (!current || busy) return
+    if (!current || busy || answerInFlight.current || current.pendingTowerScene) return
     const questionIndex = indexRef.current
     const question = current.mode === 'HOMEWORK' ? current.questions[questionIndex] : current.questions.find((item) => item.id === current.currentQuestionId)
     if (!question) return
+    answerInFlight.current = true
     setBusy(true)
-    const correct = answer === question.correctAnswer
-    setVerdict({
-      selected: answer,
-      correct,
-      note: correct ? 'Correct!' : `Not quite. ${question.correctAnswer}`,
-    })
-    const blip = new Audio(correct ? '/audio/default/correct-sound.mp3' : '/audio/default/incorrect-sound.mp3')
-    blip.volume = 0.5
-    void blip.play().catch(() => undefined)
     let nextPlay = current
-    let challengeSave: Promise<PlayState | null> | null = null
+    let celebrations: TowerCelebration[] = []
     try {
       if (current.mode === 'HOMEWORK') {
         nextPlay = {
@@ -373,11 +465,30 @@ export default function HomeworkPlay({ token }: { token: string }) {
         rememberHomeworkTry(token, nextPlay, clientKey(), true)
         playRef.current = nextPlay
       } else {
-        nextPlay = recordChallenge(current, question, answer, false)
+        const recorded = recordChallenge(current, question, answer, false)
+        nextPlay = recorded.next
+        celebrations = recorded.celebrations
         playRef.current = nextPlay
-        if (nextPlay.status === 'FINISHED') challengeSave = submitChallengeTry<PlayState>(token, clientKey())
       }
-      await wait(correct ? 420 : 700)
+      const challenge = current.mode === 'CHALLENGE'
+      const correct = challenge ? nextPlay.correctCount > current.correctCount : answer === question.correctAnswer
+      const late = challenge && nextPlay.selections.at(-1)?.selectedAnswer === ''
+      const selected = late ? '' : answer
+      const note = late ? 'Time’s up' : correct ? 'Correct!' : `Correct answer: ${question.correctAnswer}`
+      const blip = new Audio(correct ? '/audio/default/correct-sound.mp3' : '/audio/default/incorrect-sound.mp3')
+      blip.volume = 0.5
+      void blip.play().catch(() => undefined)
+      if (celebrations.length) {
+        for (const { kind, label } of celebrations) {
+          setVerdict({ selected, note: null, reaction: kind, celebrationLabel: label })
+          await wait(CELEBRATION_MS)
+        }
+      } else {
+        const caught = nextPlay.pendingTowerScene?.kind === 'caught'
+        setVerdict({ selected, note, reaction: challenge && !correct && !caught ? 'scared' : undefined })
+        const feedbackMs = correct || caught ? 420 : challenge ? 700 : 2000
+        await wait(feedbackMs)
+      }
       setVerdict(null)
       if (current.mode === 'HOMEWORK') {
         const nextIndex = questionIndex + 1
@@ -392,7 +503,7 @@ export default function HomeworkPlay({ token }: { token: string }) {
           setIndex(nextIndex)
         }
       } else {
-        await revealChallenge(nextPlay, challengeSave)
+        await revealChallenge(nextPlay)
       }
     } catch (reason: unknown) {
       setError(reason instanceof Error ? reason.message : 'That answer was not saved.')
@@ -402,28 +513,28 @@ export default function HomeworkPlay({ token }: { token: string }) {
         setPhase('challenge-results')
       }
     } finally {
+      answerInFlight.current = false
       setBusy(false)
     }
   }
   async function timeout() {
     const current = playRef.current
-    if (!current || current.mode !== 'CHALLENGE' || !current.currentQuestionId || busy || timingOut.current) return
+    if (!current || current.mode !== 'CHALLENGE' || !current.currentQuestionId || busy || answerInFlight.current || current.pendingTowerScene) return
     const question = current.questions.find((item) => item.id === current.currentQuestionId)
     if (!question) return
-    timingOut.current = true
+    answerInFlight.current = true
     setBusy(true)
-    setVerdict({ selected: '', correct: false, note: 'Time’s up' })
     try {
-      await wait(420)
-      const nextPlay = recordChallenge(current, question, '', true)
+      const { next: nextPlay } = recordChallenge(current, question, '', true)
+      setVerdict({ selected: '', note: 'Time’s up', reaction: nextPlay.pendingTowerScene?.kind === 'caught' ? undefined : 'scared' })
       playRef.current = nextPlay
-      const challengeSave = nextPlay.status === 'FINISHED' ? submitChallengeTry<PlayState>(token, clientKey()) : null
-      await revealChallenge(nextPlay, challengeSave)
+      await wait(420)
+      await revealChallenge(nextPlay)
     } catch (reason: unknown) {
       setError(reason instanceof Error ? reason.message : 'The clock could not be saved.')
       setVerdict(null)
     } finally {
-      timingOut.current = false
+      answerInFlight.current = false
       setBusy(false)
     }
   }
@@ -432,14 +543,22 @@ export default function HomeworkPlay({ token }: { token: string }) {
   }
 
   const scene = sceneThemeId(session?.theme)
-  const palette = screenPalette(scene)
   const background = sceneBackgroundUrl(scene)
+  const { questionsPerFloor, goalCorrect } = towerRunRules(play?.quick, play?.towerVersion)
+  const towerFloor = phase === 'play' && play?.mode === 'CHALLENGE' ? floorForCorrect(play.correctCount, questionsPerFloor) : null
+  const towerLevel = towerFloor === null ? null : TOWER_FLOORS[towerFloor - 1]
+  const towerSky = sceneBackgroundUrl('default')
+  const palette = screenPalette(towerLevel ? 'default' : scene)
+  const pageBackground = sceneShell(towerLevel ? towerSky : background)
   const question = play
     ? play.mode === 'HOMEWORK'
       ? play.questions[index]
       : play.questions.find((item) => item.id === play.currentQuestionId)
     : undefined
-  const challengeFrame = play?.mode === 'CHALLENGE' ? frameForCorrect(play.correctCount) : null
+  const correctFeedback = verdict?.selected && verdict.selected === question?.correctAnswer
+  const correctOnFloor = play?.mode === 'CHALLENGE'
+    ? play.correctCount % questionsPerFloor + (correctFeedback ? 1 : 0)
+    : 0
   const leaderboard = session?.showLeaderboard
     ? session.leaderboard.map((row) => ({
         name: row.studentName,
@@ -448,7 +567,7 @@ export default function HomeworkPlay({ token }: { token: string }) {
     : null
 
   return (
-    <div className="min-h-screen" style={sceneShell(background)}>
+    <div className="min-h-screen" style={pageBackground}>
       {error ? <p className="mx-auto mt-3 max-w-md rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : null}
       {phase === 'loading' || !session ? <p className="px-5 pt-16 text-center font-semibold" style={{ color: palette.ink }}>Loading…</p> : null}
       {phase === 'name' && session ? (
@@ -460,10 +579,20 @@ export default function HomeworkPlay({ token }: { token: string }) {
           name={name}
           closed={!session.acceptingResponses}
           busy={busy}
-          canChallenge={session.finishedHomework}
+          leaderboard={leaderboard}
+          leaderboardUpdate={leaderboardUpdate}
+          onRetryLeaderboard={() => void updateLeaderboard()}
           onName={setName}
           onStartQuiz={() => void start('HOMEWORK')}
-          onStartChallenge={() => void start('CHALLENGE')}
+          onStartQuickChallenge={() => void start('QUICK_CHALLENGE')}
+        />
+      ) : null}
+      {phase === 'tower' && play?.pendingTowerScene ? (
+        <TowerCutscene
+          key={`${play.attemptId}:${play.pendingTowerScene.kind}:${play.pendingTowerScene.floor}`}
+          scene={play.pendingTowerScene}
+          sky={play.pendingTowerScene.kind === 'intro' ? background : towerSky}
+          onComplete={() => void finishTowerScene()}
         />
       ) : null}
       {phase === 'play' && session && play && question ? (
@@ -471,9 +600,9 @@ export default function HomeworkPlay({ token }: { token: string }) {
           palette={palette}
           title={session.title}
           dueLabel={formatDue(session.dueAt)}
-          progressLabel={play.mode === 'HOMEWORK' ? `${index + 1}/${play.questions.length}` : `${play.correctCount}`}
-          filled={play.mode === 'HOMEWORK' ? index + 1 : Math.min(10, Math.floor(play.correctCount / 10))}
-          total={play.mode === 'HOMEWORK' ? play.questions.length : 10}
+          progressLabel={play.mode === 'HOMEWORK' ? `${index + 1}/${play.questions.length}` : `${correctOnFloor}/${questionsPerFloor} correct`}
+          filled={play.mode === 'HOMEWORK' ? index + 1 : correctOnFloor}
+          total={play.mode === 'HOMEWORK' ? play.questions.length : questionsPerFloor}
           imageUrl={question.imageUrl}
           question={question.question}
           answers={question.answers}
@@ -482,8 +611,22 @@ export default function HomeworkPlay({ token }: { token: string }) {
           note={verdict?.note ?? null}
           lives={play.mode === 'CHALLENGE' ? play.livesLeft : null}
           timerRatio={play.mode === 'CHALLENGE' && play.timeLimitMs ? Math.max(0, (clockMs ?? play.timeLimitMs) / play.timeLimitMs) : null}
-          shake={Boolean(challengeFrame && shouldShake(challengeFrame.seconds) && (clockMs ?? play.timeLimitMs ?? 0) > 0)}
+          shake={Boolean(towerLevel?.hazards.includes('shake') && !busy)}
           busy={busy}
+          tower={towerLevel && towerFloor !== null ? {
+            number: towerFloor,
+            color: towerLevel.color,
+            name: towerLevel.name,
+            effects: (
+              <TowerQuizEffects
+                key={towerFloor}
+                floor={towerFloor}
+                reaction={verdict?.reaction ?? null}
+                label={verdict?.celebrationLabel}
+              />
+            ),
+          } : undefined}
+          onBack={play.mode === 'HOMEWORK' ? leavePractice : undefined}
           onChoose={(answer) => void choose(answer)}
         />
       ) : null}
@@ -492,14 +635,18 @@ export default function HomeworkPlay({ token }: { token: string }) {
           palette={palette}
           title={session.title}
           dueLabel={formatDue(session.dueAt)}
-          score={phase === 'homework-results' ? quizPercent(play.percentage) : `${play.correctCount}`}
+          score={phase === 'homework-results' ? quizPercent(play.percentage) : String(play.correctCount)}
+          scoreGoal={play.quick ? goalCorrect : undefined}
           mode={phase === 'homework-results' ? 'homework' : 'challenge'}
           misses={phase === 'homework-results' ? (play.results ?? []).filter((answer) => !answer.correct) : []}
           canRetry={session.acceptingResponses}
           busy={busy}
           onAgain={() => void start('HOMEWORK')}
-          onChallenge={() => void start('CHALLENGE')}
+          onChallenge={() => void start('QUICK_CHALLENGE')}
+          onBack={play.quick ? () => setPhase('name') : undefined}
           leaderboard={leaderboard}
+          leaderboardUpdate={leaderboardUpdate}
+          onRetryLeaderboard={() => void updateLeaderboard()}
         />
       ) : null}
     </div>

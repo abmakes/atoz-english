@@ -1,0 +1,72 @@
+.cutscene {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  background-color: #4da4d6;
+  animation: settle var(--scene-duration) linear both;
+}
+
+.stage {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sceneCaption {
+  position: absolute;
+  inset: auto 1rem max(1.2rem, env(safe-area-inset-bottom));
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  margin-inline: auto;
+  padding: .48rem 1.25rem .54rem;
+  border: 2px solid #eece8b;
+  border-radius: 1.15rem;
+  background: #fff8e6;
+  color: #2c4837;
+  text-align: center;
+  box-shadow: 0 4px 0 #30231480;
+}
+
+.sceneCaption p { font-size: .78rem; font-weight: 700; }
+.sceneCaption strong { display: block; font-size: 1.15rem; line-height: 1.3; }
+.arrivalCaption { animation: reveal 240ms ease 2050ms both; }
+.chaseCaption { animation: reveal 180ms ease 3230ms both; }
+
+.caughtScene { animation: none; }
+
+.blackout {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  animation: blackout var(--scene-duration) linear both;
+}
+
+.effects {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes settle {
+  0%, 94% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes blackout {
+  0%, 62% { opacity: 0; }
+  79%, 100% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrivalCaption, .chaseCaption { animation-name: none; }
+}

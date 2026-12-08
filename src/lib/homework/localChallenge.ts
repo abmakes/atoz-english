@@ -9,6 +9,8 @@ type StorableTry = {
   selections: { questionId: string; selectedAnswer: string }[]
   startedAt: string
   queue: string[]
+  quick?: boolean
+  towerVersion?: number
   currentQuestionId: string | null
 }
 
@@ -56,43 +58,59 @@ export function rememberChallengeTry<T extends StorableTry>(
   window.localStorage.setItem(storageKey(token), JSON.stringify(next))
 }
 
-export function clearChallengeTry(token: string): void {
-  window.localStorage.removeItem(storageKey(token))
+type PendingScore = {
+  studentName: string
+  clientKey: string
+  startedAt: string
+  quick?: boolean
+  towerVersion?: number
+  events: ChallengeEvent[]
 }
 
-const inflight = new Map<string, Promise<unknown>>()
+const scorePrefix = (token: string, clientKey: string) => `playtoz-challenge-score:${token}:${clientKey}:`
 
-/** One database write for a finished challenge run. */
-export async function submitChallengeTry<T extends StorableTry>(token: string, clientKey: string): Promise<T | null> {
-  const pending = inflight.get(storageKey(token))
-  if (pending) return pending as Promise<T | null>
-  const promise = postChallengeTry<T>(token, clientKey)
-  inflight.set(storageKey(token), promise)
-  try {
-    return await promise
-  } finally {
-    inflight.delete(storageKey(token))
-  }
+export function queueFinishedChallenge(token: string, clientKey: string): void {
+  const stored = readChallengeTry(token, clientKey)
+  if (!stored || stored.play.status !== 'FINISHED' || !stored.events.length) return
+  const { studentName, startedAt, quick, towerVersion } = stored.play
+  const score: PendingScore = { studentName, clientKey, startedAt, quick, towerVersion, events: stored.events }
+  const storage = window.localStorage
+  // Save the score separately before releasing the slot for the next attempt.
+  storage.setItem(scorePrefix(token, clientKey) + startedAt, JSON.stringify(score))
+  storage.removeItem(storageKey(token))
 }
 
-async function postChallengeTry<T extends StorableTry>(token: string, clientKey: string): Promise<T | null> {
-  const stored = readChallengeTry<T>(token, clientKey)
-  if (!stored || stored.play.status !== 'FINISHED' || stored.events.length === 0) return null
+const inflight = new Map<string, Promise<void>>()
+
+async function postScore(token: string, key: string, body: string): Promise<void> {
   const response = await fetch(`/api/homework-session/${token}/challenge`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      studentName: stored.play.studentName,
-      clientKey,
-      startedAt: stored.play.startedAt,
-      events: stored.events,
-    }),
+    body,
     keepalive: true,
   })
-  const payload = await response.json().catch(() => ({}))
   if (!response.ok) {
+    const payload = await response.json().catch(() => ({}))
     throw new Error(typeof payload?.error === 'string' ? payload.error : 'That challenge could not be saved.')
   }
-  clearChallengeTry(token)
-  return (payload.data ?? payload) as T
+  window.localStorage.removeItem(key)
+}
+
+/** Retry queued scores without reading or modifying the active attempt. */
+export async function syncChallengeScores(token: string, clientKey: string): Promise<boolean> {
+  const storage = window.localStorage
+  const prefix = scorePrefix(token, clientKey)
+  const pending = Object.keys(storage).filter((key) => key.startsWith(prefix))
+  const results = await Promise.allSettled(pending.map((key) => {
+    const active = inflight.get(key)
+    if (active) return active
+    const body = storage.getItem(key)
+    if (!body) return
+    const request = postScore(token, key, body).finally(() => inflight.delete(key))
+    inflight.set(key, request)
+    return request
+  }))
+  const failure = results.find((result) => result.status === 'rejected')
+  if (failure) throw failure.reason
+  return pending.length > 0
 }
