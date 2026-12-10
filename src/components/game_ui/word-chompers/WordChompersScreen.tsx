@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Application } from 'pixi.js'
 import { WordChompersGame } from '@/lib/pixi-games/word-chompers/WordChompersGame'
-import { SentenceSwimGuide, SentenceSwimResults } from './SentenceSwimPanels'
+import { SentenceSwimGuide, SentenceSwimResults, SentenceSwimRoundResults } from './SentenceSwimPanels'
 import {
   type BiteKind,
   type ChomperMode,
@@ -16,6 +16,7 @@ import {
   SWIM_ROUND_SECONDS,
   type SwimInput,
   type SwimMatchSettings,
+  type SwimRoundResult,
   type SwimScore,
 } from '@/lib/pixi-games/word-chompers/round'
 import { swimFrames } from '@/lib/pixi-games/word-chompers/swimContent'
@@ -57,6 +58,7 @@ export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
   const copy = COPY[mode]
   const [phase, setPhase] = useState<'setup' | 'guide' | 'play' | 'results'>('setup')
   const [swimRound, setSwimRound] = useState(1)
+  const [swimRoundResult, setSwimRoundResult] = useState<SwimRoundResult | null>(null)
   const [swimScores, setSwimScores] = useState<SwimScore[]>([])
   const [focus, setFocus] = useState<GrammarFocus>('present-simple')
   const [biteKind, setBiteKind] = useState<BiteKind>('verb')
@@ -76,6 +78,7 @@ export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
     gameRef.current?.destroy()
     gameRef.current = null
     setConfirmLeave(false)
+    setSwimRoundResult(null)
     setPhase('setup')
     setStatus('')
   }, [])
@@ -83,6 +86,7 @@ export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
   const startSwim = () => {
     setStatus('')
     setSwimRound(1)
+    setSwimRoundResult(null)
     setPhase('play')
   }
 
@@ -120,7 +124,11 @@ export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
         { mode, focus, biteKind, players, sounds: soundsRef.current, swimInput, swimMatchSettings },
         {
           onStatus: setStatus,
-          onSwimRound: setSwimRound,
+          onSwimRound: (round) => {
+            setSwimRound(round)
+            setSwimRoundResult(null)
+          },
+          onSwimRoundResult: setSwimRoundResult,
           onSwimComplete: (scores) => {
             setSwimScores(scores)
             setStatus(`Swim complete. All ${swimMatchSettings.rounds} rounds finished.`)
@@ -368,6 +376,14 @@ export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
             <SoundButton sounds={sounds} onClick={() => setSounds((value) => !value)} />
           </div>
           <div ref={mountRef} className="relative min-h-0 flex-1 overflow-hidden" />
+          {swimRoundResult && !confirmLeave && (
+            <SentenceSwimRoundResults
+              result={swimRoundResult}
+              rounds={swimMatchSettings.rounds}
+              onNext={() => gameRef.current?.advanceSwimRound()}
+              onBack={() => setConfirmLeave(true)}
+            />
+          )}
           {confirmLeave ? (
             <div className="absolute inset-0 z-30 grid place-items-center bg-[#114257]/35 px-4">
               <div className="neo-card w-full max-w-sm bg-white p-5" role="dialog" aria-labelledby="leave-title">

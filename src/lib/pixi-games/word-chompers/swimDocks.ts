@@ -9,6 +9,7 @@ export interface SwimDock {
 }
 
 export const SWIM_SLOT_EDGE = 24
+export const SWIM_DOCK_MARGIN = 8
 
 const CORNERS = {
   2: [[0, 1], [1, 0]],
@@ -18,7 +19,7 @@ const CORNERS = {
 
 export function swimDocksFor(width: number, height: number, players: PlayerCount): SwimDock[] {
   const radius = Math.min(66, Math.min(width, height) * 0.14)
-  const inset = radius + 8
+  const inset = radius + SWIM_DOCK_MARGIN
   return CORNERS[players].map(([right, bottom]) => {
     const x = right ? width - inset : inset
     const y = bottom ? height - inset : inset

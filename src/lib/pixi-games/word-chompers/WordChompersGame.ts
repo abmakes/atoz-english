@@ -1,8 +1,8 @@
 import {
   Application,
   Assets,
-  Circle,
   Container,
+  DisplacementFilter,
   Graphics,
   Rectangle,
   Sprite,
@@ -10,6 +10,7 @@ import {
   type FederatedPointerEvent,
   Texture,
   type Ticker,
+  TilingSprite,
 } from 'pixi.js'
 import { ensureFontIsLoaded } from '@/lib/pixi-engine/utils/ensureFontIsLoaded'
 import type { GrammarFocus } from '@/lib/pixi-games/sentence-builder/content'
@@ -22,8 +23,9 @@ import {
   type PlayerCount,
 } from './content'
 import { swimFrames, type SwimFrame } from './swimContent'
-import { SWIM_SLOT_EDGE, drawSwimDocks, keepOutOfSwimDocks, swimDocksFor, type SwimDock } from './swimDocks'
+import { SWIM_DOCK_MARGIN, SWIM_SLOT_EDGE, drawSwimDocks, keepOutOfSwimDocks, swimDocksFor, type SwimDock } from './swimDocks'
 import { SWIM_CRATE_IMAGE, SWIM_PICKUP_MS, SWIM_POWER_MS, SWIM_POWERUPS, type SwimPowerup } from './swimPowerups'
+import { SwimWake } from './swimWake'
 import {
   BITE_ROUND_MS,
   BITE_ROUNDS,
@@ -39,6 +41,7 @@ import {
   takeRoundQueue,
   type SwimInput,
   type SwimMatchSettings,
+  type SwimRoundResult,
   type SwimScore,
   type TableEdge,
 } from './round'
@@ -56,6 +59,8 @@ export const PLAYER_COLORS = [0xff6b6b, 0x14919b, 0xe09b12, 0x7c5cbf]
 const SWIM_FILE_IDS = [0, 1, 2, 3, 5] as const
 const SWIM_POSE = [0, 2, 1, 3, 5, 3, 2] as const
 const SWIM_FRAME_MS = 150
+const SWIM_WAVE_OVERLAY = '/images/sentence_swim/wave_overlay.png'
+const SWIM_DISPLACEMENT_MAP = '/images/sentence_swim/displacement_map.png'
 /** Bite poses in `public/images/sentence_swim`, played once on contact. */
 const BITE_FILE_IDS = [0, 1, 2] as const
 const BITE_FRAME_MS = 100
@@ -146,7 +151,7 @@ interface Chomper {
   x: number
   y: number
   thrusting: boolean
-  pointerId: number
+  swimPointer: { id: number; x: number; y: number } | null
   seq: string[]
   built: number
   totalBuilt: number
@@ -178,6 +183,7 @@ export interface WordChompersOptions {
 export interface WordChompersHooks {
   onStatus?: (text: string) => void
   onSwimRound?: (round: number) => void
+  onSwimRoundResult?: (result: SwimRoundResult) => void
   onSwimComplete?: (scores: SwimScore[]) => void
 }
 
@@ -232,14 +238,18 @@ export class WordChompersGame {
   private players: Chomper[] = []
   private flying: { view: Container; player: Chomper; t0: number; fromX: number; fromY: number }[] = []
   private audioContext: AudioContext | null = null
+  private swimControlListeners?: AbortController
   private readonly onKeyDown = (event: KeyboardEvent) => this.handleKey(event, true)
   private readonly onKeyUp = (event: KeyboardEvent) => this.handleKey(event, false)
 
   private bg!: Graphics
   private bubbles!: Graphics
   private currents!: Container
+  private swimWake?: SwimWake
   private dockArt!: Graphics
   private water?: Sprite
+  private waves?: { crests: TilingSprite; reflections: TilingSprite }
+  private waveDisplacement?: { sprite: Sprite; filter: DisplacementFilter }
   private world!: Container
   private hud!: Container
   private clueTop!: Container
@@ -277,9 +287,20 @@ export class WordChompersGame {
     this.handleResize = () => {
       if (!this.destroyed && this.built) this.layout()
     }
-    if (options.mode === 'swim' && options.swimInput === 'keyboard') {
-      window.addEventListener('keydown', this.onKeyDown)
-      window.addEventListener('keyup', this.onKeyUp)
+    if (options.mode === 'swim') {
+      this.swimControlListeners = new AbortController()
+      const { signal } = this.swimControlListeners
+      const canvas = app.canvas
+      canvas.addEventListener('pointerdown', this.onSwimPointerDown, { signal })
+      canvas.addEventListener('pointermove', this.onSwimPointerMove, { signal })
+      canvas.addEventListener('pointerup', this.onSwimPointerEnd, { signal })
+      canvas.addEventListener('pointercancel', this.onSwimPointerEnd, { signal })
+      canvas.addEventListener('lostpointercapture', this.onSwimPointerEnd, { signal })
+      window.addEventListener('blur', this.resetSwimControls, { signal })
+      if (options.swimInput === 'keyboard') {
+        window.addEventListener('keydown', this.onKeyDown, { signal })
+        window.addEventListener('keyup', this.onKeyUp, { signal })
+      }
     }
   }
 
@@ -287,10 +308,11 @@ export class WordChompersGame {
     await ensureFontIsLoaded('Grandstander', '700 32px')
     if (this.destroyed) return
     this.resolution = Math.min(window.devicePixelRatio || 1, 2)
-    await this.loadSwimTextures()
+    const waterTextures = await this.loadSwimTextures()
     if (this.destroyed) return
     this.prepareQueue()
     this.buildStage()
+    if (waterTextures) this.buildSwimWaves(...waterTextures)
     this.buildPlayers()
     this.layout()
     this.app.renderer.on('resize', this.handleResize)
@@ -306,8 +328,8 @@ export class WordChompersGame {
     if (this.ticking) this.app.ticker.remove(this.handleTick)
     if (this.built) this.app.renderer.off('resize', this.handleResize)
     this.app.stage.removeAllListeners()
-    window.removeEventListener('keydown', this.onKeyDown)
-    window.removeEventListener('keyup', this.onKeyUp)
+    this.swimControlListeners?.abort()
+    this.resetSwimControls()
     window.speechSynthesis?.cancel()
     void this.audioContext?.close()
     if (!this.built) {
@@ -317,8 +339,11 @@ export class WordChompersGame {
     this.bg.destroy()
     this.bubbles.destroy()
     this.currents.destroy({ children: true })
+    this.swimWake?.destroy()
     this.dockArt.destroy()
     this.water?.destroy({ texture: true, textureSource: true })
+    this.waveDisplacement?.filter.destroy()
+    this.waveDisplacement?.sprite.destroy()
     this.world.destroy({ children: true })
     this.hud.destroy({ children: true })
     this.releaseSwimTextures()
@@ -329,6 +354,10 @@ export class WordChompersGame {
     const textures = new Map<number, Texture>()
     const bites: Texture[] = []
     const crate = Assets.load<Texture>(SWIM_CRATE_IMAGE).catch(() => null)
+    const water = Promise.all([
+      Assets.load<Texture>(SWIM_WAVE_OVERLAY).catch(() => null),
+      Assets.load<Texture>(SWIM_DISPLACEMENT_MAP).catch(() => null),
+    ])
     const frameUrls = SWIM_FILE_IDS.map((id) => `/images/sentence_swim/frame_${String(id).padStart(4, '0')}.png`)
     const biteUrls = BITE_FILE_IDS.map((id) => `/images/sentence_swim/BITE_${String(id).padStart(4, '0')}.png`)
     this.swimTextureUrls = [...frameUrls, ...biteUrls]
@@ -350,8 +379,10 @@ export class WordChompersGame {
     }
     this.swimTextures = textures
     this.biteTextures = bites
-    const crateTexture = await crate
-    if (!this.destroyed) this.swimCrateTexture = crateTexture
+    const [crateTexture, waterTextures] = await Promise.all([crate, water])
+    if (this.destroyed) return
+    this.swimCrateTexture = crateTexture
+    return waterTextures
   }
 
   private releaseSwimTextures() {
@@ -375,14 +406,17 @@ export class WordChompersGame {
 
   setPaused(paused: boolean) {
     this.paused = paused
-    if (paused) {
-      for (const player of this.players) {
-        player.thrusting = false
-        player.jx = 0
-        player.jy = 0
-        player.knob?.position.set(0, 0)
-      }
-    }
+    if (paused) this.resetSwimControls()
+  }
+
+  advanceSwimRound() {
+    if (this.destroyed || this.paused || this.options.mode !== 'swim' || this.phase !== 'toast') return
+    this.advanceRound()
+  }
+
+  private advanceRound() {
+    this.roundIndex += 1
+    this.beginRound()
   }
 
   private prepareQueue() {
@@ -397,11 +431,18 @@ export class WordChompersGame {
     this.bg = new Graphics()
     this.bubbles = new Graphics()
     this.currents = new Container()
+    this.currents.eventMode = 'none'
     this.dockArt = new Graphics()
     this.world = new Container()
     this.world.sortableChildren = true
     this.hud = new Container()
-    this.app.stage.addChild(this.bg, this.currents, this.bubbles, this.dockArt, this.world, this.hud)
+    this.app.stage.addChild(this.bg, this.currents)
+    if (this.options.mode === 'swim') {
+      this.swimWake = new SwimWake()
+      this.swimWake.eventMode = 'none'
+      this.app.stage.addChild(this.swimWake)
+    }
+    this.app.stage.addChild(this.bubbles, this.dockArt, this.world, this.hud)
     this.app.stage.eventMode = 'static'
     this.app.stage.on('pointerdown', (event) => this.onTap(event))
 
@@ -474,10 +515,9 @@ export class WordChompersGame {
       badge.addChild(badgeBg, badgeText)
 
       const joy = new Container()
-      joy.eventMode = swim ? 'static' : 'none'
+      joy.eventMode = 'none'
       joy.visible = swim
       joy.zIndex = 5
-      joy.hitArea = new Circle(0, 0, 54)
       const joyBg = new Graphics()
       const keyLabel = this.makeLabel('', 14)
       const knob = keyboard ? null : new Graphics()
@@ -517,7 +557,7 @@ export class WordChompersGame {
         x: 0,
         y: 0,
         thrusting: false,
-        pointerId: -1,
+        swimPointer: null,
         seq: [],
         built: 0,
         totalBuilt: 0,
@@ -539,7 +579,6 @@ export class WordChompersGame {
       drawHeadingDots(heading, color, sprite ? Math.round(390 * SWIM_SPRITE_SCALE) + 6 : 46)
       heading.visible = swim
       this.paintBadge(player)
-      joy.on('pointerdown', (event) => (keyboard ? this.onHoldDown(player, event) : this.onJoyDown(player, event)))
       this.world.addChild(view, badge, joy, slots)
       this.players.push(player)
     })
@@ -565,6 +604,7 @@ export class WordChompersGame {
     const width = this.app.screen.width
     const height = this.app.screen.height
     if (width < 10 || height < 10) return
+    if (width !== this.lastW || height !== this.lastH) this.swimWake?.reset()
     const wasCompact = this.compact
     this.compact = this.options.mode === 'swim' && (Math.min(width, height) < 560 || width < 500)
     this.stretch = Math.max(120, Math.min(190, Math.min(width, height) * 0.34))
@@ -573,7 +613,8 @@ export class WordChompersGame {
     const seats = SEATS[this.options.players]
     this.swimDocks = swim ? swimDocksFor(width, height, this.options.players) : []
     if (swim) {
-      this.joyRadius = Math.min(37, this.swimDocks[0].radius * 0.64)
+      const dockRadius = this.swimDocks[0].radius
+      this.joyRadius = this.options.swimInput === 'keyboard' ? Math.min(37, dockRadius * 0.64) : dockRadius
       drawSwimDocks(this.dockArt, this.swimDocks)
     }
     this.players.forEach((player, index) => {
@@ -591,7 +632,7 @@ export class WordChompersGame {
       player.anchorY = homeY
       if (dock) {
         player.joy.position.set(dock.x, dock.y)
-        player.joy.rotation = EDGE_ROTATION[player.edge]
+        if (this.options.swimInput === 'keyboard') player.joy.rotation = EDGE_ROTATION[player.edge]
         this.paintButton(player, this.joyRadius)
         if (this.swimFrame && wasCompact !== this.compact) this.syncSlots(player)
         else this.placeSlots(player)
@@ -659,6 +700,38 @@ export class WordChompersGame {
     } else {
       this.bg.rect(0, 0, width, height).fill(0x48c5dc)
     }
+    this.layoutSwimWaves(width, height)
+    this.bubbles.visible = true
+    this.drawWaterDetails()
+  }
+
+  private buildSwimWaves(wave: Texture | null, displacement: Texture | null) {
+    if (!wave) return
+    const crests = new TilingSprite({ texture: wave, alpha: 0.9 })
+    const reflections = new TilingSprite({ texture: wave, alpha: 0.43, tileRotation: -0.48 })
+    this.waves = { crests, reflections }
+    this.currents.addChild(reflections, crests)
+
+    if (displacement) {
+      const sprite = new Sprite({ texture: displacement, eventMode: 'none' })
+      const filter = new DisplacementFilter({ sprite, scale: { x: 28, y: 18 } })
+      this.waveDisplacement = { sprite, filter }
+      this.app.stage.addChildAt(sprite, this.app.stage.getChildIndex(this.currents))
+      this.currents.filters = [filter]
+    }
+  }
+
+  private layoutSwimWaves(width: number, height: number) {
+    if (this.waves) {
+      const scale = Math.max(0.46, Math.min(1, Math.min(width, height) / 700))
+      this.waves.crests.setSize(width, height)
+      this.waves.crests.tileScale.set(scale)
+      this.waves.reflections.setSize(width, height)
+      this.waves.reflections.tileScale.set(scale * 0.78)
+      // Keep the map over the entire viewport as it drifts.
+      this.waveDisplacement?.sprite.setSize(width + 160, height + 128)
+      return
+    }
     for (const child of this.currents.removeChildren()) child.destroy()
     const ripples = new Graphics()
     const step = Math.max(74, Math.min(width, height) * 0.17)
@@ -675,14 +748,19 @@ export class WordChompersGame {
       }
     }
     this.currents.addChild(ripples)
-    this.bubbles.visible = true
-    this.drawBubbles()
   }
 
-  private drawBubbles() {
+  private drawWaterDetails() {
     const width = this.app.screen.width
     const height = this.app.screen.height
-    this.currents.position.set(Math.sin(this.now / 2500) * 24, Math.cos(this.now / 1800) * 9)
+    if (this.waves) {
+      const time = this.now / 1000
+      this.waves.crests.tilePosition.set(time * 11, time * 5)
+      this.waves.reflections.tilePosition.set(106 - time * 7, 64 - time * 4)
+      this.waveDisplacement?.sprite.position.set(-80 + Math.sin(time * 0.45) * 68, -64 + Math.cos(time * 0.37) * 52)
+    } else {
+      this.currents.position.set(Math.sin(this.now / 2500) * 24, Math.cos(this.now / 1800) * 9)
+    }
     this.bubbles.clear()
     const seeds = [
       [0.18, 0.3, 4],
@@ -730,8 +808,8 @@ export class WordChompersGame {
     const bg = player.joy.children[0] as Graphics
     bg.clear()
     const keyboard = this.options.swimInput === 'keyboard'
-    const pressed = player.thrusting
     if (keyboard) {
+      const pressed = player.thrusting || player.swimPointer !== null
       bg.circle(0, 0, radius)
         .fill({ color: pressed ? player.color : 0xffffff, alpha: 0.94 })
         .stroke({ width: 3, color: player.color })
@@ -743,11 +821,9 @@ export class WordChompersGame {
       player.keyLabel.text = ''
       if (player.knob) {
         player.knob.clear()
-        player.knob.circle(0, 0, Math.max(10, radius * 0.36)).fill(player.color)
+        player.knob.circle(0, 0, radius * 0.34).fill(player.color)
       }
     }
-    player.joy.hitArea = new Circle(0, 0, radius + 6)
-    player.joy.eventMode = this.options.mode === 'swim' ? 'static' : 'none'
   }
 
   private placeClue(card: Container, shadow: Graphics, bg: Graphics, title: Text, top: boolean) {
@@ -780,6 +856,7 @@ export class WordChompersGame {
 
   private beginRound() {
     if (this.destroyed) return
+    this.swimWake?.reset()
     const total = this.options.mode === 'bite' ? this.biteQueue.length : this.swimQueue.length
     if (this.roundIndex >= total) {
       this.showFinal()
@@ -801,9 +878,6 @@ export class WordChompersGame {
       player.mouth = 0
       player.stunUntil = 0
       player.missUntil = 0
-      player.jx = 0
-      player.jy = 0
-      player.knob?.position.set(0, 0)
       player.view.alpha = 1
       player.view.visible = true
       player.badge.visible = true
@@ -816,7 +890,6 @@ export class WordChompersGame {
         player.touchedOpponents.clear()
         player.choices = []
         player.lockUntil = 0
-        player.thrusting = false
         player.biteStarted = -1
         player.x = player.anchorX
         player.y = player.anchorY
@@ -1070,10 +1143,11 @@ export class WordChompersGame {
       this.bannerUntil = null
     }
     if (this.options.mode === 'swim') {
-      this.drawBubbles()
+      this.drawWaterDetails()
       this.drawTimer()
     }
     this.placePlayers(dt)
+    this.swimWake?.draw(this.now)
 
     if (this.phase === 'countdown') {
       this.drawCountdown()
@@ -1088,10 +1162,7 @@ export class WordChompersGame {
     }
     if (this.phase === 'toast') {
       if (this.options.mode === 'swim') this.updateFlies()
-      if (this.now >= this.phaseUntil) {
-        this.roundIndex += 1
-        this.beginRound()
-      }
+      if (this.now >= this.phaseUntil) this.advanceRound()
       return
     }
     if (this.phase === 'bite') {
@@ -1107,6 +1178,7 @@ export class WordChompersGame {
   private placePlayers(dt: number) {
     const width = this.app.screen.width
     const height = this.app.screen.height
+    const actor = this.options.mode === 'swim' ? (this.compact ? 0.72 : 0.64) : 1
     let refill = false
     for (const player of this.players) {
       let swimming = false
@@ -1117,7 +1189,7 @@ export class WordChompersGame {
         const radioactive = this.now < player.powerUntil.radioactive
         const speed = Math.min(width, height) * SWIM_SPEED[this.options.swimInput] * (radioactive ? 1.2 : 1)
         if (keyboard) {
-          const moving = !stunned && player.thrusting
+          const moving = !stunned && (player.thrusting || player.swimPointer !== null)
           swimming = moving
           if (moving) {
             player.x += Math.cos(player.dir) * speed * dt
@@ -1126,7 +1198,7 @@ export class WordChompersGame {
             player.dir += ROTATION_SPEED * (radioactive ? 1.5 : 1) * dt
           }
         } else {
-          const pushed = Math.hypot(player.jx, player.jy) > 0.12
+          const pushed = player.jx !== 0 || player.jy !== 0
           swimming = !stunned && pushed
           if (swimming) {
             player.dir = Math.atan2(player.jy, player.jx)
@@ -1138,7 +1210,17 @@ export class WordChompersGame {
         keepOutOfSwimDocks(player, this.swimDocks, 8, {
           minX: edge, maxX: width - edge, minY: edge, maxY: height - edge,
         }, previous)
-        this.paintButton(player, this.joyRadius)
+        if (swimming && Math.hypot(player.x - previous.x, player.y - previous.y) > 0.25) {
+          const tail = player.sprite ? 370 * SWIM_SPRITE_SCALE * actor + 5 : 32
+          this.swimWake?.leaveRipple(
+            player.index,
+            player.x - Math.cos(player.dir) * tail,
+            player.y - Math.sin(player.dir) * tail,
+            player.dir,
+            this.now,
+          )
+        }
+        if (keyboard) this.paintButton(player, this.joyRadius)
         if ((player.powerUntil.immunity > 0 && this.now >= player.powerUntil.immunity)
           || (player.powerUntil.radioactive > 0 && this.now >= player.powerUntil.radioactive)) {
           if (this.now >= player.powerUntil.immunity) player.powerUntil.immunity = 0
@@ -1149,7 +1231,6 @@ export class WordChompersGame {
       player.swimming = swimming
       this.poseSwimmer(player, swimming)
       const bob = Math.sin(this.now / 280 + player.index) * 3
-      const actor = this.options.mode === 'swim' ? (this.compact ? 0.72 : 0.64) : 1
       player.view.scale.set(actor)
       player.view.position.set(player.x, player.y + bob)
       if (!player.lunge) {
@@ -1591,8 +1672,10 @@ export class WordChompersGame {
   private endSwim() {
     if (this.phase !== 'swim') return
     this.phase = 'toast'
-    this.phaseUntil = this.now + 1800
+    this.resetSwimControls()
+    this.phaseUntil = this.hooks.onSwimRoundResult ? Infinity : this.now + 1800
     this.timerView.visible = false
+    this.banner.visible = false
     this.clearTokens()
     for (const player of this.players) {
       player.powerUntil.immunity = 0
@@ -1606,7 +1689,16 @@ export class WordChompersGame {
     }
     const title = winners.length === 1 ? `${winners[0].name} wins`
       : winners.length > 1 ? 'Round tied' : 'No sentences this round'
-    this.showRoundScores(title)
+    if (this.hooks.onSwimRoundResult) {
+      this.hooks.onSwimRoundResult({
+        round: this.roundIndex + 1,
+        scores: this.players.map((player) => ({
+          player: player.index + 1,
+          sentences: player.built,
+          winner: winners.includes(player),
+        })),
+      })
+    } else this.showRoundScores(title)
     this.hooks.onStatus?.(title)
     this.playCue('round')
   }
@@ -1734,65 +1826,66 @@ export class WordChompersGame {
     this.paintChomper(nearest)
   }
 
-  private onJoyDown(player: Chomper, event: FederatedPointerEvent) {
-    if (this.phase !== 'swim' || this.paused || this.options.swimInput !== 'touch' || player.pointerId !== -1) return
-    event.stopPropagation()
+  private readonly onSwimPointerDown = (event: PointerEvent) => {
+    const touch = this.options.swimInput === 'touch'
+    const ready = this.phase === 'swim' || (touch && this.phase === 'countdown')
+    if (!ready || this.paused || event.button !== 0) return
+    if (this.players.some((player) => player.swimPointer?.id === event.pointerId)) return
+    const point = { x: 0, y: 0 }
+    this.app.renderer.events.mapPositionToPoint(point, event.clientX, event.clientY)
+    const index = this.swimDocks.findIndex((dock) => {
+      const dx = Math.abs(point.x - dock.x)
+      const dy = Math.abs(point.y - dock.y)
+      // The square reaches the corner of the screen and covers the whole lily pad.
+      return touch ? Math.max(dx, dy) <= dock.radius + SWIM_DOCK_MARGIN : Math.hypot(dx, dy) <= this.joyRadius + 6
+    })
+    const player = this.players[index]
+    if (!player || player.swimPointer) return
+    this.app.canvas.setPointerCapture(event.pointerId)
+    player.swimPointer = { id: event.pointerId, x: event.clientX, y: event.clientY }
     this.resumeAudio()
-    player.pointerId = event.pointerId
-    this.joyVector(player, event)
-    const move = (next: FederatedPointerEvent) => {
-      if (this.paused || next.pointerId !== player.pointerId) return
-      this.joyVector(player, next)
-    }
-    const up = (next: FederatedPointerEvent) => {
-      if (next.pointerId !== player.pointerId) return
-      player.pointerId = -1
-      player.jx = 0
-      player.jy = 0
-      player.knob?.position.set(0, 0)
-      this.app.stage.off('pointermove', move)
-      this.app.stage.off('pointerup', up)
-      this.app.stage.off('pointerupoutside', up)
-      this.app.stage.off('pointercancel', up)
-    }
-    this.app.stage.on('pointermove', move)
-    this.app.stage.on('pointerup', up)
-    this.app.stage.on('pointerupoutside', up)
-    this.app.stage.on('pointercancel', up)
   }
 
-  private joyVector(player: Chomper, event: FederatedPointerEvent) {
-    const center = player.joy.getGlobalPosition()
-    let dx = event.globalX - center.x
-    let dy = event.globalY - center.y
+  private readonly onSwimPointerMove = (event: PointerEvent) => {
+    if (this.options.swimInput !== 'touch') return
+    const player = this.players.find((item) => item.swimPointer?.id === event.pointerId)
+    const origin = player?.swimPointer
+    if (!player || !origin) return
+    // Use the first press as neutral while keeping the drawn base fixed.
+    const dx = event.clientX - origin.x
+    const dy = event.clientY - origin.y
     const distance = Math.hypot(dx, dy)
-    const radius = this.joyRadius * 0.82
-    if (distance > radius && distance > 0) {
-      dx = (dx / distance) * radius
-      dy = (dy / distance) * radius
-    }
-    player.jx = (dx / radius) * 0.9
-    player.jy = (dy / radius) * 0.9
-    player.knob?.position.set(dx, dy)
+    const travel = Math.min(34, this.joyRadius * 0.64)
+    const deadZone = Math.min(5, travel * 0.16)
+    const scale = distance > deadZone ? Math.min(1, (distance - deadZone) / (travel - deadZone)) / distance : 0
+    const x = dx * scale
+    const y = dy * scale
+    player.jx = x * 0.9
+    player.jy = y * 0.9
+    player.knob?.position.set(x * this.joyRadius * 0.6, y * this.joyRadius * 0.6)
   }
 
-  private onHoldDown(player: Chomper, event: FederatedPointerEvent) {
-    if (this.phase !== 'swim' || this.paused || this.options.swimInput !== 'keyboard' || player.pointerId !== -1) return
-    event.stopPropagation()
-    this.resumeAudio()
-    player.pointerId = event.pointerId
-    player.thrusting = true
-    const up = (next: FederatedPointerEvent) => {
-      if (next.pointerId !== player.pointerId) return
-      player.pointerId = -1
+  private readonly onSwimPointerEnd = (event: PointerEvent) => {
+    const player = this.players.find((item) => item.swimPointer?.id === event.pointerId)
+    if (player) this.releaseSwimPointer(player)
+  }
+
+  private releaseSwimPointer(player: Chomper) {
+    const pointer = player.swimPointer
+    if (!pointer) return
+    player.swimPointer = null
+    player.jx = 0
+    player.jy = 0
+    player.knob?.position.set(0, 0)
+    const canvas = this.app.canvas
+    if (canvas.hasPointerCapture(pointer.id)) canvas.releasePointerCapture(pointer.id)
+  }
+
+  private readonly resetSwimControls = () => {
+    for (const player of this.players) {
       player.thrusting = false
-      this.app.stage.off('pointerup', up)
-      this.app.stage.off('pointerupoutside', up)
-      this.app.stage.off('pointercancel', up)
+      this.releaseSwimPointer(player)
     }
-    this.app.stage.on('pointerup', up)
-    this.app.stage.on('pointerupoutside', up)
-    this.app.stage.on('pointercancel', up)
   }
 
   private handleKey(event: KeyboardEvent, down: boolean) {
@@ -1819,7 +1912,6 @@ export class WordChompersGame {
   }
 
   private showRoundScores(title: string) {
-    this.banner.visible = false
     this.scoreBoard.removeChildren().forEach((child) => child.destroy({ children: true }))
     const chips = this.players.map((player) => this.scoreChip(player, player.built))
     const heading = this.makeLabel(title, 24)
@@ -2004,7 +2096,6 @@ export class WordChompersGame {
       player.score = 0
       player.totalBuilt = 0
       this.paintBadge(player)
-      player.thrusting = false
       player.joy.visible = this.options.mode === 'swim'
       player.slots.visible = this.options.mode === 'swim'
     }

@@ -1,13 +1,16 @@
 import { CanvasTextMetrics, Container, Rectangle, type Application, type Ticker } from 'pixi.js'
 import { afterEach, expect, it, vi } from 'vitest'
-import { WordChompersGame, type WordChompersOptions } from '@/lib/pixi-games/word-chompers/WordChompersGame'
+import { WordChompersGame, type WordChompersHooks, type WordChompersOptions } from '@/lib/pixi-games/word-chompers/WordChompersGame'
 import { STUN_MS, type SwimMatchSettings } from '@/lib/pixi-games/word-chompers/round'
 import { swimDocksFor } from '@/lib/pixi-games/word-chompers/swimDocks'
 import { SWIM_POWER_MS } from '@/lib/pixi-games/word-chompers/swimPowerups'
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
-function makeSwim(options: Partial<WordChompersOptions> = {}) {
+function makeSwim(options: Partial<WordChompersOptions> = {}, hooks: WordChompersHooks = {}) {
   let seed = 372
   vi.spyOn(Math, 'random').mockImplementation(() => {
     seed = (seed * 16807) % 2147483647
@@ -16,18 +19,41 @@ function makeSwim(options: Partial<WordChompersOptions> = {}) {
   vi.spyOn(CanvasTextMetrics, 'measureText').mockImplementation((text) =>
     ({ width: text.length * 9, height: 18 }) as ReturnType<typeof CanvasTextMetrics.measureText>
   )
+  const window = new EventTarget()
+  vi.stubGlobal('window', window)
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) })
+  const captured = new Set<number>()
+  const canvas = Object.assign(new EventTarget(), {
+    setPointerCapture: (id: number) => captured.add(id),
+    hasPointerCapture: (id: number) => captured.has(id),
+    releasePointerCapture: (id: number) => captured.delete(id),
+  })
+  const pointer = (type: string, pointerId: number, clientX = 0, clientY = 0) => {
+    canvas.dispatchEvent(Object.assign(new Event(type), { pointerId, clientX, clientY, button: 0 }))
+  }
   const stage = new Container()
-  const app = { stage, screen: new Rectangle(0, 0, 900, 600) } as Application
+  const app = {
+    stage,
+    canvas,
+    screen: new Rectangle(0, 0, 900, 600),
+    renderer: {
+      off: vi.fn(),
+      events: {
+        mapPositionToPoint: (point: { x: number; y: number }, x: number, y: number) => Object.assign(point, { x, y }),
+      },
+    },
+  } as unknown as Application
   const onSwimRound = vi.fn()
   const onSwimComplete = vi.fn()
   const game = new WordChompersGame(app, {
     mode: 'swim', focus: 'present-simple', biteKind: 'verb', players: 4, sounds: false, swimInput: 'touch', ...options,
-  }, { onSwimRound, onSwimComplete })
+  }, { onSwimRound, onSwimComplete, ...hooks })
 
   // Build the real game objects without a renderer or asset loader.
   game['prepareQueue']()
   game['buildStage']()
   game['buildPlayers']()
+  game['layout']()
   game['built'] = true
   game['beginRound']()
   const advance = (elapsedMS: number) => {
@@ -48,7 +74,7 @@ function makeSwim(options: Partial<WordChompersOptions> = {}) {
     game['updateSwim'](0)
   }
   advance(2100)
-  return { stage, game, advance, aim, swimInto, player, onSwimRound, onSwimComplete }
+  return { stage, game, advance, aim, swimInto, player, onSwimRound, onSwimComplete, pointer, captured, window }
 }
 
 it.each<[number, number, SwimMatchSettings | undefined]>([
@@ -136,6 +162,128 @@ it('allows swimming up to the side while the four corner docks stop movement', (
   game['placePlayers'](0.05)
   expect(Math.hypot(player.x - dock.x, player.y - dock.y)).toBeCloseTo(dock.radius + 8)
   stage.destroy({ children: true })
+})
+
+it('steers four fixed sticks from off-center presses and releases each touch independently', () => {
+  const { game, pointer, captured } = makeSwim()
+  const players = game['players']
+  const docks = game['swimDocks']
+  const starts = [[12, 588], [888, 588], [12, 12], [888, 12]]
+  const swipes = [[0, -45], [-45, 0], [0, 45], [45, 0]]
+  for (const [index, [x, y]] of starts.entries()) {
+    const player = players[index]
+    expect(player.joy.children[0].width).toBeCloseTo(docks[index].radius * 2 + 3)
+    pointer('pointerdown', index + 1, x, y)
+    pointer('pointermove', index + 1, x + 2, y + 2)
+    expect([player.jx, player.jy]).toEqual([0, 0])
+  }
+  expect(captured).toEqual(new Set([1, 2, 3, 4]))
+  for (const [index, [dx, dy]] of swipes.entries()) {
+    const [x, y] = starts[index]
+    pointer('pointermove', index + 1, x + dx, y + dy)
+    const player = players[index]
+    expect(player.jx).toBeCloseTo(Math.sign(dx) * 0.9)
+    expect(player.jy).toBeCloseTo(Math.sign(dy) * 0.9)
+    expect(player.joy.x).toBe(docks[index].x)
+    expect(player.joy.y).toBe(docks[index].y)
+    expect(player.knob?.x).toBeCloseTo(Math.sign(dx) * docks[index].radius * 0.6)
+    expect(player.knob?.y).toBeCloseTo(Math.sign(dy) * docks[index].radius * 0.6)
+  }
+  pointer('pointercancel', 3)
+  captured.delete(4)
+  pointer('lostpointercapture', 4)
+  expect(captured).toEqual(new Set([1, 2]))
+  expect(players.map(({ jx, jy }) => Math.hypot(jx, jy))).toEqual([0.9, 0.9, 0, 0])
+  game.destroy()
+  expect(captured.size).toBe(0)
+})
+
+it('lets all four sticks accept new touches in round two after missed releases', () => {
+  const { game, advance, pointer, captured, window, onSwimRound } = makeSwim()
+  const docks = game['swimDocks']
+  const pressAll = (firstId: number) => {
+    for (const [index, { x, y }] of docks.entries()) pointer('pointerdown', firstId + index, x, y)
+  }
+  pressAll(1)
+  pointer('pointerup', 1)
+  expect(captured).toEqual(new Set([2, 3, 4]))
+
+  advance(game['phaseUntil'] - game['now'])
+  expect(captured.size).toBe(0)
+  advance(1800)
+  expect(onSwimRound).toHaveBeenLastCalledWith(2)
+  pressAll(5)
+  for (const [index, { x, y }] of docks.entries()) pointer('pointermove', 5 + index, x + 20, y + 20)
+  advance(2100 + 16)
+  expect(game['players'].every(({ swimming }) => swimming)).toBe(true)
+
+  game.setPaused(true)
+  expect(captured.size).toBe(0)
+  game.setPaused(false)
+  pressAll(9)
+  expect(captured).toEqual(new Set([9, 10, 11, 12]))
+  window.dispatchEvent(new Event('blur'))
+  expect(captured.size).toBe(0)
+  game.destroy()
+})
+
+it('waits for the round celebration to advance and reports every tied winner', () => {
+  const onSwimRoundResult = vi.fn()
+  const { game, advance, onSwimRound, onSwimComplete } = makeSwim(
+    { swimMatchSettings: { rounds: 2, secondsPerRound: 30 } }, { onSwimRoundResult },
+  )
+  const players = game['players']
+  players[0].built = 2
+  players[2].built = 2
+  advance(30_000)
+  expect(onSwimRoundResult).toHaveBeenLastCalledWith({
+    round: 1,
+    scores: [
+      { player: 1, sentences: 2, winner: true },
+      { player: 2, sentences: 0, winner: false },
+      { player: 3, sentences: 2, winner: true },
+      { player: 4, sentences: 0, winner: false },
+    ],
+  })
+  advance(5_000)
+  expect(onSwimRound).toHaveBeenCalledTimes(1)
+  game.advanceSwimRound()
+  game.advanceSwimRound()
+  expect(onSwimRound).toHaveBeenLastCalledWith(2)
+  advance(2100 + 30_000)
+  expect(onSwimRoundResult).toHaveBeenLastCalledWith({
+    round: 2,
+    scores: players.map(({ index }) => ({ player: index + 1, sentences: 0, winner: false })),
+  })
+  expect(onSwimComplete).not.toHaveBeenCalled()
+  game.advanceSwimRound()
+  expect(onSwimComplete).toHaveBeenCalledExactlyOnceWith([
+    { player: 1, roundsWon: 1, sentences: 0 },
+    { player: 2, roundsWon: 0, sentences: 0 },
+    { player: 3, roundsWon: 1, sentences: 0 },
+    { player: 4, roundsWon: 0, sentences: 0 },
+  ])
+  game.destroy()
+})
+
+it('leaves waves behind actual movement and lets them fade while stopped', () => {
+  const { game, advance, player } = makeSwim()
+  const wake = game['swimWake']!
+  player.x = 400
+  player.y = 320
+  player.jx = 0.9
+  advance(100)
+  expect(wake['ripples']).toHaveLength(1)
+  expect(wake['ripples'][0].x).toBeLessThan(player.x)
+  player.jx = 0
+  advance(500)
+  expect(wake['ripples']).toHaveLength(0)
+  player.x = 12
+  player.y = 320
+  player.jx = -0.9
+  advance(100)
+  expect(wake['ripples']).toHaveLength(0)
+  game.destroy()
 })
 
 it('drifts both pickups into play, applies their effects, and expires the effects', () => {

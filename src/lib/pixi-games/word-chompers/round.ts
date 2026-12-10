@@ -1,7 +1,7 @@
 export const BITE_ROUNDS = 10
 export const BITE_ROUND_MS = 14000
 export const SWIM_LEVEL_COUNT = 5
-export const SWIM_ROUND_COUNTS = [3, SWIM_LEVEL_COUNT] as const
+export const SWIM_ROUND_COUNTS = [2, 3, SWIM_LEVEL_COUNT] as const
 export const SWIM_ROUND_SECONDS = [30, 60, 90] as const
 export const DEFAULT_SWIM_MATCH: SwimMatchSettings = { rounds: 3, secondsPerRound: 60 }
 export const STUN_MS = 2000
@@ -118,6 +118,11 @@ export interface SwimScore {
   player: number
   roundsWon: number
   sentences: number
+}
+
+export interface SwimRoundResult {
+  round: number
+  scores: { player: number; sentences: number; winner: boolean }[]
 }
 
 export function swimRoundWinners(players: readonly { built: number }[]): number[] {

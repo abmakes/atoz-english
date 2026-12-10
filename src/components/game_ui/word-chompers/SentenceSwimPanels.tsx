@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import type { PlayerCount } from '@/lib/pixi-games/word-chompers/content'
 import { PLAYER_COLORS, SEATS } from '@/lib/pixi-games/word-chompers/WordChompersGame'
 import {
@@ -8,6 +9,7 @@ import {
   keysForPlayers,
   type SwimInput,
   type SwimMatchSettings,
+  type SwimRoundResult,
   type SwimScore,
 } from '@/lib/pixi-games/word-chompers/round'
 import type { SwimFrame } from '@/lib/pixi-games/word-chompers/swimContent'
@@ -120,9 +122,117 @@ export function SentenceSwimGuide({
   )
 }
 
-export function SentenceSwimResults({
-  scores, rounds, onAgain, onSetup,
-}: {
+type CelebrationScore = SwimRoundResult['scores'][number] & { roundsWon?: number }
+
+function SwimCelebration({ label, outcome, scores, headingId, children }: {
+  label: string
+  outcome: string
+  scores: CelebrationScore[]
+  headingId?: string
+  children: ReactNode
+}) {
+  const Heading = headingId ? 'h2' : 'h1'
+  return (
+    <div className="w-full max-w-md rounded-[26px] border-[3px] border-[#114257] bg-white px-3 pb-4 pt-3 text-center text-[#114257] sm:px-5">
+      <header>
+        <p className="text-sm font-bold inclusive-sans">{label}</p>
+        <Heading id={headingId} className="mt-1 text-[clamp(1.4rem,5vw,2rem)] font-black leading-tight grandstander">{outcome}</Heading>
+      </header>
+      <div className="relative mx-auto my-1 aspect-[1.17] h-[clamp(66px,22dvh,148px)] overflow-hidden">
+        <Image
+          src="/images/characters/croc.webp"
+          alt=""
+          width={1408}
+          height={768}
+          sizes="320px"
+          className="absolute -left-[39%] -top-[12%] h-auto w-[182%] max-w-none"
+        />
+      </div>
+      <ul
+        aria-label="Scores"
+        className="grid gap-1.5 pt-4 sm:gap-2"
+        style={{ gridTemplateColumns: `repeat(${scores.length}, minmax(0, 1fr))` }}
+      >
+        {scores.map(({ player, sentences, winner, roundsWon }) => (
+          <li
+            key={player}
+            className={`relative flex min-w-0 flex-col items-center rounded-xl border px-1 pb-2 pt-3 ${winner
+              ? 'border-[#e4ac2d] bg-[#fff4cd]' : 'border-[#b7dce4] bg-[#edf9fc]'}`}
+          >
+            {winner && (
+              <span className="absolute -top-4 left-1/2 size-7 -translate-x-1/2 overflow-hidden">
+                <Image
+                  src="/images/ui/crown.png"
+                  alt="Winner"
+                  width={495}
+                  height={595}
+                  sizes="48px"
+                  className="absolute -left-[61.5%] -top-[43.6%] h-auto w-[164.5%] max-w-none"
+                />
+              </span>
+            )}
+            <p className="flex items-center justify-center gap-1 whitespace-nowrap text-[11px] font-bold leading-tight sm:text-xs">
+              <span
+                aria-hidden="true"
+                className="size-2 shrink-0 rounded-full border border-[#114257]"
+                style={{ backgroundColor: `#${PLAYER_COLORS[player - 1].toString(16).padStart(6, '0')}` }}
+              />
+              Player {player}
+            </p>
+            <p className="mt-1 text-2xl font-black leading-none tabular-nums grandstander">{roundsWon ?? sentences}</p>
+            <p className="mt-0.5 text-[11px] leading-tight inclusive-sans">
+              {roundsWon === undefined ? (sentences === 1 ? 'Sentence' : 'Sentences') : (roundsWon === 1 ? 'Round won' : 'Rounds won')}
+            </p>
+            {roundsWon !== undefined && (
+              <p className="mt-1 text-[11px] leading-tight inclusive-sans">{sentences} {sentences === 1 ? 'sentence' : 'sentences'}</p>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 flex flex-wrap justify-center gap-2">
+        {children}
+      </div>
+    </div>
+  )
+}
+
+export function SentenceSwimRoundResults({ result, rounds, onNext, onBack }: {
+  result: SwimRoundResult
+  rounds: number
+  onNext: () => void
+  onBack: () => void
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const headingId = useId()
+  useEffect(() => {
+    const dialog = ref.current
+    dialog?.showModal()
+    return () => dialog?.close()
+  }, [])
+  const winners = result.scores.filter((score) => score.winner)
+  const outcome = winners.length === 1 ? `Player ${winners[0].player} wins!`
+    : winners.length > 1 ? 'Round tied!' : 'No sentences this round'
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={headingId}
+      onCancel={(event) => {
+        event.preventDefault()
+        onBack()
+      }}
+      className="m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-md overflow-auto rounded-[26px] bg-transparent p-0 backdrop:bg-[#114257]/40"
+    >
+      <SwimCelebration label={`Round ${result.round} of ${rounds}`} outcome={outcome} scores={result.scores} headingId={headingId}>
+        <button type="button" className="neo-button bg-[#49c8ff] text-[#114257]" onClick={onNext}>
+          {result.round < rounds ? 'Next round' : 'See match results'}
+        </button>
+        <button type="button" className="neo-button bg-white" onClick={onBack}>Back</button>
+      </SwimCelebration>
+    </dialog>
+  )
+}
+
+export function SentenceSwimResults({ scores, rounds, onAgain, onSetup }: {
   scores: SwimScore[]
   rounds: number
   onAgain: () => void
@@ -130,41 +240,17 @@ export function SentenceSwimResults({
 }) {
   const ordered = [...scores].sort((a, b) => b.roundsWon - a.roundsWon || b.sentences - a.sentences)
   const best = ordered[0]?.roundsWon ?? 0
-  const leaders = ordered.filter((item) => item.roundsWon === best)
-  const outcome = best === 0 ? 'No round winner this time'
+  const results = ordered.map((score) => ({ ...score, winner: best > 0 && score.roundsWon === best }))
+  const leaders = results.filter((score) => score.winner)
+  const outcome = best === 0 ? 'No winner this match'
     : leaders.length === 1 ? `Player ${leaders[0].player} wins!`
     : `Players ${leaders.map((item) => item.player).join(' & ')} tie!`
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-8 text-[#114257] sm:py-14">
-      <div>
-        <h1 className="text-4xl font-black grandstander">Swim complete</h1>
-        <p className="mt-2 text-lg font-bold grandstander">{outcome}</p>
-        <p className="inclusive-sans">{rounds} of {rounds} rounds finished</p>
-      </div>
-      <div className="neo-card overflow-hidden bg-white">
-        <table className="w-full text-center text-sm sm:text-base">
-          <thead className="bg-[#e6f9fc]">
-            <tr>
-              <th scope="col" className="px-3 py-3 text-left sm:px-5">Player</th>
-              <th scope="col" className="px-2 py-3">Rounds won</th>
-              <th scope="col" className="px-2 py-3">Sentences</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ordered.map((item) => (
-              <tr key={item.player} className="border-t border-[#cce7ee]">
-                <th scope="row" className="px-3 py-3 sm:px-5"><PlayerNumber player={item.player} /></th>
-                <td className="font-black">{item.roundsWon}</td>
-                <td>{item.sentences}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="flex flex-wrap gap-3">
-        <button type="button" className="neo-button bg-[--primary-accent] text-white" onClick={onAgain}>Race again</button>
+    <main className="grid min-h-[100dvh] place-items-center px-3 py-4">
+      <SwimCelebration label={`${rounds} of ${rounds} rounds complete`} outcome={outcome} scores={results}>
+        <button type="button" className="neo-button bg-[#49c8ff] text-[#114257]" onClick={onAgain}>Race again</button>
         <button type="button" className="neo-button bg-white" onClick={onSetup}>Back to setup</button>
-      </div>
+      </SwimCelebration>
     </main>
   )
 }
