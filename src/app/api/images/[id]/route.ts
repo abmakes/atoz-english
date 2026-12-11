@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAuth, isUnauthorized } from '@/lib/auth';
+import { Prisma } from '../../../../../prisma/app/generated/prisma/client';
 
 export async function GET(
   request: NextRequest,
@@ -95,5 +96,46 @@ export async function PUT(
       { error: 'Failed to update image' },
       { status: 500 }
     );
+  }
+}
+
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const authResult = await requireAuth();
+    if (isUnauthorized(authResult)) return authResult;
+
+    const { id } = await params;
+    const body = await request.json();
+    if (!Array.isArray(body?.tags) || !body.tags.every((tag: unknown) => typeof tag === 'string')) {
+      return NextResponse.json({ error: 'Expected a list of tags' }, { status: 400 });
+    }
+
+    const tags: string[] = body.tags;
+    const uniqueTags = [...new Set(tags.map(tag => tag.trim()).filter(Boolean))];
+    if (uniqueTags.length === 0) {
+      return NextResponse.json({ error: 'Add at least one tag' }, { status: 400 });
+    }
+
+    const updated = await prisma.$executeRaw`
+      UPDATE "StoredImage"
+      SET "tags" = "tags" || ARRAY(
+        SELECT incoming.tag
+        FROM unnest(ARRAY[${Prisma.join(uniqueTags)}]::text[]) AS incoming(tag)
+        WHERE NOT (incoming.tag = ANY("StoredImage"."tags"))
+      ),
+      "updatedAt" = CURRENT_TIMESTAMP
+      WHERE "id" = ${id}
+    `;
+
+    if (updated === 0) {
+      return NextResponse.json({ error: 'Image not found' }, { status: 404 });
+    }
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('Error adding image tags:', error);
+    return NextResponse.json({ error: 'Failed to add image tags' }, { status: 500 });
   }
 }

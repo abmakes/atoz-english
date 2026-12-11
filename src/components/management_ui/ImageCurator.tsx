@@ -1,12 +1,18 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import { Loader2, Save, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog';
 import { useCustomToast } from '@/components/ui/CustomToast';
 import ImageSelectModal from '@/components/management_ui/ImageSelectModal';
 import wordsByCefr from '@/json/words_by_cefr.json';
+import {
+  normalizeImageKeyword, type ImageInventoryPage, type ImageInventorySummary,
+} from '@/lib/images/inventory';
 
 type CefrLevel = keyof typeof wordsByCefr;
 
@@ -17,9 +23,6 @@ const LEVELS: { id: CefrLevel; label: string }[] = [
 ];
 
 const BASKET_LIMIT = 10;
-const STORAGE_KEY = 'image-curator-progress-v1';
-
-type ProgressMap = Record<string, number>;
 
 type ImageMetadata = {
   pixabayId: number;
@@ -39,93 +42,150 @@ type BasketItem = {
 
 type FilterMode = 'all' | 'missing' | 'has';
 
-function readProgress(): ProgressMap {
-  if (typeof window === 'undefined') return {};
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as ProgressMap;
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-function writeProgress(progress: ProgressMap) {
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
-}
-
 async function tagStoredImage(
   imageId: string,
   word: string,
   extraTags: string[]
 ) {
-  let existingTags: string[] = [];
-  try {
-    const getRes = await fetch(`/api/images/${imageId}`);
-    if (getRes.ok) {
-      const getJson = await getRes.json();
-      existingTags = getJson.image?.tags || [];
-    }
-  } catch {
-    // proceed with merge from metadata only
-  }
-
-  const tags = Array.from(
-    new Set([...existingTags, ...extraTags, word].filter(Boolean))
-  );
-
-  await fetch(`/api/images/${imageId}`, {
-    method: 'PUT',
+  const response = await fetch(`/api/images/${imageId}`, {
+    method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      searchTerm: word,
-      tags,
-    }),
+    body: JSON.stringify({ tags: [...extraTags, word] }),
   });
+  if (!response.ok) throw new Error('Failed to tag stored image');
+}
+
+function ImageInventoryDialog({
+  word, total, onClose,
+}: {
+  word?: string;
+  total: number;
+  onClose: () => void;
+}) {
+  const [page, setPage] = useState(1);
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<ImageInventoryPage | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const params = new URLSearchParams({ view: 'images', page: String(page) });
+    if (word) params.set('word', word);
+
+    async function loadPage() {
+      setResult(null);
+      setLoadFailed(false);
+      try {
+        const response = await fetch(`/api/images/inventory?${params}`, { signal: controller.signal });
+        if (!response.ok) throw new Error('Failed to load saved image details');
+        const data: ImageInventoryPage = await response.json();
+        if (!controller.signal.aborted) setResult(data);
+      } catch {
+        if (!controller.signal.aborted) setLoadFailed(true);
+      }
+    }
+
+    void loadPage();
+    return () => controller.abort();
+  }, [word, page, attempt]);
+
+  return (
+    <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+      <DialogContent className="w-[calc(100%-2rem)] max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{word ? `Saved images for “${word}”` : 'Image library'}</DialogTitle>
+          <DialogDescription>{total} {total === 1 ? 'image' : 'images'}</DialogDescription>
+        </DialogHeader>
+        {loadFailed ? (
+          <div role="alert" className="flex items-center justify-between gap-2 text-sm">
+            <p>Could not load saved image details.</p>
+            <Button type="button" size="sm" onClick={() => setAttempt(attempt + 1)}>Retry</Button>
+          </div>
+        ) : !result ? (
+          <p role="status" className="text-sm text-slate-600">Loading saved image details…</p>
+        ) : result.images.length === 0 ? (
+          <p className="text-sm text-slate-600">No saved images on this page.</p>
+        ) : (
+          <ul className="max-h-[60vh] divide-y overflow-y-auto text-sm">
+            {result.images.map(image => (
+              <li key={image.id} className="space-y-1 py-3 pr-2">
+                <a
+                  className="break-all font-medium text-[#114257] underline"
+                  href={image.blobUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {image.filename}
+                </a>
+                {image.searchTerm && <p className="break-words text-slate-600">Search term · {image.searchTerm}</p>}
+                {image.tags.length > 0 && <p className="break-words text-slate-600">Tags · {image.tags.join(', ')}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {(page > 1 || result?.hasNextPage) && (
+          <div className="flex items-center justify-between gap-2 text-sm">
+            <Button type="button" size="sm" variant="outline" disabled={page === 1} onClick={() => setPage(page - 1)}>
+              Previous
+            </Button>
+            <span>Page {page}</span>
+            <Button type="button" size="sm" variant="outline" disabled={!result?.hasNextPage} onClick={() => setPage(page + 1)}>
+              Next
+            </Button>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 export default function ImageCurator() {
   const { addToast } = useCustomToast();
   const [level, setLevel] = useState<CefrLevel>('pre_a1');
   const [filter, setFilter] = useState<FilterMode>('missing');
-  const [progress, setProgress] = useState<ProgressMap>({});
-  const [hydrated, setHydrated] = useState(false);
+  const [inventory, setInventory] = useState<ImageInventorySummary | null>(null);
+  const [inventoryStatus, setInventoryStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [inventoryView, setInventoryView] = useState<{ word?: string } | null>(null);
   const [activeWord, setActiveWord] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [basket, setBasket] = useState<BasketItem[]>([]);
   const [isSaving, setIsSaving] = useState(false);
 
   const words = useMemo(() => wordsByCefr[level] ?? [], [level]);
+  const counts = useMemo(() => new Map(Object.entries(inventory?.counts ?? {})), [inventory]);
 
-  useEffect(() => {
-    setProgress(readProgress());
-    setHydrated(true);
+  const refreshInventory = useCallback(async (signal?: AbortSignal) => {
+    setInventoryStatus('loading');
+    try {
+      const response = await fetch('/api/images/inventory', { cache: 'no-store', signal });
+      if (!response.ok) throw new Error('Failed to load stored images');
+      const result: ImageInventorySummary = await response.json();
+      if (signal?.aborted) return;
+      setInventory(result);
+      setInventoryStatus('ready');
+    } catch {
+      if (!signal?.aborted) setInventoryStatus('error');
+    }
   }, []);
 
-  const bumpProgress = (wordCounts: Record<string, number>) => {
-    setProgress((prev) => {
-      const next = { ...prev };
-      for (const [word, add] of Object.entries(wordCounts)) {
-        next[word] = (next[word] ?? 0) + add;
-      }
-      writeProgress(next);
-      return next;
-    });
-  };
+  useEffect(() => {
+    const controller = new AbortController();
+    void refreshInventory(controller.signal);
+    return () => controller.abort();
+  }, [refreshInventory]);
 
   const filteredWords = useMemo(() => {
     return words.filter((word) => {
-      const count = progress[word] ?? 0;
-      if (filter === 'missing') return count === 0;
-      if (filter === 'has') return count > 0;
+      const hasImages = counts.has(normalizeImageKeyword(word));
+      if (filter === 'missing') return !hasImages;
+      if (filter === 'has') return hasImages;
       return true;
     });
-  }, [words, progress, filter]);
+  }, [words, counts, filter]);
 
   const coveredCount = useMemo(
-    () => words.filter((w) => (progress[w] ?? 0) > 0).length,
-    [words, progress]
+    () => words.filter(word => counts.has(normalizeImageKeyword(word))).length,
+    [words, counts]
   );
 
   const openPickerForWord = (word: string) => {
@@ -191,9 +251,7 @@ export default function ImageCurator() {
     if (basket.length === 0 || isSaving) return;
     setIsSaving(true);
 
-    let saved = 0;
-    let failed = 0;
-    const savedByWord: Record<string, number> = {};
+    const savedIds = new Set<string>();
 
     addToast(`Saving ${basket.length} image(s)...`, {
       variant: 'info',
@@ -216,8 +274,7 @@ export default function ImageCurator() {
               item.word,
               item.metadata.tags
             );
-            saved += 1;
-            savedByWord[item.word] = (savedByWord[item.word] ?? 0) + 1;
+            savedIds.add(item.id);
             continue;
           }
         }
@@ -241,65 +298,42 @@ export default function ImageCurator() {
           }),
         });
 
-        if (!response.ok) {
-          failed += 1;
-          continue;
-        }
+        if (!response.ok) continue;
 
         const result = await response.json();
         if (result.success && result.image?.id) {
           await tagStoredImage(result.image.id, item.word, item.metadata.tags);
-          saved += 1;
-          savedByWord[item.word] = (savedByWord[item.word] ?? 0) + 1;
-        } else {
-          failed += 1;
+          savedIds.add(item.id);
         }
       } catch (error) {
         console.error('Failed to save curated image:', error);
-        failed += 1;
       }
     }
 
-    setIsSaving(false);
-
+    const saved = savedIds.size;
+    const failed = basket.length - saved;
     if (saved > 0) {
-      bumpProgress(savedByWord);
       addToast(
         `Saved ${saved} image(s)${failed ? `, ${failed} failed` : ''}.`,
         { variant: failed ? 'info' : 'success' }
       );
-      setBasket([]);
+      setBasket(prev => prev.filter(item => !savedIds.has(item.id)));
     } else {
       addToast('No images were saved. Try again.', { variant: 'error' });
     }
-  };
-
-  const resetLocalProgress = () => {
-    if (
-      !window.confirm(
-        'Clear local progress counts for this browser? Images already in the library stay saved.'
-      )
-    ) {
-      return;
-    }
-    writeProgress({});
-    setProgress({});
-    addToast('Local progress cleared.', { variant: 'info' });
+    await refreshInventory();
+    setIsSaving(false);
   };
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 grandstander">
       <header className="mb-8 space-y-2">
-        <p className="text-xs uppercase tracking-wide text-amber-700">
-          Temporary — until the image library is complete
-        </p>
         <h1 className="text-3xl font-semibold text-[#114257]">
           Pixabay image curator
         </h1>
         <p className="text-sm text-slate-600 inclusive-sans max-w-2xl">
-          Word list with a count. Click a word, pick Pixabay photos, save the
-          basket. Counts live in this browser&apos;s localStorage — not a
-          coverage database query.
+          Choose a word to find images, or select its count to see saved matches.
+          Counts use exact matches to saved search terms or tags.
         </p>
       </header>
 
@@ -315,25 +349,35 @@ export default function ImageCurator() {
             {l.label}
           </Button>
         ))}
-        <span className="ml-auto text-sm text-slate-500 inclusive-sans">
-          {hydrated ? `${coveredCount}/${words.length} marked done` : '…'}
+        <span aria-live="polite" className="ml-auto text-sm text-slate-500 inclusive-sans">
+          {inventoryStatus === 'ready' && `${coveredCount}/${words.length} words have images`}
         </span>
         <Button
           type="button"
           size="sm"
           variant="ghost"
           className="text-xs text-slate-500"
-          onClick={resetLocalProgress}
+          disabled={inventoryStatus !== 'ready'}
+          onClick={() => setInventoryView({})}
         >
-          Reset local counts
+          Library ({inventoryStatus === 'ready' ? inventory?.totalImages : '—'})
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          disabled={inventoryStatus === 'loading' || isSaving}
+          onClick={() => void refreshInventory()}
+        >
+          {inventoryStatus === 'error' ? 'Retry inventory' : 'Refresh counts'}
         </Button>
       </div>
 
       <div className="flex flex-wrap gap-2 mb-6">
         {(
           [
-            ['missing', 'Not done'],
-            ['has', 'Done'],
+            ['missing', 'Missing images'],
+            ['has', 'Has images'],
             ['all', 'All'],
           ] as const
         ).map(([id, label]) => (
@@ -352,11 +396,15 @@ export default function ImageCurator() {
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-6">
         <section className="min-h-[40vh]">
-          {!hydrated ? (
-            <div className="py-16 text-center text-slate-500">
+          {inventoryStatus === 'loading' ? (
+            <div role="status" className="py-16 text-center text-slate-500">
               <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2" />
-              Loading list…
+              Loading image inventory…
             </div>
+          ) : inventoryStatus === 'error' ? (
+            <p role="alert" className="py-12 text-center text-slate-600">
+              Could not load the image inventory. Select Retry inventory to try again.
+            </p>
           ) : filteredWords.length === 0 ? (
             <p className="py-12 text-center text-slate-500 inclusive-sans">
               No words match this filter.
@@ -364,27 +412,35 @@ export default function ImageCurator() {
           ) : (
             <ul className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
               {filteredWords.map((word) => {
-                const count = progress[word] ?? 0;
+                const count = counts.get(normalizeImageKeyword(word)) ?? 0;
                 return (
-                  <li key={word}>
+                  <li
+                    key={word}
+                    className="flex items-center rounded-lg border border-slate-200 bg-white pr-2 hover:border-[#49c8ff]"
+                  >
                     <button
                       type="button"
                       onClick={() => openPickerForWord(word)}
-                      className="w-full text-left rounded-lg border border-slate-200 bg-white px-3 py-2 hover:border-[#49c8ff] hover:shadow-sm transition-all flex items-center justify-between gap-2"
+                      disabled={isSaving}
+                      title={word}
+                      className="min-w-0 flex-1 truncate px-3 py-2 text-left text-sm font-medium text-[#114257] hover:underline"
                     >
-                      <span className="font-medium text-[#114257] text-sm leading-tight truncate">
-                        {word}
-                      </span>
-                      <span
-                        className={`shrink-0 text-xs tabular-nums px-1.5 py-0.5 rounded ${
-                          count > 0
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-slate-100 text-slate-500'
-                        }`}
+                      {word}
+                    </button>
+                    {count > 0 ? (
+                      <button
+                        type="button"
+                        aria-label={`View ${count} saved ${count === 1 ? 'image' : 'images'} for ${word}`}
+                        onClick={() => setInventoryView({ word })}
+                        className="shrink-0 rounded bg-emerald-50 px-1.5 py-0.5 text-xs tabular-nums text-emerald-700 hover:bg-emerald-100"
                       >
                         {count}
+                      </button>
+                    ) : (
+                      <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-xs tabular-nums text-slate-500">
+                        0
                       </span>
-                    </button>
+                    )}
                   </li>
                 );
               })}
@@ -467,6 +523,16 @@ export default function ImageCurator() {
           </Button>
         </aside>
       </div>
+
+      {inventoryView && (
+        <ImageInventoryDialog
+          word={inventoryView.word}
+          total={inventoryView.word
+            ? counts.get(normalizeImageKeyword(inventoryView.word)) ?? 0
+            : inventory?.totalImages ?? 0}
+          onClose={() => setInventoryView(null)}
+        />
+      )}
 
       <ImageSelectModal
         isOpen={isModalOpen}

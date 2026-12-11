@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { Maximize2, Minimize2 } from 'lucide-react'
 import { Application } from 'pixi.js'
+import { useFullscreen } from '@/hooks/useFullscreen'
 import { WordChompersGame } from '@/lib/pixi-games/word-chompers/WordChompersGame'
 import { SentenceSwimGuide, SentenceSwimResults, SentenceSwimRoundResults } from './SentenceSwimPanels'
 import {
@@ -69,7 +71,10 @@ export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
   const [status, setStatus] = useState('')
   const [startError, setStartError] = useState('')
   const [confirmLeave, setConfirmLeave] = useState(false)
+  const playRef = useRef<HTMLDivElement>(null)
   const mountRef = useRef<HTMLDivElement>(null)
+  const { isFullscreen, isSupported, toggleFullscreen } = useFullscreen(playRef)
+  const fullscreenLabel = isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'
   const gameRef = useRef<WordChompersGame | null>(null)
   const soundsRef = useRef(sounds)
   soundsRef.current = sounds
@@ -97,16 +102,26 @@ export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
     let appDestroyed = false
     const app = new Application()
     let game: WordChompersGame | null = null
+    let resizeObserver: ResizeObserver | undefined
+
+    const resizeCanvas = () => {
+      const { clientWidth: width, clientHeight: height } = mount
+      if (width && height && (width !== app.screen.width || height !== app.screen.height)) {
+        app.renderer.resize(width, height)
+      }
+    }
 
     const destroyApp = () => {
       if (appDestroyed || !app.renderer) return
       appDestroyed = true
+      resizeObserver?.disconnect()
       app.destroy(true)
     }
 
     void (async () => {
       await app.init({
-        resizeTo: mount,
+        width: mount.clientWidth,
+        height: mount.clientHeight,
         background: '#f7fbff',
         antialias: true,
         autoDensity: true,
@@ -117,8 +132,14 @@ export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
         return
       }
       app.canvas.style.display = 'block'
+      app.canvas.style.position = 'absolute'
+      app.canvas.style.inset = '0'
       app.canvas.style.touchAction = 'none'
       mount.appendChild(app.canvas)
+      // Mobile browser chrome and fullscreen can change the mount without a window resize event.
+      resizeCanvas()
+      resizeObserver = new ResizeObserver(resizeCanvas)
+      resizeObserver.observe(mount)
       game = new WordChompersGame(
         app,
         { mode, focus, biteKind, players, sounds: soundsRef.current, swimInput, swimMatchSettings },
@@ -356,15 +377,15 @@ export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
         <SentenceSwimResults scores={swimScores} rounds={swimMatchSettings.rounds} onAgain={startSwim} onSetup={leaveToSetup} />
       )}
       {phase === 'play' && (
-        <div className="relative flex h-full min-h-0 flex-col overflow-hidden">
-          <div className="relative flex h-14 shrink-0 items-center justify-between px-4">
+        <div ref={playRef} className="relative flex h-full min-h-0 flex-col overflow-hidden bg-[#f7fbff]">
+          <div className="relative flex h-14 shrink-0 items-center justify-between gap-2 px-3 sm:px-4">
             <button
               type="button"
               onClick={() => {
                 if (gameRef.current?.over) leaveToSetup()
                 else setConfirmLeave(true)
               }}
-              className="grandstander font-bold underline"
+              className="shrink-0 grandstander font-bold underline"
             >
               Back
             </button>
@@ -373,7 +394,20 @@ export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
                 Round {swimRound} of {swimMatchSettings.rounds} <span aria-hidden="true">·</span> {GRAMMAR_LABELS[focus]}
               </p>
             )}
-            <SoundButton sounds={sounds} onClick={() => setSounds((value) => !value)} />
+            <div className="flex shrink-0 items-center gap-2">
+              {mode === 'swim' && isSupported && (
+                <button
+                  type="button"
+                  aria-label={fullscreenLabel}
+                  title={fullscreenLabel}
+                  onClick={toggleFullscreen}
+                  className="grid size-10 place-items-center rounded-full border-2 border-[#1E5167] bg-white text-[#114257]"
+                >
+                  {isFullscreen ? <Minimize2 size={22} aria-hidden="true" /> : <Maximize2 size={22} aria-hidden="true" />}
+                </button>
+              )}
+              <SoundButton sounds={sounds} onClick={() => setSounds((value) => !value)} />
+            </div>
           </div>
           <div ref={mountRef} className="relative min-h-0 flex-1 overflow-hidden" />
           {swimRoundResult && !confirmLeave && (
