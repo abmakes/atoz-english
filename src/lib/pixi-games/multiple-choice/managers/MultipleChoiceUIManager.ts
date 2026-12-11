@@ -7,7 +7,7 @@ import { EventBus } from '@/lib/pixi-engine/core/EventBus';
 import { gameChromePalette, type PixiSpecificConfig } from '@/lib/themes';
 import { QuestionData } from '@/types';
 import { TimerEventPayload, TIMER_EVENTS, ENGINE_EVENTS, GAME_STATE_EVENTS } from '@/lib/pixi-engine/core/EventTypes';
-import { MultipleChoiceLayoutManager, LayoutProfile } from './MultipleChoiceLayoutManager';
+import { MultipleChoiceLayoutManager } from './MultipleChoiceLayoutManager';
 import { PixiTimer } from '../ui/PixiTimer';
 import { VisualEffectsManager } from '@/lib/pixi-engine/ui/VisualEffectsManager';
 
@@ -200,8 +200,7 @@ export class MultipleChoiceUIManager {
         // For 2x3 grid (question + 2 rows of buttons), calculate total height needed
         const totalButtonHeight = (actualButtonHeight * 3) + (buttonGap * 2 + this.shadowOffsetY * 2);
         const isMobile = screenHeight < 700; // More appropriate threshold for mobile devices
-        const isTabletNonFullscreen = screenHeight >= 600 && screenHeight <= 700; // Tablet in non-fullscreen mode
-        const panelPadding = isMobile ? 10 : (isTabletNonFullscreen ? 15 : 20); // Reduce padding on mobile and tablet non-fullscreen
+        const panelPadding = isMobile ? 10 : 20;
         const buttonContainerHeight = totalButtonHeight + (panelPadding * 2); // Padding above and below
         const buttonContainerY = screenHeight - buttonContainerHeight; // Touch bottom of screen
         const buttonContainerBounds = new PIXI.Rectangle(sidePad, buttonContainerY, contentWidth, buttonContainerHeight);
@@ -274,7 +273,8 @@ export class MultipleChoiceUIManager {
         const optionsContainer = this.scene.getAnswerOptionContainer();
         
         // Add question text to the top row of the button container
-        this._addQuestionToButtonContainer(optionsContainer, buttonContainerBounds, params);
+        const answerRowStep = buttonHeight + gap + this.shadowOffsetY;
+        this._addQuestionToButtonContainer(optionsContainer, buttonContainerBounds.width, panelPadding + answerRowStep, params.questionFontSize);
         
         // Hide the original question text since it's now in the button container
         const originalQuestionText = this.scene.getQuestionText();
@@ -329,10 +329,8 @@ export class MultipleChoiceUIManager {
             // --- Position Button WITHIN the Container (question takes top row, buttons start from row 1) ---
             const col = i % columns;
             const row = Math.floor(i / columns) + 1; // +1 because question takes row 0
-            const panelPadding = 20; // Same as used in container calculation
-            const buttonPadding = isMobile ? 10 : panelPadding; // Reduce padding on mobile
             button.view.x = startX + col * (buttonWidth + gap + shadowOffsetX);
-            button.view.y = buttonPadding + row * (buttonHeight + gap + this.shadowOffsetY);
+            button.view.y = panelPadding + row * answerRowStep;
             // ---
 
             this._bindAnswerTap(button, () => {
@@ -623,7 +621,7 @@ export class MultipleChoiceUIManager {
         const totalButtonHeight = (actualButtonHeight * 3) + (buttonGap * 2 + this.shadowOffsetY * 2);
         const isMobile = screenHeight < 700; // More appropriate threshold for mobile devices
         const isTabletNonFullscreen = screenHeight >= 600 && screenHeight <= 650; // Tablet in non-fullscreen mode
-        const panelPadding = isMobile ? 10 : (isTabletNonFullscreen ? 15 : 20); // Reduce padding on mobile and tablet non-fullscreen
+        const panelPadding = isMobile ? 10 : 20;
         const buttonContainerHeight = totalButtonHeight + (panelPadding * 2); // Padding above and below
         const buttonContainerY = screenHeight - buttonContainerHeight; // Touch bottom of screen
         const buttonContainerBounds = new PIXI.Rectangle(
@@ -667,18 +665,6 @@ export class MultipleChoiceUIManager {
         console.log("UIManager: Updating scene layout");
         this.scene.updateLayout(textBoundsConfig, mediaBounds, params, screenWidth);
         
-        // On mobile, ensure images are properly reloaded after layout update
-        if (isMobile && this.currentQuestionId) {
-            console.log("UIManager: Mobile device detected, ensuring image visibility after layout update");
-            // Add a small delay to ensure the layout update is complete
-            setTimeout(() => {
-                if (this.scene && this.scene.currentQuestionMedia) {
-                    this.scene.currentQuestionMedia.visible = true;
-                    console.log("UIManager: Mobile image visibility restored after layout update");
-                }
-            }, 50);
-        }
-
         // 4. Update Timer Position
         this._positionTimerElements();
 
@@ -766,9 +752,10 @@ export class MultipleChoiceUIManager {
     // --- End Add Handlers ---
 
     private _addQuestionToButtonContainer(
-        container: PIXI.Container, 
-        bounds: PIXI.Rectangle, 
-        params: LayoutProfile
+        container: PIXI.Container,
+        width: number,
+        questionRowHeight: number,
+        fontSize: number,
     ): void {
         // Get the current question text from the scene
         const questionText = this.scene.getQuestionText();
@@ -778,23 +765,23 @@ export class MultipleChoiceUIManager {
         const questionInContainer = new PIXI.Text({
             text: questionText.text,
             style: {
-                fontSize: params.questionFontSize,
+                fontSize,
                 fill: this.themeConfig.textColor || 0x000000,
                 fontFamily: this.themeConfig.fontFamilyTheme || 'Arial',
                 align: 'center',
                 wordWrap: true,
-                wordWrapWidth: bounds.width - 40, // Leave some padding
+                breakWords: true,
+                wordWrapWidth: Math.max(1, width - 40),
             }
         });
         
-        // Position in the top row, centered with responsive padding
         questionInContainer.anchor.set(0.5);
-        questionInContainer.x = bounds.width / 2;
-        const panelPadding = 20; // Same as used in container calculation
-        const isMobile = this.pixiApp.getScreenSize().height < 700; // More appropriate threshold for mobile devices
-        const isTabletNonFullscreen = this.pixiApp.getScreenSize().height >= 600 && this.pixiApp.getScreenSize().height <= 800; // Tablet in non-fullscreen mode
-        const questionPadding = isMobile ? 10 : (isTabletNonFullscreen ? 12 : panelPadding); // Reduce padding on mobile and tablet non-fullscreen
-        questionInContainer.y = questionPadding + (Math.round(this.pixiApp.getScreenSize().height * params.answerButtonHeightMultiplier) + params.answerButtonGap + this.shadowOffsetY) / 2;
+        const padding = Math.min(18, questionRowHeight * 0.2);
+        const maxTextHeight = questionRowHeight - 2 * padding;
+        if (questionInContainer.height > maxTextHeight) {
+            questionInContainer.scale.set(maxTextHeight / questionInContainer.height);
+        }
+        questionInContainer.position.set(width / 2, questionRowHeight / 2);
         
         container.addChild(questionInContainer);
     }

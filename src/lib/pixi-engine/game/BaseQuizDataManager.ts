@@ -204,7 +204,7 @@ export class BaseQuizDataManager {
     try {
       const loadPromises = uniqueImageUrls.map(async (url) => {
         try {
-          await PIXI.Assets.load(url)
+          await this.assetLoader.loadQuestionMedia(url)
           const cached = PIXI.Assets.get(url)
           if (!isUsableQuestionMedia(cached)) {
             console.error(

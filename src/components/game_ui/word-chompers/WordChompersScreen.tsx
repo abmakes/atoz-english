@@ -1,12 +1,13 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Maximize2, Minimize2 } from 'lucide-react'
 import { Application } from 'pixi.js'
 import { useFullscreen } from '@/hooks/useFullscreen'
 import { WordChompersGame } from '@/lib/pixi-games/word-chompers/WordChompersGame'
 import { SentenceSwimGuide, SentenceSwimResults, SentenceSwimRoundResults } from './SentenceSwimPanels'
+import { SentenceSwimSetup } from './SentenceSwimSetup'
 import {
   type BiteKind,
   type ChomperMode,
@@ -14,8 +15,6 @@ import {
 } from '@/lib/pixi-games/word-chompers/content'
 import {
   DEFAULT_SWIM_MATCH,
-  SWIM_ROUND_COUNTS,
-  SWIM_ROUND_SECONDS,
   type SwimInput,
   type SwimMatchSettings,
   type SwimRoundResult,
@@ -39,30 +38,13 @@ const SKY_BACKGROUND = {
   ].join(', '),
 } as const
 
-const COPY = {
-  bite: {
-    kicker: 'Same screen · 2 to 4 players',
-    title: 'Word Bite',
-    body: 'A sentence appears with one word missing. Bite the verb form or the pronoun that fits. First correct bite wins the round.',
-    otherHref: '/practice/sentence-swim',
-    otherLabel: 'Try Sentence Swim',
-  },
-  swim: {
-    kicker: 'Same screen · 2 to 4 players',
-    title: 'Sentence Swim',
-    body: 'Swim to word bubbles in order and build as many sentences as you can before the timer runs out.',
-    otherHref: '/practice/word-bite',
-    otherLabel: 'Try Word Bite',
-  },
-} as const
-
 export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
-  const copy = COPY[mode]
   const [phase, setPhase] = useState<'setup' | 'guide' | 'play' | 'results'>('setup')
   const [swimRound, setSwimRound] = useState(1)
   const [swimRoundResult, setSwimRoundResult] = useState<SwimRoundResult | null>(null)
   const [swimScores, setSwimScores] = useState<SwimScore[]>([])
   const [focus, setFocus] = useState<GrammarFocus>('present-simple')
+  const swimFrame = useMemo(() => mode === 'swim' ? swimFrames(focus)[0] : null, [mode, focus])
   const [biteKind, setBiteKind] = useState<BiteKind>('verb')
   const [players, setPlayers] = useState<PlayerCount>(2)
   const [swimInput, setSwimInput] = useState<SwimInput>('touch')
@@ -199,7 +181,26 @@ export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
       <p className="sr-only" aria-live="polite">
         {status}
       </p>
-      {phase === 'setup' && (
+      {phase === 'setup' && swimFrame && (
+        <SentenceSwimSetup
+          focus={focus}
+          players={players}
+          input={swimInput}
+          match={swimMatchSettings}
+          example={swimFrame.example}
+          error={startError}
+          soundControl={<SoundButton sounds={sounds} onClick={() => setSounds((value) => !value)} />}
+          onFocus={setFocus}
+          onPlayers={setPlayers}
+          onInput={setSwimInput}
+          onMatch={setSwimMatchSettings}
+          onPlay={() => {
+            setStartError('')
+            setPhase('guide')
+          }}
+        />
+      )}
+      {phase === 'setup' && mode === 'bite' && (
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 md:py-12">
           <div className="flex items-center justify-between gap-3">
             <Link href="/practice" className="grandstander font-bold underline">
@@ -208,14 +209,16 @@ export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
             <SoundButton sounds={sounds} onClick={() => setSounds((value) => !value)} />
           </div>
           <div>
-            <p className="text-sm font-black uppercase tracking-[0.16em] text-[#168CB9] grandstander">{copy.kicker}</p>
+            <p className="text-sm font-black uppercase tracking-[0.16em] text-[#168CB9] grandstander">Same screen · 2 to 4 players</p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <h1 className="text-4xl font-black grandstander md:text-6xl">{copy.title}</h1>
+              <h1 className="text-4xl font-black grandstander md:text-6xl">Word Bite</h1>
               <span className="shrink-0 rounded-full border-2 border-[#1E5167] bg-amber-200 px-2 py-0.5 text-xs font-black tracking-wide text-[#114257]">
                 BETA
               </span>
             </div>
-            <p className="mt-3 max-w-2xl text-lg text-[--text-light] inclusive-sans">{copy.body}</p>
+            <p className="mt-3 max-w-2xl text-lg text-[--text-light] inclusive-sans">
+              A sentence appears with one word missing. Bite the verb form or the pronoun that fits. First correct bite wins the round.
+            </p>
             {startError ? (
               <p role="alert" className="mt-4 rounded-2xl border-2 border-[#1E5167] bg-white p-4 inclusive-sans">
                 {startError}
@@ -243,86 +246,22 @@ export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
             <p className="mt-2 text-sm text-[--text-light] inclusive-sans">
               Sit around one phone or tablet. Players on the far side see the clues turned around.
             </p>
-            {mode === 'swim' ? (
-              <div className="mt-4">
-                <h2 className="text-xl font-black grandstander">Controls</h2>
-                <div className="mt-3 flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    aria-pressed={swimInput === 'touch'}
-                    onClick={() => setSwimInput('touch')}
-                    className={`rounded-full border-[3px] border-[#114257] px-5 py-2 text-lg font-black grandstander ${
-                      swimInput === 'touch' ? 'bg-[#49C8FF] text-white' : 'bg-white'
-                    }`}
-                  >
-                    Touch
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={swimInput === 'keyboard'}
-                    onClick={() => setSwimInput('keyboard')}
-                    className={`rounded-full border-[3px] border-[#114257] px-5 py-2 text-lg font-black grandstander ${
-                      swimInput === 'keyboard' ? 'bg-[#49C8FF] text-white' : 'bg-white'
-                    }`}
-                  >
-                    Keyboard
-                  </button>
-                </div>
-                <p className="mt-2 text-sm text-[--text-light] inclusive-sans">
-                  {swimInput === 'touch' ? 'One joystick per player.' : 'One key per player, shown before the race.'}
-                </p>
-              </div>
-            ) : null}
           </div>
 
-          {mode === 'swim' && (
-            <fieldset className="neo-card flex flex-wrap gap-x-6 gap-y-3 bg-white px-4 pb-4">
-              <legend className="px-2 text-xl font-black grandstander">Match settings</legend>
-              <label className="flex flex-col gap-1 font-bold inclusive-sans">
-                Rounds
-                <select
-                  className="rounded-lg border-2 border-[#114257] bg-[#f7fbff] px-3 py-2"
-                  value={swimMatchSettings.rounds}
-                  onChange={(event) => {
-                    const rounds = Number(event.target.value) as SwimMatchSettings['rounds']
-                    setSwimMatchSettings((previous) => ({ ...previous, rounds }))
-                  }}
-                >
-                  {SWIM_ROUND_COUNTS.map((value) => <option key={value} value={value}>{value} rounds</option>)}
-                </select>
-              </label>
-              <label className="flex flex-col gap-1 font-bold inclusive-sans">
-                Time per round
-                <select
-                  className="rounded-lg border-2 border-[#114257] bg-[#f7fbff] px-3 py-2"
-                  value={swimMatchSettings.secondsPerRound}
-                  onChange={(event) => {
-                    const secondsPerRound = Number(event.target.value) as SwimMatchSettings['secondsPerRound']
-                    setSwimMatchSettings((previous) => ({ ...previous, secondsPerRound }))
-                  }}
-                >
-                  {SWIM_ROUND_SECONDS.map((seconds) => <option key={seconds} value={seconds}>{seconds} seconds</option>)}
-                </select>
-              </label>
-            </fieldset>
-          )}
-
-          {mode === 'bite' && (
-            <div className="grid gap-4 md:grid-cols-2">
-              <ChoiceCard
-                selected={biteKind === 'verb'}
-                title="Verb forms"
-                body="She ___ an apple. Bite eats, not eat or eating."
-                onSelect={() => setBiteKind('verb')}
-              />
-              <ChoiceCard
-                selected={biteKind === 'pronoun'}
-                title="Pronouns"
-                body="___ eats an apple. Bite She, not Her or Hers."
-                onSelect={() => setBiteKind('pronoun')}
-              />
-            </div>
-          )}
+          <div className="grid gap-4 md:grid-cols-2">
+            <ChoiceCard
+              selected={biteKind === 'verb'}
+              title="Verb forms"
+              body="She ___ an apple. Bite eats, not eat or eating."
+              onSelect={() => setBiteKind('verb')}
+            />
+            <ChoiceCard
+              selected={biteKind === 'pronoun'}
+              title="Pronouns"
+              body="___ eats an apple. Bite She, not Her or Hers."
+              onSelect={() => setBiteKind('pronoun')}
+            />
+          </div>
 
           <div>
             <h2 className="text-xl font-black grandstander">Choose a structure</h2>
@@ -342,30 +281,29 @@ export default function WordChompersScreen({ mode }: { mode: ChomperMode }) {
             </div>
           </div>
 
-          {mode === 'bite' && <BiteHowTo />}
+          <BiteHowTo />
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <button
               type="button"
               onClick={() => {
                 setStartError('')
-                setPhase(mode === 'swim' ? 'guide' : 'play')
+                setPhase('play')
               }}
               className="neo-button bg-[--primary-accent] px-8 text-white"
             >
               Play {GRAMMAR_LABELS[focus]}
             </button>
-            <Link href={copy.otherHref} className="font-bold underline grandstander">
-              {copy.otherLabel}
+            <Link href="/practice/sentence-swim" className="font-bold underline grandstander">
+              Try Sentence Swim
             </Link>
           </div>
         </div>
       )}
 
-      {phase === 'guide' && (
+      {phase === 'guide' && swimFrame && (
         <SentenceSwimGuide
-          structure={GRAMMAR_LABELS[focus]}
-          frame={swimFrames(focus)[0]}
+          frame={swimFrame}
           players={players}
           input={swimInput}
           match={swimMatchSettings}

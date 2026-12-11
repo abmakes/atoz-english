@@ -24,6 +24,8 @@ export class QuestionScene extends PIXI.Container {
     private backgroundPanel: PIXI.Graphics;
     private questionText: PIXI.Text;
     private questionMedia: PIXI.Sprite | GifSprite | PIXI.AnimatedSprite | null = null;
+    private questionRevision = 0;
+    private applyMediaLayout: (() => void) | null = null;
     private answerOptionsContainer: PIXI.Container;
     private readonly eventBus: EventBus;
     private readonly assetLoader: AssetLoader;
@@ -80,69 +82,36 @@ export class QuestionScene extends PIXI.Container {
     }
 
     public updateQuestion(text: string, imageUrl?: string): void {
-        console.log("--- QuestionSceneV2 updateQuestion START ---");
-        // Cleanup existing media
+        const revision = ++this.questionRevision;
         if (this.questionMedia) {
-            console.log("Destroying previous questionMedia instance...");
-            this.removeChild(this.questionMedia);
             this.questionMedia.destroy();
             this.questionMedia = null;
         }
-
-        // Update text
         this.questionText.text = text;
+        if (!imageUrl) return;
 
-        // Get and add new media
-        if (imageUrl) {
-            console.log(`Requesting display object from AssetLoader for: ${imageUrl}`);
-            try {
-                const displayObject = AssetLoader.getDisplayObject(imageUrl);
-                if (displayObject) {
-                    this.questionMedia = displayObject;
-                    this.questionMedia.anchor.set(0.5);
-                    this.questionMedia.visible = false; // Initially hide until positioned
-                    this.addChild(this.questionMedia);
-                    console.log(`Added media from AssetLoader: ${this.questionMedia.constructor.name}`);
-
-                    // Enhanced mobile image loading with retry mechanism
-                    const isMobile = this.pixiApp.getScreenSize().height < 700;
-                    if (isMobile) {
-                        console.log("Mobile device detected, applying enhanced image loading...");
-                        // On mobile, ensure the image is properly loaded and visible
-                        setTimeout(() => {
-                            if (this.questionMedia && !this.questionMedia.destroyed) {
-                                this.questionMedia.visible = true;
-                                console.log("Mobile image made visible after delay");
-                            }
-                        }, 150);
-                    }
-
-                    if (this.questionMedia instanceof PIXI.AnimatedSprite || this.questionMedia instanceof GifSprite) {
-                        if (!this.questionMedia.playing) {
-                            setTimeout(() => {
-                                if (this.questionMedia instanceof PIXI.AnimatedSprite || this.questionMedia instanceof GifSprite) {
-                                    if (!this.questionMedia.destroyed) {
-                                        this.questionMedia.play();
-                                    }
-                                }
-                            }, 50);
-                        }
-                    }
-                } else {
-                    console.warn(`AssetLoader.getDisplayObject returned null for: ${imageUrl}`);
-                }
-            } catch (error) {
-                console.error(`Error during AssetLoader.getDisplayObject for ${imageUrl}:`, error);
-                if (this.questionMedia && !this.questionMedia.parent) {
-                    this.questionMedia = null;
-                } else if (this.questionMedia?.parent !== this) {
-                    this.questionMedia?.parent?.removeChild(this.questionMedia);
-                    this.questionMedia?.destroy();
-                    this.questionMedia = null;
-                }
-            }
+        const media = AssetLoader.getDisplayObject(imageUrl);
+        if (media) {
+            this.showMedia(media);
+            return;
         }
-        console.log("--- QuestionSceneV2 updateQuestion END ---");
+
+        void AssetLoader.loadQuestionMedia(imageUrl).then(() => {
+            if (this.destroyed || revision !== this.questionRevision) return;
+            const loadedMedia = AssetLoader.getDisplayObject(imageUrl);
+            if (loadedMedia) {
+                this.showMedia(loadedMedia);
+                this.applyMediaLayout?.();
+            }
+        }).catch((error) => console.warn('Could not load question media:', imageUrl, error));
+    }
+
+    private showMedia(media: NonNullable<QuestionScene['questionMedia']>): void {
+        this.questionMedia = media;
+        media.anchor.set(0.5);
+        media.visible = false;
+        this.addChild(media);
+        if (media instanceof PIXI.AnimatedSprite || media instanceof GifSprite) media.play();
     }
 
     public updateLayout(
@@ -165,12 +134,10 @@ export class QuestionScene extends PIXI.Container {
         }
 
         // Position elements using the provided bounds (only if textBounds exists)
-        if (textBounds) {
-            this._positionElements(textBounds, mediaBounds, params, screenWidth);
-        } else {
-            // When question is in button container, just position media
-            this._positionMediaOnly(mediaBounds);
-        }
+        this.applyMediaLayout = textBounds
+            ? () => this._positionElements(textBounds, mediaBounds, params, screenWidth)
+            : () => this._positionMediaOnly(mediaBounds);
+        this.applyMediaLayout();
         console.log("QuestionScene: Finished updateLayout");
     }
 
@@ -341,4 +308,4 @@ export class QuestionScene extends PIXI.Container {
         }
     }
     // --- End Add Method ---
-} 
+}

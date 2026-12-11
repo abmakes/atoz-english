@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
+import { SentenceSwimThumbnail } from '@/components/game_ui/word-chompers/SentenceSwimArt'
 
 export const metadata: Metadata = {
   title: 'Practice — PlaytoZ',
@@ -65,7 +66,7 @@ export default function PracticePage() {
                 />
               </div>
             ) : (
-              <GameArt kind={game.art ?? 'bite'} />
+              game.art === 'swim' ? <SentenceSwimThumbnail /> : <WordBiteArt />
             )}
             <div className="flex flex-1 flex-col p-5">
               <p className="text-xs font-black uppercase tracking-[0.16em] text-[#168CB9] grandstander">{game.kicker}</p>
@@ -86,34 +87,16 @@ export default function PracticePage() {
   )
 }
 
-function GameArt({ kind }: { kind: 'bite' | 'swim' }) {
-  const water = kind === 'swim'
+function WordBiteArt() {
   return (
-    <div className={`relative h-40 overflow-hidden ${water ? 'bg-[#d7f0fb]' : 'bg-[#e7f5ff]'}`} aria-hidden="true">
+    <div className="relative h-40 overflow-hidden bg-[#e7f5ff]" aria-hidden="true">
       <svg viewBox="0 0 360 160" className="h-full w-full">
-        {water ? (
-          <>
-            <circle cx="40" cy="36" r="10" fill="white" opacity="0.7" />
-            <circle cx="300" cy="48" r="14" fill="white" opacity="0.55" />
-            <circle cx="180" cy="28" r="7" fill="white" opacity="0.8" />
-          </>
-        ) : (
-          <ellipse cx="180" cy="84" rx="120" ry="52" fill="#c5e4f7" />
-        )}
+        <ellipse cx="180" cy="84" rx="120" ry="52" fill="#c5e4f7" />
         <ChomperSvg cx={78} cy={96} color="#ff6b6b" />
         <ChomperSvg cx={168} cy={78} color="#14919b" flip />
         <ChomperSvg cx={268} cy={96} color="#e09b12" />
-        {water ? (
-          <>
-            <BubbleSvg x={124} y={108} word="eats" />
-            <BubbleSvg x={214} y={52} word="She" />
-          </>
-        ) : (
-          <>
-            <WordSvg x={132} y={46} word="eats" />
-            <WordSvg x={196} y={118} word="eat" />
-          </>
-        )}
+        <WordSvg x={132} y={46} word="eats" />
+        <WordSvg x={196} y={118} word="eat" />
       </svg>
     </div>
   )
@@ -143,19 +126,6 @@ function WordSvg({ x, y, word }: { x: number; y: number; word: string }) {
       <rect x="3" y="3" width="72" height="32" rx="16" fill="#114257" />
       <rect width="72" height="32" rx="16" fill="white" stroke="#114257" strokeWidth="2.5" />
       <text x="36" y="21" textAnchor="middle" fontFamily="Grandstander, sans-serif" fontSize="14" fontWeight="700" fill="#114257">
-        {word}
-      </text>
-    </g>
-  )
-}
-
-function BubbleSvg({ x, y, word }: { x: number; y: number; word: string }) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <circle cx="4" cy="6" r="28" fill="#7eb6d4" opacity="0.25" />
-      <circle cx="0" cy="0" r="28" fill="white" fillOpacity="0.94" stroke="#8ec4e4" strokeWidth="2.5" />
-      <circle cx="-10" cy="-10" r="5" fill="white" />
-      <text x="0" y="5" textAnchor="middle" fontFamily="Grandstander, sans-serif" fontSize="13" fontWeight="700" fill="#114257">
         {word}
       </text>
     </g>

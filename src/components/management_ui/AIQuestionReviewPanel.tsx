@@ -18,7 +18,7 @@ import PasteQuestionImageButton from '@/components/management_ui/PasteQuestionIm
 import type { Question } from '@/components/management_ui/QuizEditor'
 import type { LanguageAuditIssue } from '@/lib/lexicon/types'
 import { stripReviewSessionFields } from '@/lib/ai/review-commit'
-import { Check, Loader2, RefreshCw, Search, Trash2 } from 'lucide-react'
+import { ArrowRight, Check, Loader2, RefreshCw, Search, Trash2 } from 'lucide-react'
 
 export interface ReviewableQuestion extends Question {
   languageWarnings?: LanguageAuditIssue[]
@@ -329,6 +329,18 @@ export default function AIQuestionReviewPanel({
     onCommit(approved)
   }
 
+  const selectedImageCount = imported ? items.filter((item) => item.status === 'approved' && hasImage(item)).length : 0
+  const submitImagesButton = (
+    <Button
+      type="button"
+      disabled={approvedCount === 0}
+      onClick={handleCommit}
+      className="h-11 gap-2 border border-[#1F6E91] bg-[--text-color] px-5 text-base font-semibold text-white shadow-[4px_4px_0px_0px_#1F6E91] hover:bg-white hover:text-[--text-color]"
+    >
+      Submit images <ArrowRight className="size-4" aria-hidden="true" />
+    </Button>
+  )
+
   return (
     <div className="grandstander space-y-3 pt-2 text-[--text-color] md:pt-4">
       <div className={`flex flex-wrap items-center justify-between gap-3 px-1 pb-1 ${imported ? 'sticky top-0 z-10 border-b border-slate-200 bg-white py-2' : ''}`}>
@@ -340,12 +352,12 @@ export default function AIQuestionReviewPanel({
             {lessonCheck
               ? 'Edit a line if you need to. The check button approves it. Rejected rows stay out.'
               : imported
-                ? 'Pick suggestions individually or use the first match for each question. You can add questions before every image is selected.'
+                ? 'Select images or use the first suggestions. Submit to return to the editor, then publish the quiz to save your choices.'
                 : 'Pick an image to approve, or use the buttons below each question.'}
           </p>
         </div>
         <Badge className="bg-emerald-700 text-white">
-          {approvedCount} approved / {items.length}
+          {imported ? `${selectedImageCount} of ${approvedCount} images selected` : `${approvedCount} approved / ${items.length}`}
         </Badge>
         {imported && (
           <div className="flex w-full flex-wrap gap-2">
@@ -353,9 +365,7 @@ export default function AIQuestionReviewPanel({
             <Button type="button" variant="outline" disabled={pendingImageSearches > 0 || availableImages === 0} onClick={applyImageSuggestions}>
               {pendingImageSearches > 0 ? 'Finding images…' : 'Use first suggestions'}
             </Button>
-            <Button type="button" disabled={approvedCount === 0} onClick={handleCommit}>
-              Add {approvedCount} {approvedCount === 1 ? 'question' : 'questions'}
-            </Button>
+            <div className="ml-auto">{submitImagesButton}</div>
           </div>
         )}
       </div>
@@ -632,7 +642,11 @@ export default function AIQuestionReviewPanel({
         )
       })}
 
-      {!imported && <div className="flex flex-wrap justify-end gap-3 pt-1">
+      {imported ? (
+        <div className="flex justify-end border-t border-slate-200 px-1 pb-2 pt-3">
+          {submitImagesButton}
+        </div>
+      ) : <div className="flex flex-wrap justify-end gap-3 pt-1">
         <Button type="button" variant="outline" onClick={onCancel}>
           {lessonCheck ? 'Back to pieces' : 'Back to brief'}
         </Button>

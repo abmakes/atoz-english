@@ -26,6 +26,7 @@ import { swimFrames, type SwimFrame } from './swimContent'
 import { SWIM_DOCK_MARGIN, SWIM_SLOT_EDGE, drawSwimDocks, keepOutOfSwimDocks, swimDocksFor, type SwimDock } from './swimDocks'
 import { SWIM_CRATE_IMAGE, SWIM_PICKUP_MS, SWIM_POWER_MS, SWIM_POWERUPS, type SwimPowerup } from './swimPowerups'
 import { SwimWake } from './swimWake'
+import { SWIM_SPRITE_SIZE, swimSpriteUrl } from './swimSprites'
 import {
   BITE_ROUND_MS,
   BITE_ROUNDS,
@@ -55,13 +56,13 @@ const ANGLES = (Math.PI * 2) / 10
 const PULSE = (Math.PI * 2) / 4
 export const PLAYER_COLORS = [0xff6b6b, 0x14919b, 0xe09b12, 0x7c5cbf]
 
-/** Sentence Swim poses in `public/images/sentence_swim`. Idle is frame 0. */
+/** Sentence Swim poses. Idle is frame 0. */
 const SWIM_FILE_IDS = [0, 1, 2, 3, 5] as const
 const SWIM_POSE = [0, 2, 1, 3, 5, 3, 2] as const
 const SWIM_FRAME_MS = 150
 const SWIM_WAVE_OVERLAY = '/images/sentence_swim/wave_overlay.png'
 const SWIM_DISPLACEMENT_MAP = '/images/sentence_swim/displacement_map.png'
-/** Bite poses in `public/images/sentence_swim`, played once on contact. */
+/** Bite poses, played once on contact. */
 const BITE_FILE_IDS = [0, 1, 2] as const
 const BITE_FRAME_MS = 100
 /**
@@ -358,8 +359,8 @@ export class WordChompersGame {
       Assets.load<Texture>(SWIM_WAVE_OVERLAY).catch(() => null),
       Assets.load<Texture>(SWIM_DISPLACEMENT_MAP).catch(() => null),
     ])
-    const frameUrls = SWIM_FILE_IDS.map((id) => `/images/sentence_swim/frame_${String(id).padStart(4, '0')}.png`)
-    const biteUrls = BITE_FILE_IDS.map((id) => `/images/sentence_swim/BITE_${String(id).padStart(4, '0')}.png`)
+    const frameUrls = SWIM_FILE_IDS.map((id) => swimSpriteUrl('swim', id))
+    const biteUrls = BITE_FILE_IDS.map((id) => swimSpriteUrl('bite', id))
     this.swimTextureUrls = [...frameUrls, ...biteUrls]
     await Promise.all([
       ...SWIM_FILE_IDS.map(async (id, index) => {
@@ -400,7 +401,8 @@ export class WordChompersGame {
     const sprite = new Sprite(idle)
     sprite.anchor.set(0.5)
     sprite.rotation = Math.PI / 2
-    sprite.scale.set(SWIM_SPRITE_SCALE)
+    // The hit and wake distances still use the original 768px animation coordinates.
+    sprite.scale.set(SWIM_SPRITE_SCALE * 768 / SWIM_SPRITE_SIZE)
     return sprite
   }
 

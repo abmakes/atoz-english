@@ -8,6 +8,7 @@ import { updateQuiz } from '@/lib/db'
 import { QuestionType } from '@/types/question_types'
 import { Question, Quiz } from "../../../../../prisma/app/generated/prisma/client"
 import { requireAuth, isUnauthorized } from '@/lib/auth'
+import { QuestionImageSaveError, saveQuizQuestionImages } from '@/lib/images/quiz-question-save'
 
 // Define an interface for the Quiz object that includes the questions
 interface QuizWithDetails extends Quiz {
@@ -319,46 +320,15 @@ export async function PUT(
           return NextResponse.json({ error: "Internal server error: question data processing failed after validation." }, { status: 500 });
         }
 
-        const processedQuestions = await Promise.all(incomingQuestions.map(async (q) => {
-             if (!q) {
-               console.warn('PUT /api/quizzes/[id] - Encountered a null/undefined question object in incomingQuestions during mapping.');
-               return null; 
-             }
-             let questionImageUrl = q.imageUrl; // Existing URL or undefined
-             
-             if (q.imageFile && q.imageFile instanceof File && q.imageFile.size > 0) {
-                 console.log(`PUT /api/quizzes/[id] - Uploading image for question (ID: ${q.id || 'new'}): ${q.question?.substring(0, 20)}...`);
-                 try {
-                     const blob = await put(`question-images/${Date.now()}-${q.imageFile.name}`, q.imageFile, { access: 'public' });
-                     questionImageUrl = blob.url;
-                 } catch (uploadError) {
-                      console.error(`PUT /api/quizzes/[id] - Error uploading image for question (ID: ${q.id || 'new'}) \"${q.question}\":`, uploadError);
-                      questionImageUrl = PLACEHOLDER_IMAGE; 
-                 }
-             } else if (!questionImageUrl) { // If no new file and no existing URL, use placeholder
-                questionImageUrl = PLACEHOLDER_IMAGE;
-             } else {
-                 console.log(`PUT /api/quizzes/[id] - No new image file for question (ID: ${q.id || 'new'}). Current imageUrl: ${questionImageUrl}`);
-             }
-             return { ...q, imageUrl: questionImageUrl, imageFile: undefined }; 
+        const imageUrls = await saveQuizQuestionImages(incomingQuestions);
+        const questionDataForUpdate: QuestionPayloadForUpdate[] = incomingQuestions.map((q, index) => ({
+          id: q.id,
+          question: q.question,
+          answers: q.answers,
+          correctAnswer: q.correctAnswer,
+          imageUrl: imageUrls[index],
+          type: q.type,
         }));
-        
-        const validProcessedQuestions = processedQuestions.filter(q => q !== null) as ParsedQuestionData[];
-
-        const questionDataForUpdate: QuestionPayloadForUpdate[] = validProcessedQuestions.map((q) => {
-          if (!q) {
-            console.error('PUT /api/quizzes/[id] - Error: null question object found when mapping to QuestionPayloadForUpdate');
-            throw new Error('Encountered null question during final mapping.');
-          }
-          return {
-            id: q.id, 
-            question: q.question,
-            answers: q.answers,
-            correctAnswer: q.correctAnswer,
-            imageUrl: q.imageUrl, 
-            type: q.type,
-          };
-        });
         console.log(`PUT /api/quizzes/${id} - Saving ${questionDataForUpdate.length} questions`);
         const updatedQuizFromDbFunction = await updateQuiz(id, {
           title: validatedTitle,
@@ -401,7 +371,10 @@ export async function PUT(
         revalidateQuizCatalog()
         return NextResponse.json({ data: updatedQuizForApi });
 
-    } catch (error: unknown) { 
+    } catch (error: unknown) {
+        if (error instanceof QuestionImageSaveError) {
+            return NextResponse.json({ error: error.message }, { status: error.status });
+        }
         console.error(`PUT /api/quizzes/[id] - Critical error in PUT handler for quiz ${id}:`, error);
         
         if (error instanceof z.ZodError) { 

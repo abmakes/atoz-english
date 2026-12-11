@@ -44,7 +44,7 @@ export class GameTransitionHost {
 
     if (config.autoHide) {
       await screenPromise
-      if (this.getPhase() === 'transition') {
+      if (this.getPhase() === 'transition' && transitionScreen.getCurrentConfig() === config) {
         const endPayload: TransitionEndPayload = { type: config.type }
         this.emit(TRANSITION_EVENTS.END, endPayload)
         const phaseToRestore =

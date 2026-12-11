@@ -10,6 +10,7 @@ import { requireAuth, isUnauthorized, getOptionalUserId } from '@/lib/auth'
 import { getQuizStatistics, sortByStatistics } from '@/lib/quiz-statistics'
 import { getPublicQuizCatalog, revalidateQuizCatalog, withCatalogEngagement } from '@/lib/quiz-catalog'
 import { quizCreateData } from '@/lib/quiz-create'
+import { QuestionImageSaveError, saveQuizQuestionImages } from '@/lib/images/quiz-question-save'
 
 // Define Zod Schema for a Question (used in POST)
 const QuestionSchema = z.object({
@@ -275,27 +276,9 @@ export async function POST(request: Request) {
         }
     }
 
-    const questionsToCreate = await Promise.all(validatedData.questions.map(async (q: ParsedQuestionData) => {
-        let finalQuestionImageUrl = q.imageUrl || PLACEHOLDER_IMAGE
-        
-        if (q.imageFile && q.imageFile instanceof File && q.imageFile.size > 0) {
-            console.log(`Uploading image for question: ${q.question.substring(0, 20)}...`)
-            try {
-                const blob = await put(`question-images/${Date.now()}-${q.imageFile.name}`, q.imageFile, { access: 'public' })
-                finalQuestionImageUrl = blob.url
-                console.log(`Uploaded image URL for question: ${finalQuestionImageUrl}`)
-            } catch (uploadError) {
-                console.error(`Error uploading image for question "${q.question}":`, uploadError)
-                finalQuestionImageUrl = PLACEHOLDER_IMAGE
-            }
-        }
-        return {
-            question: q.question,
-            answers: q.answers,
-            correctAnswer: q.correctAnswer,
-            imageUrl: finalQuestionImageUrl,
-            type: q.type,
-        }
+    const imageUrls = await saveQuizQuestionImages(validatedData.questions)
+    const questionsToCreate = validatedData.questions.map(({ question, answers, correctAnswer, type }, index) => ({
+        question, answers, correctAnswer, type, imageUrl: imageUrls[index],
     }))
 
     const createData = quizCreateData({
@@ -343,6 +326,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ data: createdQuizForApi }, { status: 201 })
 
   } catch (error) {
+    if (error instanceof QuestionImageSaveError) {
+      return NextResponse.json({ error: error.message }, { status: error.status })
+    }
     console.error('Failed to create quiz:', error)
     if (error instanceof z.ZodError) {
        return NextResponse.json({ error: "Invalid data structure after parsing." }, { status: 400 })

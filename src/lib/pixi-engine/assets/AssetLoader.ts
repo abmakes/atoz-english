@@ -47,6 +47,11 @@ export class AssetLoader {
 	private static isLoading = false; // Basic flag for load status
 	private static loadProgress = 0; // Basic progress tracking
 
+	public static loadQuestionMedia(url: string): Promise<unknown> {
+		const isGif = /\.gif(?:[?#]|$)|^data:image\/gif[;,]/i.test(url);
+		return Assets.load(isGif ? { src: url, loadParser: 'gifLoader' } : url);
+	}
+
 	// --- Asset Path Structure ---
 	// Assets are organized under the /public directory.
 	// Default assets reside in /public/<type>/default/

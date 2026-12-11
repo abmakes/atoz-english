@@ -18,7 +18,7 @@ A blue card reverses the drift. A red card makes the next answer safe for a mome
 
 `/practice/sentence-swim`
 
-The tutorial shows the selected controls and a sample sentence. Each round uses the same chosen structure, with role labels on the empty slots. Action rounds grow from three verbs and five objects to seven verbs and ten objects over five fixed levels. The bank lists the objects each verb can take. For example, both “She eats an apple” and “She eats some soup” work. “He rode some soup” is rejected.
+Setup shows an example for the selected grammar structure. The visual guide shows the selected controls, word bubbles, crates, and the race timer. Each round uses the same chosen structure, with role labels on the empty slots. Action rounds grow from three verbs and five objects to seven verbs and ten objects over five fixed levels. The bank lists the objects each verb can take. For example, both “She eats an apple” and “She eats some soup” work. “He rode some soup” is rejected.
 
 The pool has eight, ten, or twelve bubbles for two, three, or four players. It always offers a way forward for each player and fills the remaining space with a mixture of useful words and distractors, including wrong forms and mismatched objects. Bubbles look alike. Only nose contact while swimming collects a bubble. The pool nudges overlapping bubbles apart as they drift.
 
@@ -43,4 +43,4 @@ The short match defaults to three rounds of 60 seconds each. Setup also offers f
 | `src/app/practice/word-bite/page.tsx` | Word Bite route |
 | `src/app/practice/sentence-swim/page.tsx` | Sentence Swim route |
 
-Theme ink and Grandstander match Sentence Builder. Word Bite draws tinted crocodiles. Sentence Swim uses the frames in `public/images/sentence_swim`: still on frame 0, frames 0, 2, 1, 3, 5, 3, 2 at 150ms each while swimming, and BITE_0000, BITE_0001, BITE_0002 at 100ms each when it touches a word. Word bubbles use the same ink border as the React cards.
+Theme ink and Grandstander match Sentence Builder. Word Bite draws tinted crocodiles. Sentence Swim uses the WebP frames in `public/images/sentence_swim/crocodile`. It holds swim frame 0 at rest, plays swim frames 0, 2, 1, 3, 5, 3, 2 at 150ms each, and plays bite frames 0, 1, 2 at 100ms each on contact. Word bubbles use the same ink border as the React cards.

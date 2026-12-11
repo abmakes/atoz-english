@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import { ArrowRight, MoveUpRight, RotateCw, ShieldCheck, Timer, Trophy, Zap } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import type { PlayerCount } from '@/lib/pixi-games/word-chompers/content'
 import { PLAYER_COLORS, SEATS } from '@/lib/pixi-games/word-chompers/WordChompersGame'
@@ -13,7 +14,8 @@ import {
   type SwimScore,
 } from '@/lib/pixi-games/word-chompers/round'
 import type { SwimFrame } from '@/lib/pixi-games/word-chompers/swimContent'
-import { SWIM_CRATE_IMAGE, SWIM_POWER_MS, SWIM_POWERUPS } from '@/lib/pixi-games/word-chompers/swimPowerups'
+import { SWIM_CRATE_IMAGE, SWIM_POWER_MS } from '@/lib/pixi-games/word-chompers/swimPowerups'
+import { CelebrationCroc, SwimPond, SwimmerArt } from './SentenceSwimArt'
 
 function PlayerNumber({ player }: { player: number }) {
   const color = PLAYER_COLORS[player - 1].toString(16).padStart(6, '0')
@@ -27,10 +29,21 @@ function PlayerNumber({ player }: { player: number }) {
   )
 }
 
-export function SentenceSwimGuide({
-  structure, frame, players, input, match, onBack, onStart,
-}: {
-  structure: string
+function GuideCard({ title, picture, children }: { title: string; picture: ReactNode; children: ReactNode }) {
+  return (
+    <section className="min-w-0 overflow-hidden rounded-[22px] border-2 border-[#114257] bg-white shadow-[3px_4px_0_#114257]">
+      <SwimPond className="h-24 sm:h-28">{picture}</SwimPond>
+      <div className="px-3 py-2.5 sm:px-4">
+        <h2 className="text-lg font-black leading-tight grandstander">{title}</h2>
+        {children}
+      </div>
+    </section>
+  )
+}
+
+const GUIDE_COPY = 'mt-1 text-sm leading-snug inclusive-sans'
+
+export function SentenceSwimGuide({ frame, players, input, match, onBack, onStart }: {
   frame: SwimFrame
   players: PlayerCount
   input: SwimInput
@@ -39,85 +52,73 @@ export function SentenceSwimGuide({
   onStart: () => void
 }) {
   const keys = keysForPlayers(players)
+  const words = frame.sentences[0]
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 text-[#114257] sm:py-10">
-      <button type="button" className="self-start font-bold underline grandstander" onClick={onBack}>Back to setup</button>
-      <h1 className="text-4xl font-black grandstander">How to play Sentence Swim</h1>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <section className="neo-card bg-white p-5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-xl font-black grandstander">Steer your crocodile</h2>
-            <Image
-              src="/images/sentence_swim/frame_0000.png"
-              alt=""
-              width={44}
-              height={44}
-              className="rotate-90 rounded-full bg-[#e6f9fc] p-1"
-            />
+    <main className="mx-auto flex w-full max-w-4xl flex-col gap-3 px-3 py-4 text-[#114257] sm:gap-4 sm:px-5 sm:py-5">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h1 className="text-3xl font-black grandstander">How to play</h1>
+        <button type="button" className="font-bold underline grandstander" onClick={onBack}>Back to setup</button>
+      </header>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+        <GuideCard title={input === 'touch' ? 'Drag to steer' : 'Hold to swim'} picture={
+          <div className="mx-auto flex h-full max-w-60 items-center justify-center gap-1">
+            {input === 'touch' ? (
+              <div className="relative grid size-[3.65rem] shrink-0 place-items-center rounded-full border-[3px] border-[#245c50] bg-[#abd87c]">
+                <span className="size-5 translate-x-1 -translate-y-1 rounded-full bg-[#ff6b6b] ring-2 ring-[#114257]" />
+                <MoveUpRight className="absolute -right-3 -top-2 text-[#114257]" size={37} strokeWidth={3} />
+              </div>
+            ) : <RotateCw size={44} strokeWidth={2.6} />}
+            <SwimmerArt className="w-[7rem] rotate-90 drop-shadow" />
           </div>
-          <p className="mt-2 inclusive-sans">
-            {input === 'touch' ? 'Drag your joystick in the direction you want to swim.'
-              : 'Your crocodile turns on the spot. Hold your key or your on-screen button to swim forward.'}
-            {' '}You start beside your lily pad and swim through the open water.
-          </p>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {SEATS[players].map(({ edge }, index) => (
-              <li key={edge} className="flex items-center gap-2 rounded-full bg-[#e6f9fc] py-1 pl-1 pr-3 text-sm font-bold">
-                <PlayerNumber player={index + 1} />
-                {input === 'touch' ? `Player ${index + 1}` : KEY_LABEL[keys[edge] ?? '']}
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section className="neo-card bg-white p-5">
-          <div className="flex min-h-11 items-center justify-between gap-2">
-            <h2 className="text-xl font-black grandstander">Bite the bubbles in order</h2>
-            <span aria-hidden="true" className="shrink-0 rounded-full border-2 border-[#24718a] bg-[#f1ffff] px-3 py-1 text-xs font-bold">
-              {frame.sentences[0][0]}
-            </span>
+        }>
+          {input === 'touch' ? <p className={GUIDE_COPY}>Drag from your corner lily pad.</p> : (
+            <>
+              <p className={GUIDE_COPY}>Wait for your crocodile to turn. Hold your key or button.</p>
+              <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Player keys">
+                {SEATS[players].map(({ edge }, index) => (
+                  <li key={edge} aria-label={`Player ${index + 1} ${KEY_LABEL[keys[edge] ?? '']}`} className="flex items-center gap-1 rounded-full bg-[#e6f9fc] pr-2 text-xs font-bold">
+                    <PlayerNumber player={index + 1} /> {KEY_LABEL[keys[edge] ?? '']}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </GuideCard>
+        <GuideCard title="Bite words in order" picture={
+          <div className="relative mx-auto flex h-full max-w-64 items-center justify-center pl-14">
+            <SwimmerArt biting className="absolute -left-1 top-1/2 w-28 -translate-y-1/2 rotate-90 drop-shadow" />
+            <span className="relative rounded-full border-2 border-[#114257] bg-white px-3 py-1.5 text-sm font-black shadow-[2px_3px_0_#167a9a] grandstander">{words[0]}</span>
+            <ArrowRight className="mx-1 shrink-0" size={17} />
+            <span className="relative rounded-full border-2 border-[#114257] bg-[#eafffa] px-2 py-1 text-xs font-bold grandstander">{words[1]}</span>
           </div>
-          <p className="mt-2 inclusive-sans">
-            Swim nose first into a word that fits your next slot. A wrong bite stuns you for two seconds. You keep the words you collected.
-          </p>
-          <p className="mt-3 rounded-xl bg-[#e6f9fc] px-3 py-2 font-bold grandstander">{frame.example}</p>
-          <p className="mt-2 text-sm inclusive-sans">{structure} · {frame.slots.join(' → ')}</p>
-        </section>
+        }>
+          <p className="mt-1 text-sm font-bold grandstander">{frame.example}</p>
+          <p className={GUIDE_COPY}>Wrong word or rival bite? Stunned for 2s.</p>
+        </GuideCard>
+        <GuideCard title="Bite crates for powers" picture={
+          <div className="flex h-full items-center justify-center gap-2.5">
+            <Image src={SWIM_CRATE_IMAGE} alt="" width={52} height={52} />
+            <ArrowRight size={19} />
+            <span className="grid size-10 place-items-center rounded-full border-2 border-[#114257] bg-[#81e1ff]"><ShieldCheck size={22} /></span>
+            <span className="grid size-10 place-items-center rounded-full border-2 border-[#114257] bg-[#e2f875]"><Zap size={22} /></span>
+          </div>
+        }>
+          <p className={GUIDE_COPY}>Block stuns or swim faster for {SWIM_POWER_MS / 1000}s.</p>
+        </GuideCard>
+        <GuideCard title="Race the clock" picture={
+          <div className="flex h-full items-center justify-center gap-3">
+            <span className="flex items-center gap-1.5 rounded-full border-2 border-[#114257] bg-white px-3 py-2 font-black grandstander"><Timer size={22} />{match.secondsPerRound}s</span>
+            <ArrowRight size={19} />
+            <Trophy size={39} className="fill-[#fff4bd] text-[#114257]" />
+          </div>
+        }>
+          <p className={GUIDE_COPY}>Build the most different sentences. Win the most rounds.</p>
+        </GuideCard>
       </div>
-      <section className="neo-card bg-white p-5">
-        <h2 className="text-xl font-black grandstander">Bites and power-ups</h2>
-        <p className="mt-2 inclusive-sans">
-          Swim nose first into another crocodile to stun it. If you bite each other at the same time, both of you are stunned.
-          Bite a drifting crate for {SWIM_POWER_MS / 1000} seconds of power.
-        </p>
-        <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-          {Object.values(SWIM_POWERUPS).map(({ label, glyph, color, description }) => (
-            <li key={label} className="flex items-center gap-3 rounded-xl bg-[#e6f9fc] p-3">
-              <span aria-hidden="true" className="relative grid size-11 shrink-0 place-items-center">
-                <Image src={SWIM_CRATE_IMAGE} alt="" width={44} height={44} />
-                <span
-                  className="absolute rounded-full px-1 text-sm text-[#114257]"
-                  style={{ backgroundColor: `#${color.toString(16).padStart(6, '0')}` }}
-                >{glyph}</span>
-              </span>
-              <span className="inclusive-sans">
-                <strong className="block grandstander">{label}</strong>
-                {description}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className="neo-card bg-[#e6f9fc] p-5">
-        <h2 className="text-xl font-black grandstander">Race for the round</h2>
-        <p className="mt-2 inclusive-sans">
-          You have {match.secondsPerRound} seconds to build as many different sentences as you can.
-          The highest sentence count wins the round. Players with the same top count share the win.
-          Win the most rounds out of {match.rounds} to win the match.
-        </p>
-      </section>
-      <button type="button" className="neo-button self-start bg-[--primary-accent] px-8 text-white" onClick={onStart}>
-        Start swim
-      </button>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-1">
+        <button type="button" className="neo-button bg-[#49c8ff] px-8 text-[#114257]" onClick={onStart}>Start swim</button>
+        <p className="text-sm font-bold inclusive-sans">{players} players · {match.rounds} rounds</p>
+      </div>
     </main>
   )
 }
@@ -138,16 +139,7 @@ function SwimCelebration({ label, outcome, scores, headingId, children }: {
         <p className="text-sm font-bold inclusive-sans">{label}</p>
         <Heading id={headingId} className="mt-1 text-[clamp(1.4rem,5vw,2rem)] font-black leading-tight grandstander">{outcome}</Heading>
       </header>
-      <div className="relative mx-auto my-1 aspect-[1.17] h-[clamp(66px,22dvh,148px)] overflow-hidden">
-        <Image
-          src="/images/characters/croc.webp"
-          alt=""
-          width={1408}
-          height={768}
-          sizes="320px"
-          className="absolute -left-[39%] -top-[12%] h-auto w-[182%] max-w-none"
-        />
-      </div>
+      <CelebrationCroc className="mx-auto my-1 h-[clamp(66px,22dvh,148px)]" />
       <ul
         aria-label="Scores"
         className="grid gap-1.5 pt-4 sm:gap-2"

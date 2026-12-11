@@ -44,7 +44,6 @@ export class TransitionScreen extends PIXI.Container {
   private currentConfig: TransitionScreenConfig | null = null;
   private timeoutId: number | null = null;
   private resolvePromise: (() => void) | null = null;
-  private _manualHideResolve: (() => void) | null = null;
   private eventBus: EventBus; // Add EventBus reference
   private powerUpManager: PowerUpManager; // <-- Add PowerUpManager reference
   private gameStateManager: GameStateManager; // Add GameStateManager reference
@@ -448,11 +447,6 @@ export class TransitionScreen extends PIXI.Container {
    * top arrow points at when the wheel stops — then POWERUP_SELECTED is emitted.
    */
   private createPowerupSpinWheel(): void {
-    if (this.powerupSpinWheel) {
-      this.removeChild(this.powerupSpinWheel);
-      this.powerupSpinWheel.destroy();
-    }
-
     // Predetermine a fair landing segment so animation can ease onto it;
     // the reported result still comes from the arrow/segment under the pointer.
     const filledIndexes = this.currentSelectablePowerups
@@ -510,6 +504,7 @@ export class TransitionScreen extends PIXI.Container {
    */
   public async show(config: TransitionScreenConfig): Promise<void> {
     console.log(`[TransitionScreen] show() called. Config:`, config);
+    if (this.visible) this.hide();
     this.currentConfig = config;
     this._loadThemeBackground();
 
@@ -567,9 +562,7 @@ export class TransitionScreen extends PIXI.Container {
     // Create power-up spin wheel if requested (for any transition type)
     if (config.triggerPowerupRoll) {
         this.currentSelectablePowerups =
-          config.powerupWheelSegments && config.powerupWheelSegments.length > 0
-            ? config.powerupWheelSegments
-            : this.powerUpManager.getSelectablePowerups();
+          config.powerupWheelSegments ?? this.powerUpManager.getSelectablePowerups();
 
         console.log(
           `[TransitionScreen] Got ${this.currentSelectablePowerups.length} wheel segments.`
@@ -587,23 +580,12 @@ export class TransitionScreen extends PIXI.Container {
     }
 
     // Handle auto-hide logic - but not when there's an active powerup roll
-    if (config.autoHide && config.duration && !powerupRollActive) {
-      console.log(`[TransitionScreen] show(): Starting auto-hide timer for ${config.duration}ms`);
-      return new Promise(resolve => {
-        // Use window.setTimeout for browser compatibility
-        this.timeoutId = window.setTimeout(() => {
-          console.log(`[TransitionScreen] show(): Auto-hide timer finished. Calling hide().`);
-          this.hide();
-          resolve();
-          this.timeoutId = null; // Clear timeout ID after execution
-        }, config.duration);
-      });
-    } else {
-      console.log(`[TransitionScreen] show(): No auto-hide. Storing manual resolve.`);
-      return new Promise(resolve => {
-        this._manualHideResolve = resolve;
-      });
-    }
+    return new Promise(resolve => {
+      this.resolvePromise = resolve;
+      if (config.autoHide && config.duration && !powerupRollActive) {
+        this.timeoutId = window.setTimeout(() => this.hide(), config.duration);
+      }
+    });
   }
 
   /**
@@ -626,7 +608,10 @@ export class TransitionScreen extends PIXI.Container {
         clearTimeout(this.timeoutId);
         this.timeoutId = null;
       }
-      // Spin wheel cleanup is handled in the wheel's onSpinComplete callback
+      if (this.powerupSpinWheel) {
+        this.powerupSpinWheel.destroy();
+        this.powerupSpinWheel = null;
+      }
 
       // Backup emit only if the wheel never reported (should be rare)
       if (this.finalSelectedPowerupId && !this.powerupSelectionEmitted) {
@@ -644,11 +629,9 @@ export class TransitionScreen extends PIXI.Container {
       this.visible = false;
       console.log(`[TransitionScreen] hide(): Set visible = false.`);
 
-      if (this._manualHideResolve) {
-        console.log(`[TransitionScreen] hide(): Calling stored manualHideResolve().`);
-        this._manualHideResolve();
-        this._manualHideResolve = null;
-      }
+      const resolve = this.resolvePromise;
+      this.resolvePromise = null;
+      resolve?.();
     } else {
       console.log(`[TransitionScreen] hide(): Already hidden. Doing nothing.`);
     }
@@ -706,22 +689,8 @@ export class TransitionScreen extends PIXI.Container {
    * Cleans up resources when the screen is destroyed.
    */
   public destroy(options?: boolean | PIXI.DestroyOptions | undefined): void {
-    if (this.timeoutId) {
-      clearTimeout(this.timeoutId);
-      this.timeoutId = null;
-    }
-    // Prevent memory leaks if a promise is still pending during destruction
-    if (this.resolvePromise) {
-        console.warn("TransitionScreen destroyed while a transition promise was pending.");
-        this.resolvePromise(); // Resolve it immediately
-        this.resolvePromise = null;
-    }
-    // Clean up spin wheel
-    if (this.powerupSpinWheel) {
-      this.removeChild(this.powerupSpinWheel);
-      this.powerupSpinWheel.destroy();
-      this.powerupSpinWheel = null;
-    }
+    this.hide();
+    this.currentConfig = null;
     // Destroy the new text element
     super.destroy(options);
   }
