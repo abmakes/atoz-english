@@ -22,6 +22,16 @@ export function assertPastableImage(file: File): string | null {
   return null
 }
 
+export async function encodeCanvasAsWebp(canvas: HTMLCanvasElement): Promise<Blob> {
+  const blob = await new Promise<Blob | null>((resolve) => {
+    canvas.toBlob(resolve, 'image/webp', QUESTION_IMAGE_WEBP_QUALITY)
+  })
+  if (blob?.type !== 'image/webp') {
+    throw new Error('This browser could not save the image as WebP.')
+  }
+  return blob
+}
+
 export async function encodeImageFileAsWebp(
   file: File
 ): Promise<{ file: File; width: number; height: number }> {
@@ -36,16 +46,7 @@ export async function encodeImageFileAsWebp(
       throw new Error('Could not prepare the image.')
     }
     context.drawImage(bitmap, 0, 0, size.width, size.height)
-    const blob = await new Promise<Blob | null>((resolve) => {
-      canvas.toBlob(
-        (result) => resolve(result),
-        'image/webp',
-        QUESTION_IMAGE_WEBP_QUALITY
-      )
-    })
-    if (!blob) {
-      throw new Error('This browser could not save the image as WebP.')
-    }
+    const blob = await encodeCanvasAsWebp(canvas)
     return {
       file: new File([blob], `question-${Date.now()}.webp`, {
         type: 'image/webp',

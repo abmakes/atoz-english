@@ -1,18 +1,21 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
-import { Loader2, Save, Trash2 } from 'lucide-react';
+import { Check, Loader2, Save, Sparkles, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { useCustomToast } from '@/components/ui/CustomToast';
+import ImageGenerationPanel from '@/components/management_ui/ImageGenerationPanel';
 import ImageSelectModal from '@/components/management_ui/ImageSelectModal';
 import wordsByCefr from '@/json/words_by_cefr.json';
 import {
   normalizeImageKeyword, type ImageInventoryPage, type ImageInventorySummary,
 } from '@/lib/images/inventory';
+import { MAX_GENERATION_WORD_LENGTH, MAX_GENERATION_WORDS } from '@/lib/images/generation';
 
 type CefrLevel = keyof typeof wordsByCefr;
 
@@ -145,26 +148,37 @@ export default function ImageCurator() {
   const [filter, setFilter] = useState<FilterMode>('missing');
   const [inventory, setInventory] = useState<ImageInventorySummary | null>(null);
   const [inventoryStatus, setInventoryStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const inventoryRequestId = useRef(0);
   const [inventoryView, setInventoryView] = useState<{ word?: string } | null>(null);
   const [activeWord, setActiveWord] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [basket, setBasket] = useState<BasketItem[]>([]);
   const [isSaving, setIsSaving] = useState(false);
+  const [generationMode, setGenerationMode] = useState(false);
+  const [generationFilter, setGenerationFilter] = useState<FilterMode>('all');
+  const [generationQuery, setGenerationQuery] = useState('');
+  const [generationWords, setGenerationWords] = useState<string[]>([]);
 
   const words = useMemo(() => wordsByCefr[level] ?? [], [level]);
   const counts = useMemo(() => new Map(Object.entries(inventory?.counts ?? {})), [inventory]);
+  const generationKeywords = useMemo(
+    () => new Set(generationWords.map(normalizeImageKeyword)), [generationWords]
+  );
+  const inventoryReady = inventoryStatus === 'ready';
+  const activeFilter = generationMode ? (inventoryReady ? generationFilter : 'all') : filter;
 
   const refreshInventory = useCallback(async (signal?: AbortSignal) => {
+    const requestId = ++inventoryRequestId.current;
     setInventoryStatus('loading');
     try {
       const response = await fetch('/api/images/inventory', { cache: 'no-store', signal });
       if (!response.ok) throw new Error('Failed to load stored images');
       const result: ImageInventorySummary = await response.json();
-      if (signal?.aborted) return;
+      if (signal?.aborted || requestId !== inventoryRequestId.current) return;
       setInventory(result);
       setInventoryStatus('ready');
     } catch {
-      if (!signal?.aborted) setInventoryStatus('error');
+      if (!signal?.aborted && requestId === inventoryRequestId.current) setInventoryStatus('error');
     }
   }, []);
 
@@ -175,18 +189,46 @@ export default function ImageCurator() {
   }, [refreshInventory]);
 
   const filteredWords = useMemo(() => {
+    const query = generationMode ? normalizeImageKeyword(generationQuery) : '';
     return words.filter((word) => {
-      const hasImages = counts.has(normalizeImageKeyword(word));
-      if (filter === 'missing') return !hasImages;
-      if (filter === 'has') return hasImages;
+      const keyword = normalizeImageKeyword(word);
+      if (query && !keyword.includes(query)) return false;
+      const hasImages = counts.has(keyword);
+      if (activeFilter === 'missing') return !hasImages;
+      if (activeFilter === 'has') return hasImages;
       return true;
     });
-  }, [words, counts, filter]);
+  }, [words, counts, activeFilter, generationMode, generationQuery]);
 
   const coveredCount = useMemo(
     () => words.filter(word => counts.has(normalizeImageKeyword(word))).length,
     [words, counts]
   );
+
+  const addGenerationWords = (wordsToAdd: string[]) => {
+    const selected = new Map(generationWords.map(word => [normalizeImageKeyword(word), word]));
+    for (const rawWord of wordsToAdd) {
+      const word = rawWord.trim().replace(/\s+/g, ' ');
+      const keyword = normalizeImageKeyword(word);
+      if (!word || selected.has(keyword)) continue;
+      if (word.length > MAX_GENERATION_WORD_LENGTH) {
+        addToast(`Keep each word or phrase to ${MAX_GENERATION_WORD_LENGTH} characters.`, { variant: 'error' });
+        return false;
+      }
+      selected.set(keyword, word);
+    }
+    if (selected.size > MAX_GENERATION_WORDS) {
+      addToast(`Choose up to ${MAX_GENERATION_WORDS} words per batch.`, { variant: 'error' });
+      return false;
+    }
+    setGenerationWords([...selected.values()]);
+    return true;
+  };
+
+  const removeGenerationWord = (word: string) => {
+    const keyword = normalizeImageKeyword(word);
+    setGenerationWords(selected => selected.filter(item => normalizeImageKeyword(item) !== keyword));
+  };
 
   const openPickerForWord = (word: string) => {
     if (basket.length >= BASKET_LIMIT) {
@@ -327,14 +369,23 @@ export default function ImageCurator() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 grandstander">
-      <header className="mb-8 space-y-2">
-        <h1 className="text-3xl font-semibold text-[#114257]">
-          Pixabay image curator
-        </h1>
-        <p className="text-sm text-slate-600 inclusive-sans max-w-2xl">
-          Choose a word to find images, or select its count to see saved matches.
-          Counts use exact matches to saved search terms or tags.
-        </p>
+      <header className="mb-8 flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-2">
+          <h1 className="text-3xl font-semibold text-[#114257]">Image curator</h1>
+          <p className="text-sm text-slate-600 inclusive-sans max-w-2xl">
+            {generationMode
+              ? 'Select words across levels to plan illustrations you can generate in ChatGPT, Gemini, or another image tool.'
+              : 'Choose a word to find Pixabay images, or select its count to see saved matches.'}
+          </p>
+        </div>
+        <Button
+          type="button"
+          aria-pressed={generationMode}
+          variant={generationMode ? 'secondary' : 'default'}
+          onClick={() => setGenerationMode(active => !active)}
+        >
+          <Sparkles className="mr-2 h-4 w-4" /> Select for generation
+        </Button>
       </header>
 
       <div className="flex flex-wrap items-center gap-2 mb-4">
@@ -385,23 +436,33 @@ export default function ImageCurator() {
             key={id}
             type="button"
             size="sm"
-            variant={filter === id ? 'secondary' : 'ghost'}
-            onClick={() => setFilter(id)}
+            variant={activeFilter === id ? 'secondary' : 'ghost'}
+            disabled={generationMode && !inventoryReady && id !== 'all'}
+            onClick={() => generationMode ? setGenerationFilter(id) : setFilter(id)}
             className="rounded-full"
           >
             {label}
           </Button>
         ))}
+        {generationMode && (
+          <Input
+            aria-label="Search words in this level"
+            placeholder="Search words in this level"
+            value={generationQuery}
+            onChange={event => setGenerationQuery(event.target.value)}
+            className="w-full sm:ml-auto sm:w-56"
+          />
+        )}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-6">
-        <section className="min-h-[40vh]">
-          {inventoryStatus === 'loading' ? (
+      <div className={`grid grid-cols-1 gap-6 ${generationMode ? 'lg:grid-cols-[minmax(0,1fr)_360px]' : 'lg:grid-cols-[1fr_280px]'}`}>
+        <section className={`min-h-[40vh] ${generationMode ? 'order-last lg:order-first' : ''}`}>
+          {!generationMode && inventoryStatus === 'loading' ? (
             <div role="status" className="py-16 text-center text-slate-500">
               <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2" />
               Loading image inventory…
             </div>
-          ) : inventoryStatus === 'error' ? (
+          ) : !generationMode && inventoryStatus === 'error' ? (
             <p role="alert" className="py-12 text-center text-slate-600">
               Could not load the image inventory. Select Retry inventory to try again.
             </p>
@@ -412,22 +473,30 @@ export default function ImageCurator() {
           ) : (
             <ul className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
               {filteredWords.map((word) => {
-                const count = counts.get(normalizeImageKeyword(word)) ?? 0;
+                const keyword = normalizeImageKeyword(word);
+                const count = counts.get(keyword) ?? 0;
+                const selected = generationMode && generationKeywords.has(keyword);
                 return (
                   <li
                     key={word}
-                    className="flex items-center rounded-lg border border-slate-200 bg-white pr-2 hover:border-[#49c8ff]"
+                    className={`flex items-center rounded-lg border pr-2 hover:border-[#49c8ff] ${selected ? 'border-sky-400 bg-sky-50' : 'border-slate-200 bg-white'}`}
                   >
                     <button
                       type="button"
-                      onClick={() => openPickerForWord(word)}
-                      disabled={isSaving}
+                      onClick={() => {
+                        if (!generationMode) openPickerForWord(word);
+                        else if (selected) removeGenerationWord(word);
+                        else addGenerationWords([word]);
+                      }}
+                      aria-pressed={generationMode ? selected : undefined}
+                      disabled={!generationMode && isSaving}
                       title={word}
-                      className="min-w-0 flex-1 truncate px-3 py-2 text-left text-sm font-medium text-[#114257] hover:underline"
+                      className="flex min-w-0 flex-1 items-center gap-1.5 px-3 py-2 text-left text-sm font-medium text-[#114257] hover:underline"
                     >
-                      {word}
+                      {selected && <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />}
+                      <span className="truncate">{word}</span>
                     </button>
-                    {count > 0 ? (
+                    {inventoryReady && (count > 0 ? (
                       <button
                         type="button"
                         aria-label={`View ${count} saved ${count === 1 ? 'image' : 'images'} for ${word}`}
@@ -440,7 +509,7 @@ export default function ImageCurator() {
                       <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-xs tabular-nums text-slate-500">
                         0
                       </span>
-                    )}
+                    ))}
                   </li>
                 );
               })}
@@ -448,7 +517,16 @@ export default function ImageCurator() {
           )}
         </section>
 
-        <aside className="rounded-xl border border-slate-200 bg-white p-4 h-fit sticky top-4">
+        <ImageGenerationPanel
+          active={generationMode}
+          words={generationWords}
+          addWords={addGenerationWords}
+          removeWord={removeGenerationWord}
+          clearWords={() => setGenerationWords([])}
+          onImagesSaved={() => void refreshInventory()}
+        />
+
+        <aside hidden={generationMode} className="rounded-xl border border-slate-200 bg-white p-4 h-fit sticky top-4">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-lg font-semibold text-[#114257]">
               Basket ({basket.length}/{BASKET_LIMIT})
