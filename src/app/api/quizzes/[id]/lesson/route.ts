@@ -8,6 +8,7 @@ import { ensureLessonKitTable } from '@/lib/lesson/lesson-kit-table'
 import { studentThoughtPath } from '@/lib/lesson/thought-assignment'
 
 const worksheetActivitySchema = z.enum(['gap', 'question', 'choice', 'rewrite', 'circle', 'matching', 'practice'])
+const verificationSchema = z.enum(['checked', 'review', 'unchecked', 'open']).optional()
 
 const worksheetItemSchema = z.object({
   questionId: z.string().optional(),
@@ -21,6 +22,8 @@ const worksheetItemSchema = z.object({
   answer: z.string().max(200).optional(),
   example: z.boolean().optional(),
   warning: z.string().max(300).optional(),
+  verification: verificationSchema,
+  task: z.enum(['jumbled', 'cues']).optional(),
   held: z.boolean().optional(),
 })
 
@@ -53,6 +56,8 @@ const storedWorksheetSchema = z.object({
   answer: z.string().max(200).optional(),
   example: z.boolean().optional(),
   warning: z.string().max(300).optional(),
+  verification: verificationSchema,
+  task: z.enum(['jumbled', 'cues']).optional(),
   held: z.boolean().optional(),
 })
 
@@ -77,6 +82,8 @@ function readWorksheetItems(value: unknown) {
     answer: item.answer,
     example: item.example,
     warning: item.warning,
+    verification: item.verification,
+    task: item.task,
     held: item.held,
   }))
 }

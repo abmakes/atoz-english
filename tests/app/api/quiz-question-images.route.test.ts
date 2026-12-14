@@ -72,8 +72,16 @@ it('reports a failed upload and cleans up partial uploads before writing a quiz'
 })
 
 it('asks for an expired draft preview to be reattached before updating', async () => {
+  findUnique.mockResolvedValue({ id: 'quiz1' })
   const response = await PUT(request('PUT', ['blob:https://playtoz.test/expired']), context)
   expect(response.status).toBe(400)
   expect((await response.json()).error).toContain('Reattach the image for question 1')
+  expect(updateQuiz).not.toHaveBeenCalled()
+})
+
+it('rejects editing another teacher’s quiz before uploading', async () => {
+  findUnique.mockResolvedValue(null)
+  expect((await PUT(request('PUT', ['example.gif']), context)).status).toBe(404)
+  expect(findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'quiz1', authorId: 'teacher' } }))
   expect(updateQuiz).not.toHaveBeenCalled()
 })

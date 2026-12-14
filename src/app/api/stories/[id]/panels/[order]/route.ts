@@ -1,3 +1,4 @@
+import { withCredits } from '@/lib/billing/meter'
 import { NextRequest } from 'next/server';
 import { put } from '@vercel/blob';
 import { requireAuth, isUnauthorized } from '@/lib/auth';
@@ -89,62 +90,66 @@ export async function POST(request: NextRequest, context: RouteContext) {
       return errorResponse('Invalid generate request', parsed.error.flatten(), 400);
     }
 
-    // Character consistency: reference the earliest other panel that has an image.
-    const referencePanel = story.panels
-      .filter((candidate) => candidate.order !== order && candidate.imageUrl)
-      .sort((a, b) => a.order - b.order)[0];
-    const referenceImage = referencePanel?.imageUrl
-      ? await fetchReferenceImage(referencePanel.imageUrl)
-      : null;
+    return await withCredits(authResult.userId, 'Story panel', async ({ gemini, router }) => {
+      // Character consistency: reference the earliest other panel that has an image.
+      const referencePanel = story.panels
+        .filter((candidate) => candidate.order !== order && candidate.imageUrl)
+        .sort((a, b) => a.order - b.order)[0];
+      const referenceImage = referencePanel?.imageUrl
+        ? await fetchReferenceImage(referencePanel.imageUrl)
+        : null;
 
-    const prompt = createPanelImagePrompt({
-      characterSheet: story.characterSheet ?? 'A friendly cartoon child',
-      artStyle:
-        story.artStyle ??
-        'bright flat cartoon, thick outlines, warm colors, children\'s book style',
-      sceneDescription: panel.sceneDescription,
-      panelOrder: order,
-      hasReferenceImage: !!referenceImage,
-      tweak: parsed.data.tweak,
-    });
-
-    const image = await generatePanelImage({
-      prompt,
-      referenceImage: referenceImage ?? undefined,
-    });
-
-    const extension = image.mimeType.includes('jpeg') ? 'jpg' : 'png';
-    const blob = await put(
-      `story-images/${story.id}/panel-${order}-${Date.now()}.${extension}`,
-      image.bytes,
-      { access: 'public', contentType: image.mimeType }
-    );
-
-    // Auto-suggest the mouth position; keep the teacher's chosen style.
-    const detected = await detectMouthPlacement({
-      mimeType: image.mimeType,
-      base64: image.bytes.toString('base64'),
-    });
-    const existingStyle = parseMouth(panel.mouth)?.style;
-    const mouth = existingStyle ? { ...detected, style: existingStyle } : detected;
-
-    const updated = await prisma.storyPanel.update({
-      where: { id: panel.id },
-      data: { imageUrl: blob.url, imagePrompt: prompt, mouth },
-    });
-
-    // First time all four panels have art, the story becomes shareable.
-    const allGenerated = story.panels.every(
-      (candidate) => candidate.order === order || candidate.imageUrl
-    );
-    if (allGenerated && story.status === 'DRAFT') {
-      await prisma.story.update({
-        where: { id: story.id },
-        data: { status: 'READY' },
+      const prompt = createPanelImagePrompt({
+        characterSheet: story.characterSheet ?? 'A friendly cartoon child',
+        artStyle:
+          story.artStyle ??
+          'bright flat cartoon, thick outlines, warm colors, children\'s book style',
+        sceneDescription: panel.sceneDescription,
+        panelOrder: order,
+        hasReferenceImage: !!referenceImage,
+        tweak: parsed.data.tweak,
       });
-    }
 
-    return successResponse(toPanelDto(updated));
+      const image = await generatePanelImage({
+        apiKey: router,
+        prompt,
+        referenceImage: referenceImage ?? undefined,
+      });
+
+      const extension = image.mimeType.includes('jpeg') ? 'jpg' : 'png';
+      const blob = await put(
+        `story-images/${story.id}/panel-${order}-${Date.now()}.${extension}`,
+        image.bytes,
+        { access: 'public', contentType: image.mimeType }
+      );
+
+      // Auto-suggest the mouth position; keep the teacher's chosen style.
+      const detected = await detectMouthPlacement({
+        apiKey: gemini,
+        mimeType: image.mimeType,
+        base64: image.bytes.toString('base64'),
+      });
+      const existingStyle = parseMouth(panel.mouth)?.style;
+      const mouth = existingStyle ? { ...detected, style: existingStyle } : detected;
+
+      const updated = await prisma.storyPanel.update({
+        where: { id: panel.id },
+        data: { imageUrl: blob.url, imagePrompt: prompt, mouth },
+      });
+
+      // First time all four panels have art, the story becomes shareable.
+      const allGenerated = story.panels.every(
+        (candidate) => candidate.order === order || candidate.imageUrl
+      );
+      if (allGenerated && story.status === 'DRAFT') {
+        await prisma.story.update({
+          where: { id: story.id },
+          data: { status: 'READY' },
+        });
+      }
+
+      return successResponse(toPanelDto(updated));
+    })
   } catch (error) {
     return handleApiError(error, 'POST /api/stories/[id]/panels/[order]');
   }

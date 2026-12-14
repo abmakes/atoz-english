@@ -1,3 +1,4 @@
+import { removePrivateAudio } from '@/lib/thoughts/audio-store'
 import { NextRequest } from 'next/server';
 import { requireAuth, isUnauthorized } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -63,7 +64,11 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
     const story = await getOwnedStory(id, authResult.userId);
     if (!story) return errorResponse('Story not found', undefined, 404);
 
-    await prisma.story.delete({ where: { id: story.id } });
+    const recordings = await prisma.storyRecording.findMany({
+      where: { submission: { storyId: story.id } }, select: { audioUrl: true },
+    })
+    await prisma.story.delete({ where: { id: story.id } })
+    await Promise.allSettled(recordings.map(row => removePrivateAudio(row.audioUrl)))
     return successResponse({ deleted: true });
   } catch (error) {
     return handleApiError(error, 'DELETE /api/stories/[id]');

@@ -1,5 +1,6 @@
 'use client'
 
+import { generateWithBilling } from '@/lib/billing/client'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -8,12 +9,8 @@ import ImageSelectModal from '@/components/management_ui/ImageSelectModal'
 import WorksheetSetup, { type WorksheetPick } from '@/components/lesson/WorksheetSetup'
 import { Button } from '@/components/ui/button'
 
-interface PictureDraft {
-  imageUrl: string
-  question: string
-  answers: string[]
-  correctAnswer: string
-}
+import PictureRound from '@/components/lesson/PictureRound'
+import { validPictureDraft, type PictureDraft } from '@/lib/lesson/picture-round'
 
 interface SheetSummary {
   id: string
@@ -56,18 +53,18 @@ export default function WorksheetToolPage() {
   }, [])
 
   const generate = async (choice: { pages: 1 | 2; sections: WorksheetPick[] }) => {
-    if (pictures.some((picture) => !picture.question.trim() || picture.answers.some((answer) => !answer.trim()) || !picture.correctAnswer.trim())) {
-      setError('Each picture needs its question and answers.')
+    if (choice.sections.includes('choice') && pictures.some(picture => !validPictureDraft(picture))) {
+      setError('Give each picture a question, distinct choices and one correct answer.')
       setStep('details')
       return
     }
     setBusy(true)
     setError('')
     try {
-      const response = await fetch('/api/tools/worksheets', {
+      const response = await generateWithBilling('/api/tools/worksheets', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, level, grammar, source, sections: choice.sections, pages: choice.pages, pictures }),
+        body: JSON.stringify({ title, level, grammar, source, sections: choice.sections, pages: choice.pages, pictures: choice.sections.includes('choice') ? pictures : [] }),
       })
       const body = (await response.json()) as { id?: string; error?: string }
       if (!response.ok || !body.id) throw new Error(body.error || 'Could not write the worksheet.')
@@ -86,7 +83,7 @@ export default function WorksheetToolPage() {
         </Link>
         <h1 className="grandstander mt-3 text-4xl font-bold text-[#114257]">Worksheet</h1>
         <p className="mt-2 text-slate-600">
-          Paste the grammar, or paste the text of a page. Picture questions are left out unless you add a photo and the question that goes with it.
+          Start with your lesson notes or a grammar goal. Add picture questions from your vocabulary list or choose an image yourself.
         </p>
         {step === 'options' ? (
           <div className="mt-6">
@@ -103,7 +100,7 @@ export default function WorksheetToolPage() {
         <div className={`mt-6 flex flex-col gap-4 ${step === 'options' ? 'hidden' : ''}`}>
           <label className="text-sm font-semibold">
             Title
-            <input className="mt-1 w-full rounded border px-3 py-2" value={title} onChange={(event) => setTitle(event.target.value)} />
+            <input className="mt-1 w-full rounded border px-3 py-2" maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} />
           </label>
           <label className="text-sm font-semibold">
             Level
@@ -115,12 +112,16 @@ export default function WorksheetToolPage() {
           </label>
           <label className="text-sm font-semibold">
             Grammar
-            <textarea className="mt-1 w-full rounded border px-3 py-2" rows={2} value={grammar} onChange={(event) => setGrammar(event.target.value)} placeholder="comparatives, there is / there are" />
+            <textarea className="mt-1 w-full rounded border px-3 py-2" maxLength={500} rows={2} value={grammar} onChange={(event) => setGrammar(event.target.value)} placeholder="comparatives, there is / there are" />
           </label>
           <label className="text-sm font-semibold">
             Paste a page or notes
             <textarea className="mt-1 w-full rounded border px-3 py-2" rows={5} value={source} onChange={(event) => setSource(event.target.value)} />
+            <span className={source.length > 4000 ? 'text-red-700' : 'text-xs font-normal text-slate-600'}>
+              {source.length.toLocaleString('en-US')} / 4,000 characters {source.length > 4000 ? '· Shorten your notes to continue.' : '· Leave out student names and personal details.'}
+            </span>
           </label>
+          <PictureRound pictures={pictures} onAdd={picture => setPictures(current => [...current, picture].slice(0, 6))} />
           <div>
             <Button type="button" variant="outline" onClick={() => setPicking(true)} disabled={pictures.length >= 6}>
               Add a picture question
@@ -129,14 +130,15 @@ export default function WorksheetToolPage() {
               {pictures.map((picture, index) => (
                 <li key={`${picture.imageUrl}-${index}`} className="rounded border p-3 text-sm">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={picture.imageUrl} alt="" className="mb-2 h-16 w-24 object-cover" />
-                  <input className="mb-2 w-full rounded border px-2 py-1" value={picture.question} placeholder="Question" onChange={(event) => setPictures(pictures.map((row, rowIndex) => (rowIndex === index ? { ...row, question: event.target.value } : row)))} />
+                  <img src={picture.imageUrl} alt="" className="mb-2 h-24 w-32 object-contain" />
+                  <input aria-label={`Picture question ${index + 1}`} maxLength={300} className="mb-2 w-full rounded border px-2 py-1" value={picture.question} placeholder="Question" onChange={(event) => setPictures(pictures.map((row, rowIndex) => (rowIndex === index ? { ...row, question: event.target.value } : row)))} />
+                  <p className="mb-1 text-xs font-medium">Select the correct answer</p>
                   {picture.answers.map((answer, answerIndex) => (
                     <label key={answerIndex} className="mb-1 flex items-center gap-2">
-                      <input type="radio" checked={picture.correctAnswer === answer} onChange={() => setPictures(pictures.map((row, rowIndex) => (rowIndex === index ? { ...row, correctAnswer: answer } : row)))} />
-                      <input className="w-full rounded border px-2 py-1" value={answer} onChange={(event) => {
+                      <input type="radio" name={`picture-${index}`} aria-label={`Mark answer ${answerIndex + 1} correct`} disabled={!answer.trim()} checked={!!answer && picture.correctAnswer === answer} onChange={() => setPictures(pictures.map((row, rowIndex) => (rowIndex === index ? { ...row, correctAnswer: answer } : row)))} />
+                      <input aria-label={`Choice ${answerIndex + 1}`} maxLength={80} className="w-full rounded border px-2 py-1" value={answer} onChange={(event) => {
                         const answers = picture.answers.map((value, valueIndex) => (valueIndex === answerIndex ? event.target.value : value))
-                        setPictures(pictures.map((row, rowIndex) => (rowIndex === index ? { ...row, answers, correctAnswer: row.correctAnswer === answer ? event.target.value : row.correctAnswer } : row)))
+                        setPictures(pictures.map((row, rowIndex) => (rowIndex === index ? { ...row, answers, correctAnswer: answer && row.correctAnswer === answer ? event.target.value : row.correctAnswer } : row)))
                       }} />
                     </label>
                   ))}
@@ -148,10 +150,10 @@ export default function WorksheetToolPage() {
           {error ? <p className="text-sm text-red-700">{error}</p> : null}
           <Button
             type="button"
-            disabled={!title.trim()}
+            disabled={!title.trim() || source.length > 4000}
             onClick={() => {
-              if (pictures.some((picture) => !picture.question.trim() || picture.answers.some((answer) => !answer.trim()) || !picture.correctAnswer.trim())) {
-                setError('Each picture needs its question and answers.')
+              if (pictures.some(picture => !validPictureDraft(picture))) {
+                setError('Give each picture a question, distinct choices and one correct answer.')
                 return
               }
               setError('')

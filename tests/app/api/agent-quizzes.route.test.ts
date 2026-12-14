@@ -9,7 +9,7 @@ const { create, findUnique, revalidate } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/prisma', () => ({
-  prisma: { quiz: { create }, quizAgentRequest: { findUnique } },
+  prisma: { billingAccount: { findUnique: async () => null }, quiz: { create }, quizAgentRequest: { findUnique } },
   withDatabaseRetry: (operation: () => Promise<unknown>) => operation(),
 }))
 vi.mock('@/lib/quiz-catalog', () => ({ revalidateQuizCatalog: revalidate }))

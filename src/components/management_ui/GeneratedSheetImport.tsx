@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useCustomToast } from '@/components/ui/CustomToast';
 import { cropSheetAsWebp } from '@/lib/images/crop-sheet';
-import type { ImagePromptSheet } from '@/lib/images/generation';
+import { imageSheetPanelsSchema, type ImagePromptSheet } from '@/lib/images/generation';
+import { normalizeImageKeyword } from '@/lib/images/inventory';
 import { readClipboardImage } from '@/lib/images/pasted-question-image';
 import { PANELS_PER_SHEET, SHEET_PANEL_SIZE } from '@/lib/images/sheet-layout';
 
@@ -23,6 +24,8 @@ export default function GeneratedSheetImport({ sheetNumber, panels, disabled, on
   const [open, setOpen] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
+  const [labels, setLabels] = useState<{ caption: string; tags: string }[]>([]);
+  const [confirmed, setConfirmed] = useState(false);
   const [status, setStatus] = useState<'idle' | 'paste' | 'prepare' | 'save'>('idle');
   const [error, setError] = useState('');
   const busy = status === 'prepare' || status === 'save';
@@ -43,6 +46,8 @@ export default function GeneratedSheetImport({ sheetNumber, panels, disabled, on
 
   async function prepare(file: File) {
     setError('');
+    setConfirmed(false);
+    setLabels(panels.map(panel => ({ caption: panel.caption, tags: panel.tags.join(', ') })));
     setFiles([]);
     setStatus('prepare');
     try {
@@ -75,12 +80,20 @@ export default function GeneratedSheetImport({ sheetNumber, panels, disabled, on
   }
 
   async function save() {
-    if (files.length !== PANELS_PER_SHEET || busy) return;
+    if (files.length !== PANELS_PER_SHEET || busy || !confirmed) return;
+    const checked = imageSheetPanelsSchema.safeParse(labels.map(label => ({
+      caption: label.caption,
+      tags: [...new Set(label.tags.split(',').map(normalizeImageKeyword).filter(Boolean))],
+    })));
+    if (!checked.success) {
+      setError('Give each picture a caption and at least one tag. Keep each tag under 81 characters.');
+      return;
+    }
     setError('');
     setStatus('save');
     try {
       const body = new FormData();
-      body.append('panels', JSON.stringify(panels));
+      body.append('panels', JSON.stringify(checked.data));
       files.forEach(file => body.append('image', file));
       const response = await fetch('/api/images/import-sheet', { method: 'POST', body });
       const result = await response.json().catch(() => null);
@@ -110,7 +123,7 @@ export default function GeneratedSheetImport({ sheetNumber, panels, disabled, on
         <DialogHeader>
           <DialogTitle>Import sheet {sheetNumber}</DialogTitle>
           <DialogDescription>
-            Paste the generated image for this prompt. Check that the six crops match their tags before saving.
+            Paste or upload the 3 × 2 image sheet. Check each crop and edit its caption and comma-separated tags. Saved pictures are public and shared across worksheets and quizzes.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap items-center gap-3">
@@ -136,8 +149,8 @@ export default function GeneratedSheetImport({ sheetNumber, panels, disabled, on
         {status === 'prepare' && <p role="status" className="text-sm text-slate-600">Preparing the image previews…</p>}
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         {previews.length === PANELS_PER_SHEET && (
-          <ol className="grid list-none grid-cols-3 gap-3" aria-label="Six cropped images in sheet order">
-            {panels.map((panel, index) => (
+          <ol className="grid list-none grid-cols-2 gap-3 sm:grid-cols-3" aria-label="Six cropped images in sheet order">
+            {labels.map((panel, index) => (
               <li key={index} className="min-w-0 space-y-1 rounded-lg border border-slate-200 p-1.5 sm:p-2">
                 <Image
                   src={previews[index]}
@@ -147,13 +160,31 @@ export default function GeneratedSheetImport({ sheetNumber, panels, disabled, on
                   unoptimized
                   className="aspect-square w-full rounded bg-slate-50"
                 />
-                <p className="break-words text-xs font-medium sm:text-sm">{index + 1}. {panel.caption}</p>
-                <p className="break-words text-xs text-slate-600">{panel.tags.join(', ')}</p>
+                <label className="block text-xs font-medium">{index + 1}. Caption
+                  <input value={panel.caption} disabled={busy} maxLength={160} className="mt-1 w-full rounded border p-1.5"
+                    onChange={event => {
+                      setConfirmed(false);
+                      setLabels(labels.map((label, i) => i === index ? { ...label, caption: event.target.value } : label));
+                    }} />
+                </label>
+                <label className="block text-xs font-medium">Tags
+                  <textarea value={panel.tags} disabled={busy} rows={2} className="mt-1 w-full rounded border p-1.5"
+                    onChange={event => {
+                      setConfirmed(false);
+                      setLabels(labels.map((label, i) => i === index ? { ...label, tags: event.target.value } : label));
+                    }} />
+                </label>
               </li>
             ))}
           </ol>
         )}
-        <Button type="button" className="justify-self-end" disabled={files.length !== PANELS_PER_SHEET || busy} onClick={() => void save()}>
+        {previews.length === PANELS_PER_SHEET && (
+          <label className="flex items-start gap-2 text-sm">
+            <input className="mt-1" type="checkbox" disabled={busy} checked={confirmed} onChange={event => setConfirmed(event.target.checked)} />
+            I checked the six pictures and tags. They contain no private classroom information and I can share them publicly.
+          </label>
+        )}
+        <Button type="button" className="justify-self-end" disabled={!confirmed || files.length !== PANELS_PER_SHEET || busy} onClick={() => void save()}>
           {status === 'save' && <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />}
           {status === 'save' ? 'Saving six images…' : 'Save 6 WebP images'}
         </Button>

@@ -288,8 +288,15 @@ export interface PracticeDraft {
   bank?: string
   /** The first row of a section, with the answer shown. */
   example?: boolean
-  /** Set when the student-style check disagreed with the answer key. */
+  /** Shown in the editor when a row needs another look. Not a printed answer. */
   warning?: string
+  /**
+   * checked: the text check agreed with the key.
+   * review: the check disagreed, or the reply was missing, invalid, duplicated, ambiguous or unfinished.
+   * unchecked: not scored. A picture is never checked, because the text check cannot see it.
+   * open: the student writes about their own life, so there is no single right answer.
+   */
+  verification?: 'checked' | 'review' | 'unchecked' | 'open'
   /** Jumbled rows and cue rows are both "rewrite", with different headings. */
   task?: 'jumbled' | 'cues'
 }

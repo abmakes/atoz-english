@@ -17,6 +17,14 @@ export type { WorksheetActivity }
 
 export type LessonTarget = 'worksheet' | 'sentence-builder'
 
+/** How sure the last check was. Missing means an older sheet from before checks were stored. */
+export type WorksheetVerification = 'checked' | 'review' | 'unchecked' | 'open'
+
+export function readWorksheetVerification(value: unknown): WorksheetVerification | undefined {
+  if (value === 'checked' || value === 'review' || value === 'unchecked' || value === 'open') return value
+  return undefined
+}
+
 export interface SourceQuestion {
   id?: string
   question: string
@@ -44,6 +52,8 @@ export interface LessonAssessmentItem {
   bank?: string
   example?: boolean
   warning?: string
+  verification?: WorksheetVerification
+  task?: 'jumbled' | 'cues'
   languageWarnings: LanguageAuditIssue[]
 }
 
@@ -59,6 +69,10 @@ export interface WorksheetItem {
   example?: boolean
   /** Shown in the editor when the student-style check disagreed. Not printed. */
   warning?: string
+  /** Result of the last check. An edit sets this back to unchecked. Not printed. */
+  verification?: WorksheetVerification
+  /** Jumbled rows and cue rows are both "rewrite", with different headings. */
+  task?: 'jumbled' | 'cues'
   /** Left off the printed page until the teacher puts it back. */
   held?: boolean
   /** Answer key for the teacher. Never printed on the student sheet. */
@@ -84,6 +98,8 @@ export interface LessonReviewRow {
   bank?: string
   example?: boolean
   warning?: string
+  verification?: WorksheetVerification
+  task?: 'jumbled' | 'cues'
   held?: boolean
 }
 
@@ -305,8 +321,13 @@ function withWarnings(item: LessonAssessmentItem, level: CefrLevelId): LessonAss
   return { ...item, languageWarnings: audit.issues }
 }
 
-function practiceItem(draft: PracticeDraft, level: CefrLevelId): LessonAssessmentItem {
+/**
+ * Standalone grammar rows and every generated section, including a one-line
+ * replacement, pass through here so a check mark and a warning stay on the row.
+ */
+export function assessPracticeDraft(draft: PracticeDraft, level: CefrLevelId): LessonAssessmentItem {
   const finished = finishDraft(draft)
+  const verification = readWorksheetVerification(finished.verification) ?? (finished.warning ? 'review' : undefined)
   return withWarnings(
     {
       questionId: finished.questionId || '',
@@ -325,7 +346,9 @@ function practiceItem(draft: PracticeDraft, level: CefrLevelId): LessonAssessmen
       instruction: finished.instruction,
       bank: finished.bank,
       example: finished.example,
-      warning: finished.warning,
+      ...(finished.warning ? { warning: finished.warning } : {}),
+      ...(verification ? { verification } : {}),
+      ...(finished.task === 'jumbled' || finished.task === 'cues' ? { task: finished.task } : {}),
       languageWarnings: [],
     },
     level
@@ -380,7 +403,7 @@ async function assessWorksheet(input: {
       solve: input.solve,
       onReport: input.onReport,
     })
-    return drafts.map((draft) => practiceItem(draft, input.level))
+    return drafts.map((draft) => assessPracticeDraft(draft, input.level))
   }
 
   if (input.scope === 'item') {
@@ -389,7 +412,7 @@ async function assessWorksheet(input: {
     if (!source || !line) return []
     const gap = BLANK.test(source.question)
     return [
-      practiceItem(
+      assessPracticeDraft(
         {
           activity: gap ? 'gap' : line.endsWith('?') ? 'question' : 'practice',
           line,
@@ -405,7 +428,7 @@ async function assessWorksheet(input: {
     ]
   }
 
-  return grammarPracticeDrafts(practiceInput).map((draft) => practiceItem(draft, input.level))
+  return grammarPracticeDrafts(practiceInput).map((draft) => assessPracticeDraft(draft, input.level))
 }
 
 /**
@@ -414,6 +437,7 @@ async function assessWorksheet(input: {
  * Lexicon warnings are attached and never drop a row.
  */
 export async function assessLessonQuestions(input: {
+  failOnProviderError?: boolean
   target: LessonTarget
   questions: SourceQuestion[]
   level: CefrLevelId
@@ -466,6 +490,7 @@ export async function assessLessonQuestions(input: {
           modelById.set(item.id, item)
         }
       } catch (error) {
+        if (input.failOnProviderError) throw error
         modelFailure =
           error instanceof Error && error.message.includes('not configured')
             ? 'AI assessment is not configured, so this question was left for you to edit or reject.'
@@ -500,20 +525,25 @@ export function commitLessonSelection(
     return {
       ok: true,
       sentences: [],
-      worksheetItems: approved.map((row) => ({
-        questionId: row.questionId,
-        line: finishWorksheetSentence(row.line),
-        imageUrl: isRealPicture(row.imageUrl) ? row.imageUrl : undefined,
-        choices: (row.choices ?? []).map((choice) => choice.trim()).filter(Boolean),
-        ...(row.activity ? { activity: row.activity } : {}),
-        ...(row.exercise ? { exercise: row.exercise } : {}),
-        ...(row.instruction ? { instruction: row.instruction } : {}),
-        ...(row.bank ? { bank: row.bank } : {}),
-        ...(row.example ? { example: true } : {}),
-        ...(row.warning ? { warning: row.warning } : {}),
-        ...(row.held ? { held: true } : {}),
-        ...(row.correctAnswer?.trim() ? { answer: row.correctAnswer.trim() } : {}),
-      })),
+      worksheetItems: approved.map((row) => {
+        const verification = readWorksheetVerification(row.verification)
+        return {
+          questionId: row.questionId,
+          line: finishWorksheetSentence(row.line),
+          imageUrl: isRealPicture(row.imageUrl) ? row.imageUrl : undefined,
+          choices: (row.choices ?? []).map((choice) => choice.trim()).filter(Boolean),
+          ...(row.activity ? { activity: row.activity } : {}),
+          ...(row.exercise ? { exercise: row.exercise } : {}),
+          ...(row.instruction ? { instruction: row.instruction } : {}),
+          ...(row.bank ? { bank: row.bank } : {}),
+          ...(row.example ? { example: true } : {}),
+          ...(row.warning ? { warning: row.warning } : {}),
+          ...(verification ? { verification } : {}),
+          ...(row.task === 'jumbled' || row.task === 'cues' ? { task: row.task } : {}),
+          ...(row.held ? { held: true } : {}),
+          ...(row.correctAnswer?.trim() ? { answer: row.correctAnswer.trim() } : {}),
+        }
+      }),
     }
   }
   return {

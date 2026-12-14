@@ -23,8 +23,8 @@ const levelIds = CEFR_LEVELS.map((level) => level.id) as [
 
 export const generationBriefSchema = z.object({
   level: z.enum(levelIds),
-  topics: z.array(z.string().trim().min(1)).max(8).default([]),
-  grammarFocus: z.array(z.string().trim().min(1)).max(8).default([]),
+  topics: z.array(z.string().trim().min(1).max(300)).max(8).default([]),
+  grammarFocus: z.array(z.string().trim().min(1).max(300)).max(8).default([]),
   teacherNotes: z.string().trim().max(1200).default(''),
   modelSentence: z.string().trim().max(800).default(''),
   sentenceForms: z.array(z.enum(SENTENCE_FORM_OPTIONS)).max(4).default([]),
@@ -34,8 +34,8 @@ export const generationBriefSchema = z.object({
   quizTitle: z.string().trim().max(160).default(''),
   quizDescription: z.string().trim().max(500).default(''),
   lessonSummary: z.string().trim().max(600).optional(),
-  keyVocabulary: z.array(z.string().trim().min(1)).max(40).optional(),
-  sentencePatterns: z.array(z.string().trim().min(1)).max(12).optional(),
+  keyVocabulary: z.array(z.string().trim().min(1).max(300)).max(40).optional(),
+  sentencePatterns: z.array(z.string().trim().min(1).max(300)).max(12).optional(),
   selectedShapes: z
     .array(
       z.object({
@@ -71,10 +71,10 @@ export function briefFromRequest(
 export const lessonImageAnalysisSchema = z.object({
   lessonSummary: z.string().trim().min(1).max(600),
   suggestedLevel: z.enum(levelIds),
-  topics: z.array(z.string().trim().min(1)).max(6),
-  grammarFocus: z.array(z.string().trim().min(1)).max(6),
-  keyVocabulary: z.array(z.string().trim().min(1)).max(30),
-  sentencePatterns: z.array(z.string().trim().min(1)).max(8),
+  topics: z.array(z.string().trim().min(1).max(300)).max(6),
+  grammarFocus: z.array(z.string().trim().min(1).max(300)).max(6),
+  keyVocabulary: z.array(z.string().trim().min(1).max(300)).max(30),
+  sentencePatterns: z.array(z.string().trim().min(1).max(300)).max(8),
   questionStyles: z.array(z.enum(QUESTION_STYLE_OPTIONS)).max(3),
   teacherNotesDraft: z.string().trim().max(800).optional(),
 });

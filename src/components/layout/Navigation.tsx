@@ -1,5 +1,6 @@
 "use client";
 
+import BillingLink from './BillingLink';
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
@@ -25,6 +26,7 @@ function ClerkAuthControls({ mobile = false }: { mobile?: boolean }) {
           </SignUpButton>
         </SignedOut>
         <SignedIn>
+          <Link href="/billing" className="grandstander py-2 text-blue-700">Credits & billing</Link>
           <div className="flex justify-center">
             <UserButton
               appearance={{
@@ -54,6 +56,7 @@ function ClerkAuthControls({ mobile = false }: { mobile?: boolean }) {
         </SignUpButton>
       </SignedOut>
       <SignedIn>
+        <BillingLink />
         <UserButton
           appearance={{
             elements: {

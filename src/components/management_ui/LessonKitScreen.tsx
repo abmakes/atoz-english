@@ -1,5 +1,6 @@
 'use client'
 
+import { generateWithBilling } from '@/lib/billing/client'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -156,7 +157,7 @@ export default function LessonKitScreen({
       setTarget(nextTarget)
       setView('checking')
       try {
-        const response = await fetch('/api/ai/assess-lesson', {
+        const response = await generateWithBilling('/api/ai/assess-lesson', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -202,6 +203,8 @@ export default function LessonKitScreen({
               bank: item.bank,
               example: item.example,
               warning: item.warning,
+              verification: item.verification,
+              task: item.task,
             }))
           )
           if (!selection.ok) throw new Error(selection.message)
@@ -244,7 +247,7 @@ export default function LessonKitScreen({
     async (_index: number, previous: ReviewableQuestion): Promise<ReviewableQuestion | null> => {
       if (!quiz) return null
       try {
-        const response = await fetch('/api/ai/assess-lesson', {
+        const response = await generateWithBilling('/api/ai/assess-lesson', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

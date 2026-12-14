@@ -1,8 +1,9 @@
+import { withCredits } from '@/lib/billing/meter'
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { requireAuth, isUnauthorized } from '@/lib/auth'
 import { generateText } from '@/lib/ai/gemini-text'
-import { assessLessonQuestions } from '@/lib/lesson/assess'
+import { assessLessonQuestions, localSentenceAssessment } from '@/lib/lesson/assess'
 import { saveWorksheetRun } from '@/lib/lesson/worksheet-store'
 import type { WorksheetRunReport } from '@/lib/lesson/worksheet-generation'
 import { normalizeCefrLevel } from '@/lib/taxonomy/quiz-taxonomy'
@@ -50,45 +51,52 @@ export async function POST(request: NextRequest) {
     }
 
     const level = normalizeCefrLevel(parsed.data.level ?? '') ?? 'A1'
-    let report: WorksheetRunReport | undefined
-    const items = await assessLessonQuestions({
-      target: parsed.data.target,
-      questions: parsed.data.questions,
-      level,
-      grammar: parsed.data.grammar,
-      title: parsed.data.title,
-      description: parsed.data.description,
-      sourceText: parsed.data.sourceText,
-      sections: parsed.data.sections,
-      pages: parsed.data.pages,
-      scope: parsed.data.scope,
-      solve: parsed.data.target === 'worksheet' && parsed.data.scope !== 'item' && process.env.WORKSHEET_SOLVER !== '0',
-      onReport: async (next) => {
-        report = next
-        if (next.status === 'failed') {
-          await saveWorksheetRun({
-            authorId: authResult.userId,
-            quizId: parsed.data.quizId,
-            title: parsed.data.title ?? '',
-            level,
-            report: next,
-          })
-        }
-      },
-      generate: generateText,
-    })
-    const reportId =
-      parsed.data.target === 'worksheet' && report
-        ? await saveWorksheetRun({
-            authorId: authResult.userId,
-            quizId: parsed.data.quizId,
-            title: parsed.data.title ?? '',
-            level,
-            report,
-          })
-        : null
+    if (parsed.data.target === 'sentence-builder' && parsed.data.questions.every(q => localSentenceAssessment(q))) {
+      const items = await assessLessonQuestions({ ...parsed.data, level })
+      return NextResponse.json({ success: true, items, reportId: null })
+    }
+    return await withCredits(authResult.userId, 'Lesson assessment', async ({ gemini }) => {
+      let report: WorksheetRunReport | undefined
+      const items = await assessLessonQuestions({
+        target: parsed.data.target,
+        questions: parsed.data.questions,
+        level,
+        grammar: parsed.data.grammar,
+        title: parsed.data.title,
+        description: parsed.data.description,
+        sourceText: parsed.data.sourceText,
+        sections: parsed.data.sections,
+        pages: parsed.data.pages,
+        scope: parsed.data.scope,
+        solve: parsed.data.target === 'worksheet' && process.env.WORKSHEET_SOLVER !== '0',
+        onReport: async (next) => {
+          report = next
+          if (next.status === 'failed') {
+            await saveWorksheetRun({
+              authorId: authResult.userId,
+              quizId: parsed.data.quizId,
+              title: parsed.data.title ?? '',
+              level,
+              report: next,
+            })
+          }
+        },
+        generate: (prompt) => generateText(gemini, prompt),
+        failOnProviderError: true,
+      })
+      const reportId =
+        parsed.data.target === 'worksheet' && report
+          ? await saveWorksheetRun({
+              authorId: authResult.userId,
+              quizId: parsed.data.quizId,
+              title: parsed.data.title ?? '',
+              level,
+              report,
+            })
+          : null
 
-    return NextResponse.json({ success: true, items, reportId })
+      return NextResponse.json({ success: true, items, reportId })
+    })
   } catch (error) {
     if (
       error instanceof z.ZodError ||

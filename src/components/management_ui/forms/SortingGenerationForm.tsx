@@ -1,5 +1,6 @@
 'use client'
 
+import { generateWithBilling } from '@/lib/billing/client'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { Question, QuizSetupData } from '@/components/management_ui/QuizEditor'
@@ -28,7 +29,7 @@ export default function SortingGenerationForm({ setup, onGenerate }: {
     setBusy(true)
     setError('')
     try {
-      const response = await fetch('/api/ai/generate-questions', {
+      const response = await generateWithBilling('/api/ai/generate-questions', {
         method: 'POST',
         signal: controller.signal,
         headers: { 'Content-Type': 'application/json' },

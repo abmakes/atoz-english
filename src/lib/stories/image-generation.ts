@@ -19,15 +19,16 @@ interface OpenRouterMessage {
 
 /**
  * Generate one story panel image via OpenRouter (Gemini Flash Image).
- * Uses OPENROUTER_API_KEY + OPENROUTER_MODEL from the environment.
+ * The caller supplies the authorized OpenRouter key.
  * Optionally passes a reference image so the character stays consistent
  * across panels (image-to-image).
  */
 export async function generatePanelImage(input: {
+  apiKey: string;
   prompt: string;
   referenceImage?: { mimeType: string; base64: string };
 }): Promise<GeneratedImage> {
-  const apiKey = process.env.OPENROUTER_API_KEY;
+  const apiKey = input.apiKey;
   if (!apiKey) {
     throw new Error('OPENROUTER_API_KEY is not configured');
   }
@@ -49,6 +50,8 @@ export async function generatePanelImage(input: {
 
   const response = await fetch(OPENROUTER_URL, {
     method: 'POST',
+    redirect: 'error',
+    signal: AbortSignal.timeout(38000),
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
@@ -66,10 +69,7 @@ export async function generatePanelImage(input: {
   });
 
   if (!response.ok) {
-    const detail = await response.text().catch(() => '');
-    throw new Error(
-      `Image generation failed (${response.status}): ${detail.slice(0, 500)}`
-    );
+    throw new Error('Image generation failed. Check your plan and provider settings.');
   }
 
   const payload = (await response.json()) as {
@@ -78,7 +78,7 @@ export async function generatePanelImage(input: {
   };
 
   if (payload.error?.message) {
-    throw new Error(`Image generation failed: ${payload.error.message}`);
+    throw new Error('Image generation failed.');
   }
 
   const message = payload.choices?.[0]?.message;

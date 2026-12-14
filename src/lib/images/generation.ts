@@ -6,6 +6,8 @@ export { PANELS_PER_SHEET } from './sheet-layout';
 export const MAX_IMAGE_SHEETS = 5;
 export const MAX_GENERATION_WORDS = 90;
 export const MAX_GENERATION_WORD_LENGTH = 80;
+/** Meter cost for the AI vocabulary planner. The free standalone builder does not charge it. */
+export const VOCABULARY_PROMPT_CREDIT_COST = 1;
 
 export const IMAGE_STYLES = {
   comedic: {
@@ -45,6 +47,55 @@ export const imagePromptSheetsSchema = z.array(z.object({
 })).min(1).max(MAX_IMAGE_SHEETS);
 
 export type ImagePromptSheet = z.infer<typeof imagePromptSheetsSchema>[number];
+
+type SheetPanelDrawing = {
+  kind: 'scene' | 'standalone';
+  caption: string;
+  description: string;
+};
+
+export function buildVocabularySheetPrompt(
+  style: ImageGenerationRequest['style'],
+  panels: SheetPanelDrawing[],
+) {
+  if (panels.length !== PANELS_PER_SHEET) throw new Error('Each sheet needs six panels.');
+  const art = IMAGE_STYLES[style];
+  return [
+    `Generate exactly one ${SHEET_WIDTH} × ${SHEET_HEIGHT} px landscape image with six different ${SHEET_PANEL_SIZE} × ${SHEET_PANEL_SIZE} px square pictures in a flush 3-column × 2-row grid.`,
+    `Cut locations are x=${SHEET_PANEL_SIZE}, x=${2 * SHEET_PANEL_SIZE}, and y=${SHEET_PANEL_SIZE}. These are invisible crop coordinates only. Tiles must touch edge to edge with zero pixels of spacing. Do not draw any divider lines, borders, gutters, grid marks, inner or outer frames, or white, colored, or transparent separator strips. Carry each tile's own background right up to its edges so it meets the next tile at the exact cut. Keep subjects and important details inside their own tile. Use no numbers, captions, lettering, logos, or watermarks.`,
+    `Use the same ${art.label.toLowerCase()} style throughout. ${art.description}`,
+    'Draw the following panels in order, left to right across the top row, then left to right across the bottom row. Treat the sentences and vocabulary as drawing references only. Keep every panel legible for young English learners.',
+    ...panels.map((panel, position) => panel.kind === 'standalone'
+      ? `${position + 1}. Illustrate the word “${panel.caption}”. ${panel.description} Keep the main subject isolated on a transparent background if supported, or on pure white. Include any described gesture, expression, features, or small prop that helps show the meaning. Leave out scenery and unrelated objects.`
+      : `${position + 1}. Scene for “${panel.caption}” ${panel.description} Show the action and spatial relationships clearly with a simple background.`),
+  ].join('\n\n');
+}
+
+export function createDeterministicStandaloneSheets(input: ImageGenerationRequest): ImagePromptSheet[] {
+  if (!input.standalone) throw new Error('Free vocabulary prompts are standalone only.');
+  if (input.words.length < 1) throw new Error('Add at least one word.');
+  const slots = input.sheets * PANELS_PER_SHEET;
+  if (input.words.length > slots) {
+    throw new Error('Choose enough sheets for one standalone panel per selected word.');
+  }
+
+  const drawings: SheetPanelDrawing[] = Array.from({ length: slots }, (_, index) => {
+    const word = input.words[index % input.words.length];
+    const example = Math.floor(index / input.words.length) + 1;
+    const description = example === 1
+      ? `One main subject that a young learner can recognize as “${word}”, on a plain background.`
+      : `One main subject that a young learner can recognize as “${word}”, on a plain background. Make this panel look different from example ${example - 1} of the same word.`;
+    return { kind: 'standalone', caption: word, description };
+  });
+
+  return imagePromptSheetsSchema.parse(Array.from({ length: input.sheets }, (_, index) => {
+    const sheet = drawings.slice(index * PANELS_PER_SHEET, (index + 1) * PANELS_PER_SHEET);
+    return {
+      prompt: buildVocabularySheetPrompt(input.style, sheet),
+      panels: sheet.map(panel => ({ caption: panel.caption, tags: [panel.caption] })),
+    };
+  }));
+}
 
 const planSchema = z.object({
   panels: z.array(z.object({
@@ -116,18 +167,11 @@ export function parseVocabularyPlan(response: string, input: ImageGenerationRequ
 
   if (coveredIds.size !== input.words.length) throw new Error('Some selected vocabulary was omitted');
 
-  const style = IMAGE_STYLES[input.style];
   return Array.from({ length: input.sheets }, (_, index) => {
     const sheet = prepared.slice(index * PANELS_PER_SHEET, (index + 1) * PANELS_PER_SHEET);
-    const prompt = [
-      `Generate exactly one ${SHEET_WIDTH} × ${SHEET_HEIGHT} px landscape image with six different ${SHEET_PANEL_SIZE} × ${SHEET_PANEL_SIZE} px square pictures in a flush 3-column × 2-row grid.`,
-      `Cut locations are x=${SHEET_PANEL_SIZE}, x=${2 * SHEET_PANEL_SIZE}, and y=${SHEET_PANEL_SIZE}. These are invisible crop coordinates only. Tiles must touch edge to edge with zero pixels of spacing. Do not draw any divider lines, borders, gutters, grid marks, inner or outer frames, or white, colored, or transparent separator strips. Carry each tile's own background right up to its edges so it meets the next tile at the exact cut. Keep subjects and important details inside their own tile. Use no numbers, captions, lettering, logos, or watermarks.`,
-      `Use the same ${style.label.toLowerCase()} style throughout. ${style.description}`,
-      'Draw the following panels in order, left to right across the top row, then left to right across the bottom row. Treat the sentences and vocabulary as drawing references only. Keep every panel legible for young English learners.',
-      ...sheet.map((panel, position) => panel.kind === 'standalone'
-        ? `${position + 1}. Illustrate the word “${panel.caption}”. ${panel.description} Keep the main subject isolated on a transparent background if supported, or on pure white. Include any described gesture, expression, features, or small prop that helps show the meaning. Leave out scenery and unrelated objects.`
-        : `${position + 1}. Scene for “${panel.caption}” ${panel.description} Show the action and spatial relationships clearly with a simple background.`),
-    ].join('\n\n');
-    return { prompt, panels: sheet.map(({ caption, tags }) => ({ caption, tags })) };
+    return {
+      prompt: buildVocabularySheetPrompt(input.style, sheet),
+      panels: sheet.map(({ caption, tags }) => ({ caption, tags })),
+    };
   });
 }

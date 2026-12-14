@@ -1,82 +1,58 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { parseImageSearchParams } from '@/lib/images/library-search';
+import { storedImageSearchQueries } from '@/lib/images/library-search-query';
 import { prisma } from '@/lib/prisma';
+
+type StoredImageRow = {
+  id: string;
+  filename: string;
+  blobUrl: string;
+  width: number;
+  height: number;
+  mimeType: string;
+  searchTerm: string | null;
+  tags: string[];
+  usageCount: number;
+  lastUsedAt: Date | null;
+  createdAt: Date;
+};
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const query = searchParams.get('q') || '';
-    const tags = searchParams.get('tags')?.split(',').filter(Boolean) || [];
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '20');
-    const skip = (page - 1) * limit;
-
-    // Build search conditions
-    const where: Record<string, unknown> = {};
-
-    // Search by query (searchTerm or tags)
-    if (query.trim()) {
-      where.OR = [
-        { searchTerm: { contains: query, mode: 'insensitive' } },
-        { tags: { hasSome: [query] } }
-      ];
-    }
-
-    // Filter by specific tags
-    if (tags.length > 0) {
-      where.tags = { hasSome: tags };
-    }
-
-    // Remove source filtering since we only store Pixabay images
-
-    // Get images with pagination
-    const [images, totalCount] = await Promise.all([
-      prisma.storedImage.findMany({
-        where,
-        orderBy: [
-          { usageCount: 'desc' }, // Most used first
-          { createdAt: 'desc' }   // Then newest first
-        ],
-        skip,
-        take: limit,
-        select: {
-          id: true,
-          filename: true,
-          blobUrl: true,
-          width: true,
-          height: true,
-          mimeType: true,
-          searchTerm: true,
-          tags: true,
-          usageCount: true,
-          lastUsedAt: true,
-          createdAt: true
-        }
-      }),
-      prisma.storedImage.count({ where })
+    const params = parseImageSearchParams({
+      q: searchParams.get('q'),
+      tags: searchParams.get('tags'),
+      page: searchParams.get('page'),
+      limit: searchParams.get('limit'),
+    });
+    const { pageQuery, countQuery } = storedImageSearchQueries(params);
+    const [images, counts] = await Promise.all([
+      prisma.$queryRaw<StoredImageRow[]>(pageQuery),
+      prisma.$queryRaw<{ count: number }[]>(countQuery),
     ]);
-
-    const totalPages = Math.ceil(totalCount / limit);
+    const totalCount = Number(counts[0]?.count ?? 0);
+    const totalPages = totalCount === 0 ? 0 : Math.ceil(totalCount / params.limit);
 
     return NextResponse.json({
       success: true,
       data: {
         images,
         pagination: {
-          page,
-          limit,
+          page: params.page,
+          limit: params.limit,
           totalCount,
           totalPages,
-          hasNext: page < totalPages,
-          hasPrev: page > 1
-        }
-      }
+          hasNext: params.page < totalPages,
+          hasPrev: params.page > 1,
+        },
+      },
     });
-
   } catch (error) {
     console.error('Error searching images:', error);
     return NextResponse.json(
       { error: 'Failed to search images' },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

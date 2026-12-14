@@ -91,10 +91,10 @@ export async function updateQuiz(id: string, data: {
   imageUrl?: string;
   statistics?: Prisma.InputJsonObject;
   defaultSettings?: Prisma.InputJsonObject;
-  authorId?: string | null;
+  authorId: string;
   questions: QuestionUpdateData[];
 }) {
-  const { questions, ...quizData } = data;
+  const { questions, authorId, ...quizData } = data;
   const questionsWithIds = questions.filter((question) => question.id);
   const playabilityFields = quizPlayabilityFields(data.quizType, questions);
 
@@ -102,8 +102,8 @@ export async function updateQuiz(id: string, data: {
     return await prisma.$transaction(async (tx) => {
       // Lock the parent first so simultaneous saves of this quiz run in order.
       const quiz = await tx.quiz.update({
-        where: { id },
-        data: { ...quizData, authorId: data.authorId || undefined, ...playabilityFields },
+        where: { id, authorId },
+        data: { ...quizData, ...playabilityFields },
       });
 
       // Update existing questions in one statement and keep their IDs.

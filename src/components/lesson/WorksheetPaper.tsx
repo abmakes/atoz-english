@@ -1,8 +1,10 @@
 'use client'
 
-import { useRef, useState } from 'react'
-import { isRealPicture, type WorksheetActivity, type WorksheetItem } from '@/lib/lesson/assess'
+import React, { useRef, useState } from 'react'
+import { type WorksheetActivity, type WorksheetItem } from '@/lib/lesson/assess'
+import WorksheetImagePicker from '@/components/lesson/WorksheetImagePicker'
 import { EXERCISE_ORDER, EXERCISE_TITLE, exerciseInstruction, worksheetLineNumbers } from '@/lib/lesson/worksheet-practice'
+import { WORKSHEET_EDITOR_CHROME, applyItemPatch, rowEditorState, type WorksheetItemPatch } from '@/lib/lesson/worksheet-editor'
 
 const WRITE_ON_LINE = new Set<WorksheetActivity>(['question', 'rewrite'])
 
@@ -31,6 +33,7 @@ function groupExercises(items: WorksheetItem[]) {
 
 function wordBank(items: WorksheetItem[]): string[] {
   return items
+    .filter(item => !item.held)
     .map((item) => item.bank?.trim() ?? '')
     .filter(Boolean)
     .sort((a, b) => a.localeCompare(b))
@@ -96,6 +99,49 @@ function LineEditor({
   )
 }
 
+function AnswerField({
+  answer,
+  label,
+  onCommit,
+}: {
+  answer: string
+  label: string
+  onCommit: (next: string) => void
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const cancel = useRef(false)
+  if (draft === null) {
+    return (
+      <button type="button" className="worksheet-editable worksheet-key-edit" onClick={() => setDraft(answer)}>
+        {answer || 'Add the answer key'}
+      </button>
+    )
+  }
+  return (
+    <input
+      className="worksheet-field"
+      aria-label={label}
+      value={draft}
+      autoFocus
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={() => {
+        const next = draft.trim()
+        const skipped = cancel.current
+        cancel.current = false
+        setDraft(null)
+        if (!skipped && next !== answer) onCommit(next)
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') event.currentTarget.blur()
+        if (event.key === 'Escape') {
+          cancel.current = true
+          setDraft(null)
+        }
+      }}
+    />
+  )
+}
+
 export default function WorksheetPaper({
   title,
   items,
@@ -111,21 +157,34 @@ export default function WorksheetPaper({
   onChange: (next: WorksheetItem[]) => void
   onReplace?: (index: number) => void
 }) {
-  const update = (index: number, patch: Partial<WorksheetItem>) => {
-    onChange(items.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)))
+  const update = (index: number, patch: WorksheetItemPatch) => {
+    onChange(items.map((row, rowIndex) => (rowIndex === index ? applyItemPatch(row, patch) : row)))
+  }
+  const groups = groupExercises(items)
+  const totals = { checked: 0, review: 0, unchecked: 0, open: 0 }
+  for (const item of items) {
+    if (!item.held) totals[rowEditorState(item).status ?? 'unchecked']++
   }
 
   return (
     <div className="worksheet rounded border bg-white shadow-sm">
-      <p className="worksheet-edit-hint no-print">Click a line to change it.</p>
+      <div className={`worksheet-edit-hint ${WORKSHEET_EDITOR_CHROME}`}>
+        <div className="mb-2 flex flex-wrap gap-2 text-xs font-semibold" role="status">
+          <span className="rounded-md bg-emerald-50 px-2 py-1 text-emerald-800">{totals.checked} checked</span>
+          <span className="rounded-md bg-amber-50 px-2 py-1 text-amber-900">{totals.review} need review</span>
+          <span className="rounded-md bg-slate-100 px-2 py-1 text-slate-800">{totals.unchecked} unchecked</span>
+          <span className="rounded-md bg-sky-50 px-2 py-1 text-sky-800">{totals.open} open answers</span>
+        </div>
+        Select a question or key to edit it. Check pictures and worked examples yourself. Replacing a question uses 1 credit or your own API key.
+      </div>
       <div className="worksheet-head">
         <h1 className="grandstander">{title}</h1>
         <div className="worksheet-meta">Name: ________________ &nbsp; Date: __________</div>
       </div>
-      {groupExercises(items).map((group) => {
+      {groups.map((group) => {
         const numbers = worksheetLineNumbers(group.items.map((entry) => Boolean(entry.item.held)))
         return (
-          <section key={group.title} className={`worksheet-exercise is-${group.activity}`}>
+          <section key={group.title} className={`worksheet-exercise is-${group.activity}${group.items.every(entry => entry.item.held) ? ' no-print' : ''}`}>
             <h2>{group.title}</h2>
             {group.instruction ? <p className="worksheet-instruction">{group.instruction}</p> : null}
             {group.activity === 'gap' && wordBank(group.items.map((entry) => entry.item)).length > 0 ? (
@@ -136,15 +195,17 @@ export default function WorksheetPaper({
               </ul>
             ) : null}
             <ol className="worksheet-items">
-              {group.items.map(({ item, index }, position) => (
+              {group.items.map(({ item, index }, position) => {
+                const editor = rowEditorState(item, busy)
+                return (
                 <li
                   key={`${item.questionId ?? group.activity}-${index}`}
                   className={`worksheet-item is-${group.activity}${item.held ? ' is-held' : ''}${item.example ? ' is-example' : ''}`}
                 >
                   <span className="worksheet-num">{numbers[position] ?? ''}</span>
-                  {group.activity === 'choice' && isRealPicture(item.imageUrl) ? (
+                  {editor.printImage ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={item.imageUrl} alt="" className="worksheet-photo" />
+                    <img src={editor.printImage} alt="" className="worksheet-photo" />
                   ) : null}
                   <div className="worksheet-body">
                     <p className="worksheet-line">
@@ -156,6 +217,20 @@ export default function WorksheetPaper({
                       />
                       {item.example && item.answer ? <span className="worksheet-example-answer"> {item.answer}</span> : null}
                     </p>
+                    <div className={`worksheet-tools ${WORKSHEET_EDITOR_CHROME}`}>
+                      <span className="text-xs font-semibold text-slate-600">Key</span>
+                      <AnswerField
+                        answer={editor.key}
+                        label={`Answer key ${numbers[position] ?? ''}`}
+                        onCommit={(answer) => update(index, { answer })}
+                      />
+                      <WorksheetImagePicker
+                        query={editor.picker.query}
+                        imageUrl={editor.picker.imageUrl}
+                        disabled={editor.picker.disabled}
+                        onSelect={(url) => update(index, { imageUrl: url })}
+                      />
+                    </div>
                     {WRITE_ON_LINE.has(group.activity) && !item.example ? <div className="worksheet-write" /> : null}
                     {group.activity === 'choice' && item.choices.length > 0 ? (
                       <ul className={`worksheet-choices${item.choices.length === 3 ? ' is-three' : ''}`}>
@@ -175,8 +250,13 @@ export default function WorksheetPaper({
                         ))}
                       </ul>
                     ) : null}
-                    {item.warning ? <p className="worksheet-warning no-print">{item.warning}</p> : null}
-                    <div className="worksheet-row-actions no-print">
+                    {item.warning ? <p className={`worksheet-warning ${WORKSHEET_EDITOR_CHROME}`}>{item.warning}</p> : null}
+                    {editor.status ? (
+                      <p className={`worksheet-status is-${editor.status} ${WORKSHEET_EDITOR_CHROME}`}>
+                        {editor.statusLabel}
+                      </p>
+                    ) : null}
+                    <div className={`worksheet-row-actions ${WORKSHEET_EDITOR_CHROME}`}>
                       <button type="button" onClick={() => update(index, { held: !item.held })}>
                         {item.held ? 'Put back' : 'Leave off the page'}
                       </button>
@@ -185,13 +265,14 @@ export default function WorksheetPaper({
                           Replace
                         </button>
                       ) : null}
-                      <button type="button" onClick={() => onChange(items.filter((_, rowIndex) => rowIndex !== index))}>
+                      <button type="button" disabled={busy} onClick={() => onChange(items.filter((_, rowIndex) => rowIndex !== index))}>
                         Delete
                       </button>
                     </div>
                   </div>
                 </li>
-              ))}
+                )
+              })}
             </ol>
           </section>
         )
@@ -199,7 +280,7 @@ export default function WorksheetPaper({
       {withKey ? (
         <section className="worksheet-key">
           <h2>Answer key</h2>
-          {groupExercises(items).map((group) => {
+          {groups.map((group) => {
             const numbers = worksheetLineNumbers(group.items.map((entry) => Boolean(entry.item.held)))
             const answers = group.items.flatMap((entry, position) => {
               const number = numbers[position]
@@ -349,7 +430,7 @@ export default function WorksheetPaper({
           width: 18mm;
           height: 13mm;
           flex: none;
-          object-fit: cover;
+          object-fit: contain;
           border: 1px solid #cbd5e1;
           border-radius: 2px;
           background: #f8fafc;
@@ -375,6 +456,7 @@ export default function WorksheetPaper({
         .worksheet-body {
           min-width: 0;
           flex: 1;
+          overflow-wrap: anywhere;
         }
         .worksheet-line {
           margin: 0;
@@ -432,6 +514,28 @@ export default function WorksheetPaper({
         .worksheet-example-answer {
           font-weight: 700;
         }
+        .worksheet-key-edit {
+          display: inline-block;
+          margin-top: 1mm;
+          font-size: 11px;
+          color: #334155;
+        }
+        .worksheet-status {
+          margin: 1mm 0 0;
+          font-size: 11px;
+          font-weight: 700;
+          line-height: 1.3;
+        }
+        .worksheet-status.is-checked {
+          color: #166534;
+        }
+        .worksheet-status.is-review,
+        .worksheet-status.is-unchecked {
+          color: #9a3412;
+        }
+        .worksheet-status.is-open {
+          color: #1e3a8a;
+        }
         .worksheet-warning {
           margin: 1mm 0 0;
           font-size: 11px;
@@ -452,6 +556,10 @@ export default function WorksheetPaper({
           text-decoration: underline;
           color: #334155;
           cursor: pointer;
+        }
+        .worksheet-row-actions button:disabled {
+          opacity: 0.5;
+          cursor: default;
         }
         .worksheet-item.is-held {
           opacity: 0.45;
@@ -474,7 +582,46 @@ export default function WorksheetPaper({
           line-height: 1.4;
           columns: 2;
         }
+        @media screen {
+          .worksheet-item {
+            padding: 12px 0;
+            border-bottom: 1px solid #e2e8f0;
+          }
+          .worksheet-item.is-rewrite .worksheet-body {
+            display: block;
+          }
+          .worksheet-item.is-rewrite .worksheet-line {
+            max-width: none;
+          }
+          .worksheet-photo {
+            width: min(19%, 100px);
+            height: auto;
+            max-height: 112px;
+          }
+          .worksheet-tools {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin: 6px 0;
+          }
+          .worksheet-tools button {
+            max-width: 100%;
+            white-space: normal;
+          }
+          .worksheet-item.is-rewrite .worksheet-write {
+            display: none;
+          }
+        }
         @media print {
+          .worksheet-key {
+            break-before: page;
+            page-break-before: always;
+            margin-top: 0;
+          }
+          .worksheet-key ol {
+            list-style: decimal;
+          }
           nav,
           .no-print,
           .is-held {

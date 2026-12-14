@@ -31,7 +31,7 @@ const QuizCreateSchema = z.object({
     quizType: z.nativeEnum(QuestionType).default(QuestionType.MULTIPLE_CHOICE),
     tags: z.array(z.string()).optional(),
     questions: z.array(QuestionSchema).min(1, "Quiz must have at least one question"),
-    statistics: z.record(z.unknown()).optional(),
+    statistics: z.record(z.string(), z.unknown()).optional(),
     defaultSettings: quizSettingsSchema.optional(), // Use the centralized schema
     authorId: z.string().optional(),
 })
@@ -257,7 +257,7 @@ export async function POST(request: Request) {
 
     const validationResult = QuizCreateSchema.safeParse(parsedData)
     if (!validationResult.success) {
-      console.error("Validation Errors:", validationResult.error.errors)
+      console.error("Validation Errors:", validationResult.error.issues)
       return NextResponse.json({ error: "Invalid input data", details: validationResult.error.flatten() }, { status: 400 })
     }
 

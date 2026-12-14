@@ -1,5 +1,6 @@
 'use client';
 
+import { generateWithBilling } from '@/lib/billing/client'
 import { useEffect, useState, type FormEvent } from 'react';
 import { Copy, Loader2, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -9,8 +10,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { useCustomToast } from '@/components/ui/CustomToast';
 import GeneratedSheetImport from '@/components/management_ui/GeneratedSheetImport';
 import {
-  IMAGE_STYLES, MAX_IMAGE_SHEETS, PANELS_PER_SHEET,
-  imageGenerationRequestSchema, imagePromptSheetsSchema, type ImageGenerationRequest, type ImagePromptSheet,
+  IMAGE_STYLES, MAX_IMAGE_SHEETS, PANELS_PER_SHEET, VOCABULARY_PROMPT_CREDIT_COST,
+  createDeterministicStandaloneSheets, imageGenerationRequestSchema, imagePromptSheetsSchema,
+  type ImageGenerationRequest, type ImagePromptSheet,
 } from '@/lib/images/generation';
 
 const DRAFT_KEY = 'image-curator-generation-draft-v1';
@@ -36,6 +38,7 @@ export default function ImageGenerationPanel({ words, addWords, removeWord, clea
   const [error, setError] = useState('');
   const slots = sheets * PANELS_PER_SHEET;
   const needsMoreSheets = standalone && words.length > slots;
+  const freeOverflow = words.length > slots;
 
   useEffect(() => {
     try {
@@ -67,6 +70,24 @@ export default function ImageGenerationPanel({ words, addWords, removeWord, clea
     if (addWords(customWords.split(/[,\n]/))) setCustomWords('');
   }
 
+  function generateFreePrompts() {
+    setError('');
+    const pendingWords = customWords.split(/[,\n]/).map(word => word.trim()).filter(Boolean);
+    const parsed = imageGenerationRequestSchema.safeParse({
+      words: [...words, ...pendingWords], style, sheets, standalone: true,
+    });
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? 'Check the generation settings.');
+      return;
+    }
+    if (pendingWords.length) {
+      if (!addWords(pendingWords)) return;
+      setCustomWords('');
+    }
+    updateBatch({ sheets: createDeterministicStandaloneSheets(parsed.data), saved: [] });
+    addToast('Free standalone prompts are ready. No credits were used.', { variant: 'success' });
+  }
+
   async function generatePrompts() {
     setError('');
     const pendingWords = customWords.split(/[,\n]/).map(word => word.trim()).filter(Boolean);
@@ -83,7 +104,7 @@ export default function ImageGenerationPanel({ words, addWords, removeWord, clea
     }
     setIsGenerating(true);
     try {
-      const response = await fetch('/api/images/generate-prompts', {
+      const response = await generateWithBilling('/api/images/generate-prompts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(parsed.data),
@@ -189,6 +210,21 @@ export default function ImageGenerationPanel({ words, addWords, removeWord, clea
         </p>
       </div>
 
+      <div className="mb-3 space-y-2">
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full"
+          disabled={isGenerating || (!words.length && !customWords.trim()) || freeOverflow}
+          onClick={generateFreePrompts}
+        >
+          Free standalone prompts
+        </Button>
+        <p className="text-xs text-slate-600">
+          Builds a fixed one-word-per-panel sheet on this page. No credit charge and no AI request. Copy a prompt, create the sheet in your own image tool, then import and tag it here.
+        </p>
+      </div>
+
       <Button
         type="button"
         className="w-full"
@@ -196,11 +232,18 @@ export default function ImageGenerationPanel({ words, addWords, removeWord, clea
         onClick={() => void generatePrompts()}
       >
         {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-        {isGenerating ? 'Planning panels…' : `Generate prompts for ${slots} panels`}
+        {isGenerating ? 'Planning panels…' : `Generate AI prompts · ${VOCABULARY_PROMPT_CREDIT_COST} credit`}
       </Button>
+      <p className="mt-2 text-xs text-slate-600">
+        AI planning costs {VOCABULARY_PROMPT_CREDIT_COST} credit for each successful request. Personal keys are not charged.
+      </p>
 
-      {needsMoreSheets && (
-        <p className="mt-2 text-sm text-red-700">Add more sheets or remove words to give every word its own panel.</p>
+      {freeOverflow && (
+        <p className="mt-2 text-sm text-red-700">
+          {standalone
+            ? 'Add more sheets or remove words to give every word its own panel.'
+            : 'Add more sheets or remove words to give every word its own free panel. AI scene prompts can still use the longer list.'}
+        </p>
       )}
       {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
 

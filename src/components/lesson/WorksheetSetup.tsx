@@ -136,6 +136,11 @@ export default function WorksheetSetup({
         </div>
       </div>
       <div className="flex flex-wrap gap-3">
+        {hasPictures && !sections.includes('choice') && (
+          <p className="w-full rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+            Your picture questions are left out of this selection. Choose Multiple choice to include them.
+          </p>
+        )}
         <Button type="button" variant="outline" onClick={onBack} disabled={busy}>
           Back
         </Button>

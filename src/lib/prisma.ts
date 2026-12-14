@@ -88,7 +88,8 @@ function isStalePrismaClient(client: PrismaClient | undefined): boolean {
     typeof c.quizLike === 'undefined' ||
     typeof c.quizFavorite === 'undefined' ||
     typeof c.lessonKit === 'undefined' ||
-    typeof c.quizAgentRequest === 'undefined'
+    typeof c.quizAgentRequest === 'undefined' ||
+    typeof c.billingAccount === 'undefined'
   )
 }
 

@@ -1,3 +1,4 @@
+import { withCredits } from '@/lib/billing/meter'
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { requireAuth, isUnauthorized } from '@/lib/auth'
@@ -7,13 +8,15 @@ import { saveWorksheetRun, listWorksheetSheets, saveWorksheetSheet } from '@/lib
 import type { WorksheetRunReport } from '@/lib/lesson/worksheet-generation'
 import { normalizeCefrLevel } from '@/lib/taxonomy/quiz-taxonomy'
 import { QuestionType } from '@/types/question_types'
+import { validPictureDraft } from '@/lib/lesson/picture-round'
+import { grammarTags } from '@/lib/lesson/worksheet-editor'
 
 const pictureSchema = z.object({
   imageUrl: z.string().min(1).max(500),
-  question: z.string().min(1).max(300),
-  answers: z.array(z.string().max(80)).min(2).max(4),
-  correctAnswer: z.string().min(1).max(80),
-})
+  question: z.string().trim().min(1).max(300),
+  answers: z.array(z.string().trim().min(1).max(80)).min(2).max(4),
+  correctAnswer: z.string().trim().min(1).max(80),
+}).refine(validPictureDraft, 'Each picture needs distinct choices and one correct answer.')
 
 const bodySchema = z.object({
   title: z.string().trim().min(1).max(160),
@@ -37,78 +40,82 @@ export async function POST(request: NextRequest) {
   if (isUnauthorized(authResult)) return authResult
   const parsed = bodySchema.safeParse(await request.json())
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Add a title before generating.' }, { status: 400 })
+    const field = parsed.error.issues[0]?.path[0]
+    const error = field === 'title' ? 'Add a title of up to 160 characters.' :
+      field === 'pictures' ? 'Check the pictures, questions and answer choices.' :
+      field === 'source' ? 'Use up to 4,000 characters of lesson notes.' : 'Check the worksheet settings.'
+    return NextResponse.json({ error }, { status: 400 })
   }
   const level = normalizeCefrLevel(parsed.data.level ?? '') ?? 'A1'
-  const grammar = (parsed.data.grammar ?? '')
-    .split(/[,;\n]/)
-    .map((tag) => tag.trim())
-    .filter(Boolean)
-    .slice(0, 8)
+  const grammar = grammarTags(parsed.data.grammar)
   const pictures = parsed.data.pictures ?? []
   let report: WorksheetRunReport | undefined
   try {
-    const items = await assessLessonQuestions({
-      target: 'worksheet',
-      level,
-      grammar,
-      title: parsed.data.title,
-      description: parsed.data.grammar,
-      sourceText: parsed.data.source,
-      sections: parsed.data.sections ?? (pictures.length > 0 ? ['choice', 'gap', 'rewrite'] : ['gap', 'circle', 'rewrite']),
-      pages: parsed.data.pages,
-      solve: process.env.WORKSHEET_SOLVER !== '0',
-      onReport: (next) => {
-        report = next
-      },
-      generate: generateText,
-      questions: pictures.map(
-        (picture, index) => ({
-          id: `picture-${index}`,
-          question: picture.question,
-          answers: picture.answers,
-          correctAnswer: picture.correctAnswer,
-          type: QuestionType.MULTIPLE_CHOICE,
-          imageUrl: picture.imageUrl,
-        })
-      ),
+    return await withCredits(authResult.userId, 'Worksheet', async ({ gemini }) => {
+      const items = await assessLessonQuestions({
+        target: 'worksheet',
+        level,
+        grammar,
+        title: parsed.data.title,
+        description: parsed.data.grammar,
+        sourceText: parsed.data.source,
+        sections: parsed.data.sections ?? (pictures.length > 0 ? ['choice', 'gap', 'rewrite'] : ['gap', 'circle', 'rewrite']),
+        pages: parsed.data.pages,
+        solve: process.env.WORKSHEET_SOLVER !== '0',
+        onReport: (next) => {
+          report = next
+        },
+        generate: (prompt) => generateText(gemini, prompt),
+        questions: pictures.map(
+          (picture, index) => ({
+            id: `picture-${index}`,
+            question: picture.question,
+            answers: picture.answers,
+            correctAnswer: picture.correctAnswer,
+            type: QuestionType.MULTIPLE_CHOICE,
+            imageUrl: picture.imageUrl,
+          })
+        ),
+      })
+      const selection = commitLessonSelection(
+        'worksheet',
+        items.map((item) => ({
+          status: 'approved' as const,
+          questionId: item.questionId,
+          line: item.line,
+          choices: item.choices,
+          imageUrl: item.imageUrl,
+          correctAnswer: item.correctAnswer,
+          activity: item.activity,
+          exercise: item.exercise,
+          instruction: item.instruction,
+          bank: item.bank,
+          example: item.example,
+          warning: item.warning,
+          verification: item.verification,
+          task: item.task,
+        }))
+      )
+      if (!selection.ok) return NextResponse.json({ error: selection.message }, { status: 400 })
+      const id = await saveWorksheetSheet({
+        authorId: authResult.userId,
+        title: parsed.data.title,
+        level,
+        grammar: parsed.data.grammar ?? '',
+        source: parsed.data.source ?? '',
+        items: selection.worksheetItems,
+      })
+      const reportId = report
+        ? await saveWorksheetRun({
+            authorId: authResult.userId,
+            sheetId: id,
+            title: parsed.data.title,
+            level,
+            report,
+          })
+        : null
+      return NextResponse.json({ id, reportId })
     })
-    const selection = commitLessonSelection(
-      'worksheet',
-      items.map((item) => ({
-        status: 'approved' as const,
-        questionId: item.questionId,
-        line: item.line,
-        choices: item.choices,
-        imageUrl: item.imageUrl,
-        correctAnswer: item.correctAnswer,
-        activity: item.activity,
-        exercise: item.exercise,
-        instruction: item.instruction,
-        bank: item.bank,
-        example: item.example,
-        warning: item.warning,
-      }))
-    )
-    if (!selection.ok) return NextResponse.json({ error: selection.message }, { status: 400 })
-    const id = await saveWorksheetSheet({
-      authorId: authResult.userId,
-      title: parsed.data.title,
-      level,
-      grammar: parsed.data.grammar ?? '',
-      source: parsed.data.source ?? '',
-      items: selection.worksheetItems,
-    })
-    const reportId = report
-      ? await saveWorksheetRun({
-          authorId: authResult.userId,
-          sheetId: id,
-          title: parsed.data.title,
-          level,
-          report,
-        })
-      : null
-    return NextResponse.json({ id, reportId })
   } catch (error) {
     if (report) {
       await saveWorksheetRun({

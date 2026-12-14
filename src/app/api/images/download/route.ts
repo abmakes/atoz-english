@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
     if (isUnauthorized(authResult)) return authResult;
 
     const body: DownloadPixabayImageRequest = await request.json();
-    const { imageUrl, pixabayId, pixabayUser, searchTerm, tags, width, height, mimeType } = body;
+    const { imageUrl, pixabayId, pixabayUser, searchTerm, tags, width, height } = body;
 
     // Validate required fields
     if (!imageUrl || !pixabayId) {
@@ -28,6 +28,12 @@ export async function POST(request: NextRequest) {
         { error: 'Missing required fields: imageUrl and pixabayId' },
         { status: 400 }
       );
+    }
+
+    const source = URL.canParse(imageUrl) ? new URL(imageUrl) : null
+    if (!source || source.protocol !== 'https:' || !['pixabay.com', 'cdn.pixabay.com'].includes(source.host) ||
+        source.username || source.password) {
+      return NextResponse.json({ error: 'Expected a Pixabay image URL' }, { status: 400 })
     }
 
     // Check if image already exists in database
@@ -61,12 +67,18 @@ export async function POST(request: NextRequest) {
     }
 
     // Download image from Pixabay
-    const response = await fetch(imageUrl);
+    const response = await fetch(source, { redirect: 'error', signal: AbortSignal.timeout(12000) });
     if (!response.ok) {
       throw new Error(`Failed to download image: ${response.statusText}`);
     }
 
+    const mimeType = response.headers.get('content-type')?.split(';')[0]
+    if (!mimeType || !['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(mimeType) ||
+        Number(response.headers.get('content-length')) > 8_388_608) {
+      return NextResponse.json({ error: 'Invalid image type or size' }, { status: 400 })
+    }
     const imageBuffer = await response.arrayBuffer();
+    if (imageBuffer.byteLength > 8_388_608) return NextResponse.json({ error: 'Image too large' }, { status: 413 })
     const fileSize = imageBuffer.byteLength;
 
     // Generate unique filename

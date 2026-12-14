@@ -1,4 +1,5 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { withCredits } from '@/lib/billing/meter'
+import { generateText } from '@/lib/ai/gemini-text';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAuth, isUnauthorized } from '@/lib/auth';
@@ -14,8 +15,6 @@ import {
 } from '@/lib/taxonomy/quiz-taxonomy';
 
 export const runtime = 'nodejs';
-
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_QUIZ_API_KEY ?? '');
 
 function analysisPrompt(): string {
   return `You are helping an English teacher prepare a classroom quiz from a lesson page screenshot.
@@ -65,13 +64,6 @@ export async function POST(request: NextRequest) {
     const authResult = await requireAuth();
     if (isUnauthorized(authResult)) return authResult;
 
-    if (!process.env.GEMINI_QUIZ_API_KEY) {
-      return NextResponse.json(
-        { error: 'GEMINI_QUIZ_API_KEY is not configured' },
-        { status: 500 }
-      );
-    }
-
     const formData = await request.formData();
     const file = formData.get('image');
 
@@ -90,31 +82,32 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
 
-    const bytes = Buffer.from(await file.arrayBuffer());
-    const base64 = bytes.toString('base64');
+    return await withCredits(authResult.userId, 'Lesson image', async ({ gemini }) => {
+      const bytes = Buffer.from(await file.arrayBuffer());
+      const base64 = bytes.toString('base64');
 
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash-lite' });
-    const result = await model.generateContent([
-      { text: analysisPrompt() },
-      {
-        inlineData: {
-          mimeType: file.type,
-          data: base64,
+      const text = await generateText(gemini, [
+        { text: analysisPrompt() },
+        {
+          inlineData: {
+            mimeType: file.type,
+            data: base64,
+          },
         },
-      },
-    ]);
+      ]);
 
-    // Discard buffer references after multimodal call; nothing is persisted.
-    const analysis = parseAnalysis((await result.response).text());
+      // Discard buffer references after multimodal call; nothing is persisted.
+      const analysis = parseAnalysis(text);
 
-    return NextResponse.json({
-      success: true,
-      analysis: {
-        ...analysis,
-        suggestedLevelLabel: levelLabelFromId(analysis.suggestedLevel),
-      },
-      ephemeral: true,
-    });
+      return NextResponse.json({
+        success: true,
+        analysis: {
+          ...analysis,
+          suggestedLevelLabel: levelLabelFromId(analysis.suggestedLevel),
+        },
+        ephemeral: true,
+      });
+    })
   } catch (error) {
     if (error instanceof z.ZodError || error instanceof SyntaxError) {
       console.error('Failed to parse lesson image analysis:', error);

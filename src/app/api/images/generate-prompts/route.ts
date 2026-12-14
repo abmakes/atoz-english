@@ -1,3 +1,4 @@
+import { withCredits } from '@/lib/billing/meter'
 import { NextResponse } from 'next/server';
 import { generateText } from '@/lib/ai/gemini-text';
 import { isUnauthorized, requireAuth } from '@/lib/auth';
@@ -11,13 +12,13 @@ function isGeminiUnavailable(error: unknown) {
   return error instanceof Error && 'status' in error && error.status === 503;
 }
 
-async function generatePlan(prompt: string) {
+async function generatePlan(gemini: string, prompt: string) {
   try {
-    return await generateText(prompt);
+    return await generateText(gemini, prompt);
   } catch (error) {
     if (!isGeminiUnavailable(error)) throw error;
     await new Promise(resolve => setTimeout(resolve, 1500));
-    return generateText(prompt);
+    return generateText(gemini, prompt);
   }
 }
 
@@ -34,26 +35,29 @@ export async function POST(request: Request) {
       );
     }
 
-    const input = parsed.data;
-    const prompt = createVocabularyPlanPrompt(input);
-    let draft = await generatePlan(prompt);
-    try {
-      return NextResponse.json({ sheets: parseVocabularyPlan(draft, input) });
-    } catch (error) {
-      const issue = error instanceof Error ? error.message : 'Invalid JSON';
-      draft = await generatePlan(
-        `${prompt}\n\nThe prior response failed validation. Start over and check the panel count, vocabulary coverage, and JSON format carefully. Validation issue: ${issue.slice(0, 300)}`
-      );
-    }
+    return await withCredits(authResult.userId, 'Vocabulary prompts', async ({ gemini }) => {
+      const input = parsed.data;
+      const prompt = createVocabularyPlanPrompt(input);
+      let draft = await generatePlan(gemini, prompt);
+      try {
+        return NextResponse.json({ sheets: parseVocabularyPlan(draft, input) });
+      } catch (error) {
+        const issue = error instanceof Error ? error.message : 'Invalid JSON';
+        draft = await generatePlan(
+          gemini,
+          `${prompt}\n\nThe prior response failed validation. Start over and check the panel count, vocabulary coverage, and JSON format carefully. Validation issue: ${issue.slice(0, 300)}`
+        );
+      }
 
-    try {
-      return NextResponse.json({ sheets: parseVocabularyPlan(draft, input) });
-    } catch {
-      return NextResponse.json(
-        { error: 'The AI could not build a complete panel plan. Try again or choose fewer words per sheet.' },
-        { status: 502 }
-      );
-    }
+      try {
+        return NextResponse.json({ sheets: parseVocabularyPlan(draft, input) });
+      } catch {
+        return NextResponse.json(
+          { error: 'The AI could not build a complete panel plan. Try again or choose fewer words per sheet.' },
+          { status: 502 }
+        );
+      }
+    })
   } catch (error) {
     console.error('Error planning vocabulary images:', error);
     if (isGeminiUnavailable(error)) {

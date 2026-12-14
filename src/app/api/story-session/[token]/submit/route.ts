@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
-import { put } from '@vercel/blob';
+import { savePrivateAudio, removePrivateAudio } from '@/lib/thoughts/audio-store';
+import { isAllowedAudioMime } from '@/lib/thoughts/schemas';
 import { prisma } from '@/lib/prisma';
 import { successResponse, errorResponse, handleApiError } from '@/lib/api-utils';
 import {
@@ -27,6 +28,7 @@ function audioExtension(mimeType: string): string {
  * Multipart form: studentName, meta (JSON), audio-1 .. audio-4 files.
  */
 export async function POST(request: NextRequest, context: RouteContext) {
+  const uploaded: string[] = [];
   try {
     const { token } = await context.params;
     const story = await prisma.story.findUnique({
@@ -68,7 +70,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       if (file.size > RECORDING_MAX_BYTES) {
         return errorResponse(`Recording for picture ${order} is too large.`, undefined, 400);
       }
-      if (file.type && !file.type.startsWith('audio/') && !file.type.startsWith('video/')) {
+      if (!isAllowedAudioMime(file.type)) {
         // iOS Safari can label MediaRecorder output as video/mp4 even for audio-only.
         return errorResponse(`Recording for picture ${order} is not audio.`, undefined, 400);
       }
@@ -76,16 +78,16 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
 
     const submissionId = crypto.randomUUID();
-    const uploads = await Promise.all(
-      files.map(async ({ panelOrder, file }) => {
-        const blob = await put(
-          `story-audio/${story.id}/${submissionId}/panel-${panelOrder}.${audioExtension(file.type)}`,
-          Buffer.from(await file.arrayBuffer()),
-          { access: 'public', contentType: file.type || 'audio/webm' }
-        );
-        return { panelOrder, url: blob.url, mimeType: file.type || 'audio/webm' };
-      })
-    );
+    const uploads = []
+    for (const { panelOrder, file } of files) {
+      const mimeType = file.type || 'audio/webm'
+      const url = await savePrivateAudio(
+        `story-audio/${story.id}/${submissionId}/panel-${panelOrder}.${audioExtension(file.type)}`,
+        Buffer.from(await file.arrayBuffer()), mimeType
+      )
+      uploaded.push(url)
+      uploads.push({ panelOrder, url, mimeType })
+    }
 
     const submission = await prisma.storySubmission.create({
       data: {
@@ -110,6 +112,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     return successResponse({ submissionId: submission.id }, 201);
   } catch (error) {
+    await Promise.allSettled(uploaded.map(removePrivateAudio))
     return handleApiError(error, 'POST /api/story-session/[token]/submit');
   }
 }

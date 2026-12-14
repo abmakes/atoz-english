@@ -16,6 +16,7 @@ import {
   normalizeImageKeyword, type ImageInventoryPage, type ImageInventorySummary,
 } from '@/lib/images/inventory';
 import { MAX_GENERATION_WORD_LENGTH, MAX_GENERATION_WORDS } from '@/lib/images/generation';
+import { confirmedCuratorWord } from '@/lib/images/worksheet-images';
 
 type CefrLevel = keyof typeof wordsByCefr;
 
@@ -142,8 +143,10 @@ function ImageInventoryDialog({
   );
 }
 
-export default function ImageCurator() {
+export default function ImageCurator({ initialWord = '' }: { initialWord?: string }) {
   const { addToast } = useCustomToast();
+  const prefilledWord = confirmedCuratorWord(initialWord);
+  const appliedWord = useRef(prefilledWord);
   const [level, setLevel] = useState<CefrLevel>('pre_a1');
   const [filter, setFilter] = useState<FilterMode>('missing');
   const [inventory, setInventory] = useState<ImageInventorySummary | null>(null);
@@ -154,10 +157,10 @@ export default function ImageCurator() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [basket, setBasket] = useState<BasketItem[]>([]);
   const [isSaving, setIsSaving] = useState(false);
-  const [generationMode, setGenerationMode] = useState(false);
+  const [generationMode, setGenerationMode] = useState(Boolean(prefilledWord));
   const [generationFilter, setGenerationFilter] = useState<FilterMode>('all');
   const [generationQuery, setGenerationQuery] = useState('');
-  const [generationWords, setGenerationWords] = useState<string[]>([]);
+  const [generationWords, setGenerationWords] = useState<string[]>(() => (prefilledWord ? [prefilledWord] : []));
 
   const words = useMemo(() => wordsByCefr[level] ?? [], [level]);
   const counts = useMemo(() => new Map(Object.entries(inventory?.counts ?? {})), [inventory]);
@@ -187,6 +190,18 @@ export default function ImageCurator() {
     void refreshInventory(controller.signal);
     return () => controller.abort();
   }, [refreshInventory]);
+
+  useEffect(() => {
+    if (!prefilledWord || appliedWord.current === prefilledWord) return;
+    appliedWord.current = prefilledWord;
+    setGenerationMode(true);
+    setGenerationWords(current => {
+      const keyword = normalizeImageKeyword(prefilledWord);
+      if (current.some(word => normalizeImageKeyword(word) === keyword)) return current;
+      if (current.length >= MAX_GENERATION_WORDS) return current;
+      return [...current, prefilledWord];
+    });
+  }, [prefilledWord]);
 
   const filteredWords = useMemo(() => {
     const query = generationMode ? normalizeImageKeyword(generationQuery) : '';
@@ -374,7 +389,7 @@ export default function ImageCurator() {
           <h1 className="text-3xl font-semibold text-[#114257]">Image curator</h1>
           <p className="text-sm text-slate-600 inclusive-sans max-w-2xl">
             {generationMode
-              ? 'Select words across levels to plan illustrations you can generate in ChatGPT, Gemini, or another image tool.'
+              ? 'Select words across levels. Free standalone prompts stay on this page. AI prompts show their credit cost before you generate them.'
               : 'Choose a word to find Pixabay images, or select its count to see saved matches.'}
           </p>
         </div>

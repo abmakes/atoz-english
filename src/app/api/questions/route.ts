@@ -100,6 +100,11 @@ export async function POST(request: Request) {
       }
     }
     
+    if (data.quizId) {
+      const { prisma } = await import('@/lib/prisma')
+      const quiz = await prisma.quiz.findUnique({ where: { id: data.quizId, authorId: authResult.userId }, select: { id: true } })
+      if (!quiz) return errorResponse('Quiz not found', undefined, 404)
+    }
     // Create the question in the database
     const question = await createQuestion(data)
     
