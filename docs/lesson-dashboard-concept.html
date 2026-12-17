@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PlaytoZ · Prepare my next class</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:var(--foreground,#14364a);font:14px/1.45 var(--font-sans,system-ui,sans-serif)}main{max-width:900px;margin:auto}h1,h2,p{margin:0}h1{font-size:clamp(21px,4vw,27px);letter-spacing:-.7px;line-height:1.18}h2{font-size:16px;letter-spacing:-.22px}button{font:inherit;font-size:13px;cursor:pointer;border:0;border-radius:9px;color:inherit;background:transparent;font-weight:650;padding:7px 11px}button:focus-visible,input:focus-visible{outline:3px solid #a592fa;outline-offset:2px}button:hover{box-shadow:inset 0 0 0 1px #9281db}.flex,.row,header,footer,.nav,.switch{display:flex;align-items:center;gap:9px}header,footer,.row{justify-content:space-between;flex-wrap:wrap}.nav,.switch{gap:3px;flex-wrap:wrap}header{margin:0 0 14px}.logo{font-weight:850;font-size:19px;letter-spacing:-.75px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#19a98d;margin-right:5px}.small,small{font-size:12px;color:var(--muted-foreground,#536976)}.nav button[aria-pressed=true],.switch button[aria-pressed=true]{background:#e9e4ff;color:#43299f}.card,.hero{padding:16px;border-radius:var(--radius,15px)}.hero{background:#103f51;color:#fff}.hero .small{color:#c5e5ef}.hero h1{margin:4px 0 9px}.hero button{background:#25546a;color:white}.hero button[aria-pressed=true]{background:#c9f7e6;color:#103f51}.tag{font-size:11px;font-weight:750;letter-spacing:1.35px;text-transform:uppercase;color:#8eedd2}.grid{display:grid;grid-template-columns:minmax(0,1.48fr) minmax(0,1fr);gap:12px;margin:12px 0}.card{border:1px solid var(--border,#dbe4e6);background:var(--card,#fff)}.switch{margin:10px 0 12px}.switch button{padding:6px 9px}.sheet{border-left:3px solid #866ce2;padding-left:12px;margin-top:14px}.sheet p{margin:7px 0}.hint{font-size:12px;color:var(--muted-foreground,#526574)}.rule{border-top:1px solid var(--border,#dbe4e6);margin:13px 0}.text{color:var(--foreground,#183f58);text-decoration:underline;text-underline-offset:3px;padding:4px 0}.text:hover{box-shadow:none}.key{font-size:13px;margin-top:7px;padding:9px;background:#e4f7ee;color:#165c46;border-radius:8px}.steps{margin:8px 0 12px;list-style:none;padding:0}.steps li{display:flex;align-items:center;gap:9px;font-size:13px;margin-top:7px}.steps b{min-width:39px;font-size:12px;text-align:center;background:var(--secondary,#edf3f6);border-radius:6px;padding:3px 4px}.review{background:#fff3d9;color:#583c11;border-radius:10px;padding:12px;font-size:13px}.review p{margin-top:4px}.review button{margin-top:6px;color:#664106}footer{padding-bottom:5px}.cta{color:white;background:#5c43bd;padding:10px 15px}.cta[aria-pressed=true]{background:#14684f}.sub{font-size:12px;display:block;margin-top:2px}.charts{margin-top:12px}.barrow{display:grid;grid-template-columns:145px 1fr 45px;gap:10px;align-items:center;margin:15px 0;font-size:13px}.barrow b{text-align:right}.barrow div{height:13px;background:var(--secondary,#eef2f6);border-radius:4px}.barrow i{display:block;height:100%;border-radius:4px;background:#7561cb}.barrow:first-of-type i{background:#15957f}a{color:inherit;text-underline-offset:3px}.charts p{margin:9px 0}.charts h2{font-size:18px}.charts .small{line-height:1.6}.costs label{display:block;margin:13px 0}.costs input{accent-color:#6647c0;vertical-align:middle;margin-right:8px}.total{font-size:25px;letter-spacing:-.6px;font-weight:750}.big{font-size:31px;letter-spacing:-.7px}.tick{font-weight:700;color:#176547;background:#dff6ec;border-radius:6px;padding:3px 7px;font-size:11px}#note{margin-top:9px;font-size:13px;font-weight:600}.notice{font-size:11.5px;color:var(--muted-foreground,#607683);margin-top:9px}section[hidden],[hidden]{display:none!important}
+@media(max-width:575px){.grid{grid-template-columns:1fr}.hero .row{align-items:start}.nav button{padding:6px 8px}.card,.hero{padding:14px}.barrow{grid-template-columns:116px 1fr 40px;gap:6px}.cta{width:100%}.logo{font-size:18px}header{gap:7px}.nav{justify-content:space-between;width:100%}.row{gap:7px}}
+@media(prefers-color-scheme:dark){body{background:transparent;color:var(--foreground,#e4eff4)}.card{background:var(--card,#182b33)}.hint,.small,.notice,small{color:var(--muted-foreground,#a8c2ca)}.text{color:inherit}.steps b,.barrow div{background:var(--secondary,#354451)}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="flex"><span class="logo"><span class="dot"></span>PlaytoZ</span><small>Concept demo</small></div><nav class="nav" aria-label="Explore the proposal">
+<button data-view="today" aria-pressed="true">Next class</button><button data-view="budget" aria-pressed="false">Credits</button><button data-view="evidence" aria-pressed="false">Research</button></nav></header>
+<section id="today">
+<div class="hero">
+<div class="row"><div><div class="tag">Today · 16:30 · A1 Tigers</div><h1>Comparing animals</h1></div>
+<div class="flex" role="group" aria-label="Class length"><button data-time="30" aria-pressed="false">30 min</button><button data-time="45" aria-pressed="true">45 min</button></div></div>
+<p class="small">From your Unit 4 quiz · Practise short comparatives with <b>than</b>.</p>
+</div>
+<div class="grid">
+<div class="card">
+<div class="row"><h2>Worksheet preview</h2><span class="tick">Same skill</span></div>
+<div class="switch" role="group" aria-label="Worksheet support">
+<button data-level="support" aria-pressed="false">Support</button><button data-level="core" aria-pressed="true">Core</button><button data-level="stretch" aria-pressed="false">Stretch</button>
+</div>
+<div class="small">Use these example measurements to compare height and speed.</div>
+<div class="rule"></div>
+<div class="row"><b>Giraffe</b><span>5 m tall · 55 km/h</span></div>
+<div class="row"><b>Zebra</b><span>1.5 m tall · 65 km/h</span></div>
+<div class="sheet" id="sample" aria-live="polite"></div>
+<button class="text" id="reveal" aria-expanded="false" aria-controls="key">Show answer key</button>
+<div id="key" class="key" hidden></div>
+</div>
+<div class="card">
+<div class="row"><h2>Teaching plan</h2><small id="length">45 minutes</small></div>
+<ol class="steps" id="steps"></ol>
+<div class="review"><b>From the last homework</b>
+<p>8 of 18 first submissions chose “more big” instead of “bigger.”</p>
+<button id="review" class="text" aria-expanded="false" aria-controls="warmup">Preview the warm-up</button>
+<p id="warmup" hidden>Show two boxes, one large and one small. Ask “Which is bigger?” Then repair “This box is more big.” Finish with a new example using <i>big</i>.</p></div>
+</div>
+</div>
+<footer><div><b id="quote">1 credit · 99 left</b><span class="sub">Existing quiz, game and homework link included</span></div><button id="approve" class="cta" aria-pressed="false">Approve lesson</button></footer>
+<div id="note" role="status"></div>
+</section>
+<section id="budget" hidden>
+<div class="hero"><div class="tag">Plan a month · 100 credits</div><h1>What can a teacher prepare?</h1><p class="small">Change the lesson contents to see how far a monthly allowance goes.</p></div>
+<div class="grid">
+<div class="card costs"><h2>Include in each lesson</h2>
+<label><input type="checkbox" checked disabled>One worksheet · 1</label>
+<label><input type="checkbox" value="1" checked>Scan a page · 1</label>
+<label><input type="checkbox" value="1" checked>New quiz · 1</label>
+<label><input type="checkbox" value="1">Second worksheet version · 1</label>
+<label><input type="checkbox" value="1">New AI warm-up · 1</label>
+<label><input type="checkbox" value="21">Four-panel story · 21</label>
+<div class="hint">Printing, reusing an existing quiz and launching a game add no AI charge.</div></div>
+<div class="card" aria-live="polite"><div class="small">Credits per lesson</div><div id="per" class="total"></div><div class="rule"></div><div class="small">Complete lessons per month</div><div id="sets" class="big"></div><p class="hint" id="left"></p><div class="rule"></div><div class="small">Proposed rates for extra versions and warm-ups. Personal-key mode uses the teacher’s provider account.</div></div>
+</div>
+</section>
+<section id="evidence" hidden>
+<div class="card charts"><h2>What teachers use AI for in Southeast Asia</h2>
+<p class="small">Share of responses to EdTech Hub’s multiple-choice question about AI use. Percentages rounded.</p>
+<div class="barrow"><span>Creating materials</span><div><i style="width:85.78%"></i></div><b>86%</b></div>
+<div class="barrow"><span>Lesson planning</span><div><i style="width:75.11%"></i></div><b>75%</b></div>
+<div class="barrow"><span>Classroom activities</span><div><i style="width:71.11%"></i></div><b>71%</b></div>
+<div class="barrow"><span>Grading</span><div><i style="width:40.44%"></i></div><b>40%</b></div>
+<div class="barrow"><span>Administration</span><div><i style="width:35.56%"></i></div><b>36%</b></div>
+<div class="barrow"><span>Communication</span><div><i style="width:19.56%"></i></div><b>20%</b></div>
+<p class="small"><a href="https://docs.edtechhub.org/lib/XWRW9BUJ/download/IHQMU4S8#page=24" target="_blank" rel="noreferrer">EdTech Hub, 2026 · Table 3</a>. The sample skewed toward early adopters. These figures describe usage. Local willingness to pay needs a purchase test.</p></div>
+<div class="grid"><div class="card"><h2>Why lead with reuse?</h2><p>The <a href="https://educationendowmentfoundation.org.uk/projects-and-evaluation/projects/aila-teacher-choices-trial/" target="_blank" rel="noreferrer">EEF Aila trial</a> found lower planning time, but use declined. Teachers often needed to adapt an existing plan.</p></div>
+<div class="card"><h2>Why revisit mistakes?</h2><p>A <a href="https://onlinelibrary.wiley.com/doi/10.1111/lang.12479" target="_blank" rel="noreferrer">language learning meta-analysis</a> supports spacing practice across sessions. Test fresh examples in the next class.</p></div></div>
+</section>
+<div class="notice">Illustrative data and proposed features. No live changes or charges.</div>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const all=sel=>Array.from(document.querySelectorAll(sel));
+const variants={
+ support:['Word bank · taller / faster','Height · The giraffe is ______ than the zebra.','Speed · The zebra is ______ than the giraffe.','1. taller · 2. faster'],
+ core:['Write the correct form of each word.','The giraffe is ______ (tall) than the zebra.','The zebra is ______ (fast) than the giraffe.','1. taller · 2. faster'],
+ stretch:['Use than in both comparisons.','Write one sentence about height and one about speed.','Correct this sentence. “The zebra is more fast than the giraffe.”','1. The giraffe is taller than the zebra. The zebra is faster than the giraffe. Accept other accurate comparisons. 2. The zebra is faster than the giraffe.']
+};
+let level='core', duration=45, approved=false;
+function choose(attr,v){all('[data-'+attr+']').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[attr]===String(v))))}
+function preview(){
+ const [hint,a,b,k]=variants[level];
+ el('sample').innerHTML='<div class="hint">'+hint+'</div><p>1. '+a+'</p><p>2. '+b+'</p>';
+ el('key').textContent=k;
+ const times=duration===45?[5,8,12,10,7,3]:[5,4,6,6,6,3];
+ el('steps').innerHTML=['Recall & repair','Model the comparison','Pair practice','Class quiz game','Independent work','Exit check'].map((x,i)=>'<li><b>'+times[i]+'m</b>'+x+'</li>').join('');
+ el('length').textContent=duration+' minutes';
+ el('approve').textContent=approved?'Undo approval':'Approve lesson';
+ el('approve').setAttribute('aria-pressed',String(approved));
+ el('note').textContent=approved?'Ready to teach · '+duration+' minutes · '+level+' worksheet and key · homework saved as a draft.':'';
+}
+for(const property of ['view','time','level'])for(const btn of all('[data-'+property+']'))btn.onclick=()=>{
+ const v=btn.dataset[property];choose(property,v);
+ if(property==='view'){for(const id of ['today','budget','evidence'])el(id).hidden=id!==v;return}
+ if(property==='time')duration=Number(v);else level=v;
+ approved=false;preview();
+};
+function toggle(button,panel,open,close){el(button).onclick=()=>{const target=el(panel);target.hidden=!target.hidden;el(button).setAttribute('aria-expanded',String(!target.hidden));el(button).textContent=target.hidden?open:close}}
+toggle('reveal','key','Show answer key','Hide answer key');
+toggle('review','warmup','Preview the warm-up','Hide warm-up');
+el('approve').onclick=()=>{approved=!approved;preview()};
+function count(){
+ const cost=1+all('input[value]').reduce((sum,box)=>sum+(box.checked?Number(box.value):0),0);
+ el('per').textContent=cost;el('sets').textContent=Math.floor(100/cost);
+ const rest=100%cost;el('left').textContent=rest+' unused credit'+(rest===1?'':'s');
+}
+all('input[value]').forEach(box=>box.onchange=count);count();preview();
+</script></body></html>

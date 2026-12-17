@@ -19,7 +19,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     const { token, submissionId } = await context.params;
 
     const submission = await prisma.storySubmission.findFirst({
-      where: { id: submissionId, story: { shareToken: token } },
+      where: { id: submissionId, story: { shareToken: token, status: { not: 'ARCHIVED' } } },
       include: {
         recordings: true,
         story: { include: { panels: true } },
@@ -44,7 +44,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
         .sort((a, b) => a.panelOrder - b.panelOrder)
         .map((recording) => ({
           panelOrder: recording.panelOrder,
-          audioUrl: recording.audioUrl,
+          audioUrl: `/api/story-session/${token}/submissions/${submission.id}/audio/${recording.panelOrder}`,
           mimeType: recording.mimeType,
           durationMs: recording.durationMs,
           envelope: Array.isArray(recording.envelope)

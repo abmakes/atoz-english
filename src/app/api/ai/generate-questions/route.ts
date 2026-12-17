@@ -1,3 +1,4 @@
+import { withCredits } from '@/lib/billing/meter'
 import { NextRequest, NextResponse } from 'next/server';
 import { generateText } from '@/lib/ai/gemini-text';
 import { z } from 'zod';
@@ -65,13 +66,7 @@ export async function POST(request: NextRequest) {
     }
 
     const input = parsedRequest.data;
-    const brief: GenerationBrief = briefFromRequest(input);
-    if (input.questionType === QuestionType.SORTING) {
-      const questions = parseSortingQuestions(await generateText(sortingGenerationPrompt(brief)), brief.numberOfQuestions);
-      return NextResponse.json({ success: true, questions });
-    }
-
-    if (input.questionType !== QuestionType.MULTIPLE_CHOICE) {
+    if (input.questionType !== QuestionType.MULTIPLE_CHOICE && input.questionType !== QuestionType.SORTING) {
       return NextResponse.json(
         {
           error:
@@ -81,79 +76,87 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const shapesSelected = (brief.selectedShapes?.length ?? 0) > 0;
-
-    const posTags = vocabularyFocusToPos(brief.vocabularyFocus).map((pos) => {
-      switch (pos) {
-        case 'noun':
-          return 'Nouns';
-        case 'verb':
-          return 'Verbs';
-        case 'adjective':
-          return 'Adjectives';
-        case 'adverb':
-          return 'Adverbs';
+    return await withCredits(authResult.userId, 'Quiz questions', async ({ gemini }) => {
+      const brief: GenerationBrief = briefFromRequest(input);
+      if (input.questionType === QuestionType.SORTING) {
+        const questions = parseSortingQuestions(await generateText(gemini, sortingGenerationPrompt(brief)), brief.numberOfQuestions);
+        return NextResponse.json({ success: true, questions });
       }
-    });
 
-    const selection = resolveLexicon({
-      level: brief.level,
-      tags: [...brief.topics, ...brief.grammarFocus, ...posTags],
-      limit: 100,
-    });
+      const shapesSelected = (brief.selectedShapes?.length ?? 0) > 0;
 
-    const prompt = createTeacherFirstPrompt({ brief, selection });
+      const posTags = vocabularyFocusToPos(brief.vocabularyFocus).map((pos) => {
+        switch (pos) {
+          case 'noun':
+            return 'Nouns';
+          case 'verb':
+            return 'Verbs';
+          case 'adjective':
+            return 'Adjectives';
+          case 'adverb':
+            return 'Adverbs';
+        }
+      });
 
-    let questions = parseGeneratedQuestions(
-      await generateText(prompt),
-      brief.numberOfQuestions
-    );
-    let audit = auditQuestions(questions, brief.level);
-    let polished = false;
-
-    // Soft polish only — never reject the batch for lexicon mismatches.
-    // Skip it once the teacher has locked shapes, so a simpler-wording
-    // rewrite cannot replace the task they just approved.
-    if (!shapesSelected && !audit.valid && audit.issues.length > 0) {
-      try {
-        polished = true;
-        const polishPrompt = createSoftSimplifyPrompt({
-          originalPrompt: prompt,
-          previousQuestions: questions,
-          flaggedWords: audit.issues.map((issue) => issue.word),
-        });
-        questions = parseGeneratedQuestions(
-          await generateText(polishPrompt),
-          brief.numberOfQuestions
-        );
-        audit = auditQuestions(questions, brief.level);
-      } catch (error) {
-        console.warn('Soft lexicon polish failed; returning original draft', error);
-      }
-    }
-
-    const discoveryTags = discoveryTagsFromBrief(brief);
-
-    return NextResponse.json({
-      success: true,
-      questions: formatQuestions(questions, brief.level),
-      briefSummary: buildBriefSummary(brief),
-      metadata: {
+      const selection = resolveLexicon({
         level: brief.level,
-        tags: discoveryTags,
-        numberOfQuestions: questions.length,
-        matchingWords: selection.words.length,
-        lexiconVersion: selection.lexiconVersion,
-        languageAudit: {
-          valid: audit.valid,
-          blocking: false,
-          checkedWordCount: audit.checkedWords.length,
-          issueCount: audit.issues.length,
-          issues: audit.issues,
-          polished,
+        tags: [...brief.topics, ...brief.grammarFocus, ...posTags],
+        limit: 100,
+      });
+
+      const prompt = createTeacherFirstPrompt({ brief, selection });
+
+      let questions = parseGeneratedQuestions(
+        await generateText(gemini, prompt),
+        brief.numberOfQuestions
+      );
+      let audit = auditQuestions(questions, brief.level);
+      let polished = false;
+
+      // Soft polish only — never reject the batch for lexicon mismatches.
+      // Skip it once the teacher has locked shapes, so a simpler-wording
+      // rewrite cannot replace the task they just approved.
+      if (!shapesSelected && !audit.valid && audit.issues.length > 0) {
+        try {
+          polished = true;
+          const polishPrompt = createSoftSimplifyPrompt({
+            originalPrompt: prompt,
+            previousQuestions: questions,
+            flaggedWords: audit.issues.map((issue) => issue.word),
+          });
+          questions = parseGeneratedQuestions(
+            await generateText(gemini, polishPrompt),
+            brief.numberOfQuestions
+          );
+          audit = auditQuestions(questions, brief.level);
+        } catch (error) {
+          console.warn('Soft lexicon polish failed; returning original draft', error);
+        }
+      }
+
+      const discoveryTags = discoveryTagsFromBrief(brief);
+
+      return NextResponse.json({
+        success: true,
+        questions: formatQuestions(questions, brief.level),
+        briefSummary: buildBriefSummary(brief),
+        metadata: {
+          level: brief.level,
+          tags: discoveryTags,
+          numberOfQuestions: questions.length,
+          matchingWords: selection.words.length,
+          lexiconVersion: selection.lexiconVersion,
+          languageAudit: {
+            valid: audit.valid,
+            blocking: false,
+            checkedWordCount: audit.checkedWords.length,
+            issueCount: audit.issues.length,
+            issues: audit.issues,
+            polished,
+          },
         },
-      },
-    });
+      });
+    })
   } catch (error) {
     if (error instanceof z.ZodError || error instanceof SyntaxError) {
       console.error('Failed to parse AI response:', error);

@@ -3,6 +3,8 @@ import {
   createVocabularyPlanPrompt,
   imageGenerationRequestSchema,
   parseVocabularyPlan,
+  withBorderlessCuts,
+  worksheetPictureSheet,
 } from '@/lib/images/generation';
 import { getSheetPanelRects } from '@/lib/images/sheet-layout';
 
@@ -22,6 +24,16 @@ describe('generated sheet crop order', () => {
 });
 
 describe('vocabulary image generation prompts', () => {
+  it('puts the no-black-lines rule first on worksheets and restored curator prompts without duplicating it', () => {
+    const worksheet = worksheetPictureSheet(['train', 'plane', 'ferry']);
+    for (const prompt of [worksheet.prompt, withBorderlessCuts('Previously saved sheet')]) {
+      expect(prompt).toMatch(/^NO BLACK LINES BETWEEN IMAGES\./);
+      expect(prompt).toContain('both vertical cuts and the horizontal cut');
+      expect(prompt.split('\n\n').at(-1)).toContain('Remove any black lines');
+      expect(withBorderlessCuts(prompt)).toBe(prompt);
+    }
+  });
+
   it('formats five separate sheets of six panels and keeps the vocabulary tags', () => {
     const input = imageGenerationRequestSchema.parse({
       words: ['motorbike', 'driving', 'ferry', 'onto', 'helicopter'],
@@ -46,6 +58,7 @@ describe('vocabulary image generation prompts', () => {
 
     const sheets = parseVocabularyPlan(`\`\`\`json\n${JSON.stringify({ panels })}\n\`\`\``, input);
     expect(sheets).toHaveLength(5);
+    for (const sheet of sheets) expect(sheet.prompt).toMatch(/^NO BLACK LINES BETWEEN IMAGES\./);
     expect(sheets.every(sheet => sheet.panels.length === 6)).toBe(true);
     expect(sheets[0].panels[0].tags).toEqual(['motorbike', 'driving', 'ferry', 'onto', 'ramp', 'helmet']);
     expect(sheets[4].panels[5]).toEqual({ caption: 'helicopter', tags: ['helicopter', 'small', 'green', 'side view'] });

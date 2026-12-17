@@ -83,6 +83,8 @@ export async function POST(request: Request) {
   })
 
   try {
+    const account = await prisma.billingAccount.findUnique({ where: { userId: authorId }, select: { suspended: true } })
+    if (account?.suspended) return NextResponse.json({ error: 'Account suspended' }, { status: 403 })
     const saved = await withDatabaseRetry(async () => {
       try {
         const created = await prisma.quiz.create({

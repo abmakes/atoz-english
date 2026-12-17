@@ -1,4 +1,5 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { withCredits } from '@/lib/billing/meter'
+import { generateText } from '@/lib/ai/gemini-text';
 import { NextRequest } from 'next/server';
 import { requireAuth, isUnauthorized } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -16,8 +17,6 @@ import { toStoryDto } from '@/lib/stories/service';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
-
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_QUIZ_API_KEY ?? '');
 
 /** List the teacher's stories (newest first). */
 export async function GET() {
@@ -52,10 +51,6 @@ export async function POST(request: NextRequest) {
     const authResult = await requireAuth();
     if (isUnauthorized(authResult)) return authResult;
 
-    if (!process.env.GEMINI_QUIZ_API_KEY) {
-      return errorResponse('GEMINI_QUIZ_API_KEY is not configured', undefined, 500);
-    }
-
     const parsed = storyBriefSchema.safeParse(await request.json());
     if (!parsed.success) {
       return errorResponse('Invalid story brief', parsed.error.flatten(), 400);
@@ -67,40 +62,41 @@ export async function POST(request: NextRequest) {
       brief.artStyleNote
     );
 
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash-lite' });
-    const result = await model.generateContent(createStoryPlanPrompt(brief));
-    const plan = parseStoryPlan((await result.response).text());
+    return await withCredits(authResult.userId, 'Story plan', async ({ gemini }) => {
+      const text = await generateText(gemini, createStoryPlanPrompt(brief));
+      const plan = parseStoryPlan(text);
 
-    const tags = [
-      levelLabelFromId(brief.level),
-      ...brief.grammarFocus,
-    ];
+      const tags = [
+        levelLabelFromId(brief.level),
+        ...brief.grammarFocus,
+      ];
 
-    const story = await prisma.story.create({
-      data: {
-        authorId: authResult.userId,
-        title: plan.title,
-        topicPrompt: brief.topicPrompt,
-        tags,
-        storyType: brief.storyType,
-        characterSheet: plan.characterSheet,
-        artStyle: lockedArtStyle,
-        exampleStory: buildExampleStory(
-          plan.panels.map((panel) => panel.exampleSentence)
-        ),
-        shareToken: createShareToken(),
-        panels: {
-          create: plan.panels.map((panel, index) => ({
-            order: index + 1,
-            sceneDescription: panel.sceneDescription,
-            exampleSentence: panel.exampleSentence,
-          })),
+      const story = await prisma.story.create({
+        data: {
+          authorId: authResult.userId,
+          title: plan.title,
+          topicPrompt: brief.topicPrompt,
+          tags,
+          storyType: brief.storyType,
+          characterSheet: plan.characterSheet,
+          artStyle: lockedArtStyle,
+          exampleStory: buildExampleStory(
+            plan.panels.map((panel) => panel.exampleSentence)
+          ),
+          shareToken: createShareToken(),
+          panels: {
+            create: plan.panels.map((panel, index) => ({
+              order: index + 1,
+              sceneDescription: panel.sceneDescription,
+              exampleSentence: panel.exampleSentence,
+            })),
+          },
         },
-      },
-      include: { panels: true },
-    });
+        include: { panels: true },
+      });
 
-    return successResponse(toStoryDto(story), 201);
+      return successResponse(toStoryDto(story), 201);
+    })
   } catch (error) {
     if (error instanceof SyntaxError) {
       return errorResponse(

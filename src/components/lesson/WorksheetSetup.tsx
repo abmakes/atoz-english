@@ -8,7 +8,7 @@ import { Loader2 } from 'lucide-react'
 export type WorksheetPick = 'choice' | 'gap' | 'circle' | 'unjumble' | 'write' | 'long'
 
 const CARDS: { id: WorksheetPick; title: string; detail: string; icon: typeof ListChecks }[] = [
-  { id: 'choice', title: 'Multiple choice', detail: 'Look and circle the answer.', icon: ListChecks },
+  { id: 'choice', title: 'Multiple choice', detail: 'Choose one answer, with or without pictures.', icon: ListChecks },
   { id: 'gap', title: 'Fill in the blank', detail: 'One word missing, with room to write it.', icon: TextCursorInput },
   { id: 'circle', title: 'Circle the word', detail: 'Three words. Circle the one that fits.', icon: CircleDot },
   { id: 'unjumble', title: 'Unjumble the sentence', detail: 'Put the words in order.', icon: Shuffle },
@@ -44,6 +44,9 @@ export default function WorksheetSetup({
   hasPictures,
   busy,
   initialPreset = 'mixed',
+  initialChoice,
+  actionLabel = 'Write the worksheet',
+  appearance = 'classic',
   onBack,
   onWrite,
 }: {
@@ -51,16 +54,115 @@ export default function WorksheetSetup({
   hasPictures: boolean
   busy: boolean
   initialPreset?: WorksheetPreset
+  initialChoice?: { pages: 1 | 2; sections: WorksheetPick[] }
+  actionLabel?: string
+  appearance?: 'classic' | 'workspace'
   onBack: () => void
   onWrite: (choice: { pages: 1 | 2; sections: WorksheetPick[] }) => void
 }) {
-  const [pages, setPages] = useState<1 | 2>(1)
-  const [sections, setSections] = useState<WorksheetPick[]>(() => sectionsForPreset(initialPreset, level, hasPictures))
-  const [preset, setPreset] = useState<WorksheetPreset | null>(initialPreset)
+  const [pages, setPages] = useState<1 | 2>(initialChoice?.pages ?? 1)
+  const [sections, setSections] = useState<WorksheetPick[]>(() => initialChoice?.sections ?? sectionsForPreset(initialPreset, level, hasPictures))
+  const [preset, setPreset] = useState<WorksheetPreset | null>(initialChoice ? null : initialPreset)
 
   const toggle = (id: WorksheetPick) => {
     setPreset(null)
     setSections((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
+  }
+
+  if (appearance === 'workspace') {
+    return (
+      <div className="teacher-workspace tw-setup">
+        <div>
+          <h3 className="tw-title tw-title-sm">What should the worksheet include?</h3>
+          <p className="tw-setup-copy">Pick one page or two, then the kinds of questions. You can change any line after it is written.</p>
+        </div>
+        <fieldset className="tw-presets">
+          <legend className="tw-legend">Start with a preset</legend>
+          <div className="tw-row tw-block">
+            {worksheetPresets.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                disabled={busy}
+                aria-pressed={preset === id}
+                className="tw-chip"
+                onClick={() => {
+                  setPreset(id)
+                  setSections(sectionsForPreset(id, level, hasPictures))
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <div>
+          <p className="tw-group-label">Length</p>
+          <div className="tw-lengths">
+            {([1, 2] as const).map((count) => {
+              const selected = pages === count
+              const Icon = count === 1 ? FileText : Files
+              return (
+                <button
+                  key={count}
+                  type="button"
+                  aria-pressed={selected}
+                  disabled={busy}
+                  onClick={() => setPages(count)}
+                  className="tw-length"
+                >
+                  <Icon className="tw-choice-icon" size={20} />
+                  <span>{count === 1 ? '1 page' : '2 pages'}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+        <div>
+          <p className="tw-group-label">Questions</p>
+          <div className="tw-choices">
+            {CARDS.map((card) => {
+              const selected = sections.includes(card.id)
+              const Icon = card.icon
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  aria-pressed={selected}
+                  disabled={busy}
+                  onClick={() => toggle(card.id)}
+                  className="tw-choice"
+                >
+                  <Icon className="tw-choice-icon" size={20} />
+                  <span className="tw-choice-title">{card.title}</span>
+                  <span className="tw-choice-detail">{card.detail}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+        <div className="tw-setup-bar">
+          {hasPictures && !sections.includes('choice') && (
+            <p className="tw-warn">
+              Your picture questions are left out of this selection. Choose Multiple choice to include them.
+            </p>
+          )}
+          <button type="button" className="tw-action tw-action-quiet" onClick={onBack} disabled={busy}>
+            Back
+          </button>
+          <button
+            type="button"
+            disabled={busy || sections.length === 0}
+            onClick={() => onWrite({ pages, sections })}
+            className="tw-action"
+          >
+            {busy ? <Loader2 className="animate-spin" size={16} /> : null}
+            {actionLabel}
+          </button>
+        </div>
+        {sections.length === 0 ? <p className="tw-warn">Choose at least one kind of question.</p> : null}
+      </div>
+    )
   }
 
   return (
@@ -136,6 +238,11 @@ export default function WorksheetSetup({
         </div>
       </div>
       <div className="flex flex-wrap gap-3">
+        {hasPictures && !sections.includes('choice') && (
+          <p className="w-full rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+            Your picture questions are left out of this selection. Choose Multiple choice to include them.
+          </p>
+        )}
         <Button type="button" variant="outline" onClick={onBack} disabled={busy}>
           Back
         </Button>
@@ -146,7 +253,7 @@ export default function WorksheetSetup({
           className="bg-[--primary-accent] text-white hover:bg-[--primary-accent-hover]"
         >
           {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-          Write the worksheet
+          {actionLabel}
         </Button>
       </div>
       {sections.length === 0 ? <p className="text-sm text-amber-800">Choose at least one kind of question.</p> : null}

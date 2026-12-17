@@ -36,6 +36,13 @@ type PrismaError = Error & {
  * Handle common API errors
  */
 export function handleApiError(error: unknown, context = ''): NextResponse {
+  if (process.env.NODE_ENV === 'production') {
+    console.error('Request failed', context, error instanceof Error ? error.name : 'Error')
+    if (error instanceof z.ZodError) return errorResponse('Invalid input', undefined, 400)
+    if (isPrismaError(error) && error.code === 'P2025') return errorResponse('Resource not found', undefined, 404)
+    if (isPrismaError(error) && error.code === 'P2002') return errorResponse('Resource already exists', undefined, 409)
+    return errorResponse('Request failed. Please try again.')
+  }
   // Log the error for server debugging
   console.error(`API Error in ${context || 'unknown context'}:`, error);
   

@@ -8,6 +8,8 @@ const isProtectedRoute = createRouteMatcher([
   '/quizzes(.*)',
   '/create(.*)',
   '/tools(.*)',
+  '/billing(.*)',
+  '/admin(.*)',
 ])
 
 const clerkHandler = isClerkEnabled
@@ -19,8 +21,12 @@ const clerkHandler = isClerkEnabled
   : null
 
 export default function middleware(request: NextRequest, event: NextFetchEvent) {
-  // The agent route verifies its own bearer key and has no Clerk session.
-  if (request.nextUrl.pathname === '/api/agent/quizzes') return NextResponse.next()
+  // These endpoints authenticate with a bearer key or provider signature.
+  if (['/api/agent/quizzes', '/api/billing/webhook', '/api/billing/identity'].includes(request.nextUrl.pathname)) return NextResponse.next()
+  if (!clerkHandler && isProtectedRoute(request) &&
+      !(process.env.NODE_ENV === 'development' && process.env.ALLOW_LOCAL_ADMIN === 'true')) {
+    return new NextResponse('Authentication is not configured.', { status: 503 })
+  }
   return clerkHandler?.(request, event) ?? NextResponse.next()
 }
 

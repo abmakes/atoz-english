@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { del } from '@vercel/blob';
+import { removePrivateAudio } from '@/lib/thoughts/audio-store';
 import { z } from 'zod';
 import { requireAuth, isUnauthorized } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -61,7 +61,7 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
 
     // Best effort: remove the audio blobs before removing the rows.
     await Promise.allSettled(
-      submission.recordings.map((recording) => del(recording.audioUrl))
+      submission.recordings.map((recording) => removePrivateAudio(recording.audioUrl))
     );
     await prisma.storySubmission.delete({ where: { id: submission.id } });
 

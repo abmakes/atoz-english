@@ -1,5 +1,6 @@
 'use client'
 
+import { generateWithBilling } from '@/lib/billing/client'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -347,7 +348,7 @@ export default function AIGenerationForm({
     try {
       const body = new FormData()
       body.append('image', file)
-      const response = await fetch('/api/ai/analyze-lesson-image', {
+      const response = await generateWithBilling('/api/ai/analyze-lesson-image', {
         method: 'POST',
         body,
       })
@@ -414,7 +415,7 @@ export default function AIGenerationForm({
       ]
         .filter(Boolean)
         .join('\n')
-      const response = await fetch('/api/ai/generate-question-shapes', {
+      const response = await generateWithBilling('/api/ai/generate-question-shapes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -464,7 +465,7 @@ export default function AIGenerationForm({
     }
     setIsGenerating(true)
     try {
-      const response = await fetch('/api/ai/generate-questions', {
+      const response = await generateWithBilling('/api/ai/generate-questions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -510,7 +511,7 @@ export default function AIGenerationForm({
     previous: ReviewableQuestion
   ): Promise<ReviewableQuestion | null> => {
     try {
-      const response = await fetch('/api/ai/generate-questions', {
+      const response = await generateWithBilling('/api/ai/generate-questions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

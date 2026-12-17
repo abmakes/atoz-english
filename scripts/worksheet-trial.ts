@@ -25,7 +25,7 @@ const drafts = await generateWorksheet({
     },
   ],
   solve: true,
-  generate: generateText,
+  generate: prompt => generateText(process.env.GEMINI_QUIZ_API_KEY!, prompt),
   onReport: (report) => {
     console.log(JSON.stringify({ report }, null, 2))
   },

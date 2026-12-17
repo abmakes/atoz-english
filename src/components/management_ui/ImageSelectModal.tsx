@@ -81,6 +81,7 @@ interface ImageSelectModalProps {
   enableGiphy?: boolean;
   /** Quiz-oriented success toast after Pixabay select. Default true. */
   showQuizSaveHint?: boolean;
+  onPasteFile?: (file: File) => void;
 }
 
 const PREVIEW_COUNT = 4;
@@ -99,6 +100,7 @@ export default function ImageSelectModal({
   initialQuery,
   enableGiphy = true,
   showQuizSaveHint = true,
+  onPasteFile,
 }: ImageSelectModalProps) {
   const { addToast } = useCustomToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -436,6 +438,7 @@ export default function ImageSelectModal({
           <div className="mx-auto mt-4 max-w-xl space-y-3">
             <PasteQuestionImageButton
               appearance="zone"
+              onFileSelected={onPasteFile}
               onSaved={({ imageUrl, imageFile }) => {
                 onImageSelect(imageUrl, undefined, imageFile);
                 onClose();

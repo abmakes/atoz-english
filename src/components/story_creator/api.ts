@@ -1,3 +1,4 @@
+import { generateWithBilling } from '@/lib/billing/client'
 import type { StoryDto, StoryPanelDto } from '@/lib/stories/service'
 import type { MouthPlacement, StoryBrief } from '@/lib/stories/schemas'
 
@@ -21,7 +22,7 @@ export async function fetchStories(): Promise<StoryDto[]> {
 
 export async function createStory(brief: StoryBrief): Promise<StoryDto> {
   return unwrap(
-    await fetch('/api/stories', {
+    await generateWithBilling('/api/stories', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(brief),
@@ -62,7 +63,7 @@ export async function generatePanelImageRequest(
   tweak?: string
 ): Promise<StoryPanelDto> {
   return unwrap(
-    await fetch(`/api/stories/${id}/panels/${order}`, {
+    await generateWithBilling(`/api/stories/${id}/panels/${order}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(tweak ? { tweak } : {}),

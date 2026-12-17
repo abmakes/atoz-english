@@ -36,8 +36,8 @@ const QuizCreateSchema = z.object({
     quizType: z.nativeEnum(QuestionType).default(QuestionType.MULTIPLE_CHOICE),
     tags: z.array(z.string()).optional(),
     questions: z.array(QuestionSchema).min(1, "Quiz must have at least one question"),
-    statistics: z.record(z.unknown()).optional(),
-    defaultSettings: z.record(z.unknown()).optional(),
+    statistics: z.record(z.string(), z.unknown()).optional(),
+    defaultSettings: z.record(z.string(), z.unknown()).optional(),
     authorId: z.string().optional(),
 })
 
@@ -85,22 +85,14 @@ export async function DELETE(
     const authResult = await requireAuth()
     if (isUnauthorized(authResult)) return authResult
 
-    // First, delete all questions associated with the quiz
-    await prisma.question.deleteMany({
-      where: { quizId: id },
-    });
-
-    // Then, delete the quiz itself
-    const deletedQuiz = await prisma.quiz.delete({
-      where: { id },
-    }).catch((error: Error & { code?: string }) => {
-      if (error.code === 'P2025') {
-        return null;
-      }
-      throw error;
-    });
-
-    if (!deletedQuiz) {
+    const deleted = await prisma.$transaction(async tx => {
+      const where = { id, authorId: authResult.userId }
+      if (!await tx.quiz.findUnique({ where, select: { id: true } })) return false
+      await tx.question.deleteMany({ where: { quizId: id } })
+      await tx.quiz.delete({ where })
+      return true
+    })
+    if (!deleted) {
       return NextResponse.json({ error: 'Quiz not found', details: { id } }, { status: 404 });
     }
 
@@ -205,6 +197,8 @@ export async function PUT(
              return NextResponse.json({ error: "Quiz ID is required" }, { status: 400 })
         }
 
+        const owned = await prisma.quiz.findUnique({ where: { id, authorId: userId }, select: { id: true } })
+        if (!owned) return NextResponse.json({ error: 'Quiz not found' }, { status: 404 })
         const formData = await request.formData();
         console.log('PUT /api/quizzes/[id] - FormData received');
 
@@ -294,7 +288,6 @@ export async function PUT(
             tags: validatedTags,
             statistics: validatedStatistics, 
             defaultSettings: validatedDefaultSettings, 
-            authorId: validatedAuthorId, 
             questions: incomingQuestions 
         } = validatedData;
         let finalQuizImageUrl = validatedData.quizImageUrl;
@@ -338,7 +331,7 @@ export async function PUT(
           imageUrl: finalQuizImageUrl ?? undefined,
           statistics: validatedStatistics ? validatedStatistics as Prisma.InputJsonObject : undefined,
           defaultSettings: validatedDefaultSettings ? validatedDefaultSettings as Prisma.InputJsonObject : undefined,
-          authorId: validatedAuthorId ?? userId,
+          authorId: userId,
           questions: questionDataForUpdate
         });
         console.log('PUT /api/quizzes/[id] - updateQuiz function successfully returned.');

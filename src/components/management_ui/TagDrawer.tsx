@@ -47,6 +47,19 @@ const pillClass = (isSelected: boolean) =>
       : 'bg-[--background-color] text-[--text-color]'
   }`
 
+function chipAction(onClick: () => void) {
+  return {
+    role: 'button',
+    tabIndex: 0,
+    onClick,
+    onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+      if (event.key !== 'Enter' && event.key !== ' ') return
+      event.preventDefault()
+      onClick()
+    },
+  }
+}
+
 export function TagDrawer({
   allTags,
   selectedTags,
@@ -99,7 +112,8 @@ export function TagDrawer({
           <Badge
             key={tag}
             variant={isSelected ? 'default' : 'outline'}
-            onClick={() => handleToggle(category, tag)}
+            {...chipAction(() => handleToggle(category, tag))}
+            aria-pressed={isSelected}
             className={pillClass(isSelected)}
           >
             {tag}
@@ -117,11 +131,12 @@ export function TagDrawer({
   const grammarColumns = balanceTagGroupColumns(grammarGroups, 2)
 
   return (
-    <Drawer>
+    <Drawer autoFocus>
       <DrawerTrigger asChild>{triggerElement}</DrawerTrigger>
       <DrawerContent className="h-[75vh] text-[--text-color] grandstander">
         <DrawerHeader className="sticky top-0 z-10 border-b bg-[--background] px-4 pb-3 pt-4 md:px-8">
-          <DrawerTitle className="hidden">{title || 'Select Tags'}</DrawerTitle>
+          <DrawerTitle className="sr-only">{title || 'Select Tags'}</DrawerTitle>
+          <DrawerDescription className="text-left text-sm">{description}</DrawerDescription>
           <div className="flex w-full flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-lg font-semibold">Selected:</h3>
@@ -133,7 +148,8 @@ export function TagDrawer({
                     key={tag}
                     variant="default"
                     className={pillClass(true)}
-                    onClick={() => onTagToggle(tag)}
+                    {...chipAction(() => onTagToggle(tag))}
+                    aria-label={`Remove ${tag}`}
                   >
                     {tag} <span className="ml-1">&times;</span>
                   </Badge>
@@ -153,10 +169,6 @@ export function TagDrawer({
 
         <ScrollArea className="flex-grow px-4 md:px-8">
           <div className="py-4">
-            <DrawerDescription className="mb-4 text-base">
-              {description}
-            </DrawerDescription>
-
             <div className="flex flex-col gap-4">
               {levelCategory && (
                 <section className="rounded-xl border border-[--primary-accent] bg-white/80 p-4">
@@ -172,7 +184,8 @@ export function TagDrawer({
                           <Badge
                             key={tag}
                             variant={isSelected ? 'default' : 'outline'}
-                            onClick={() => handleToggle(levelCategory, tag)}
+                            {...chipAction(() => handleToggle(levelCategory, tag))}
+                            aria-pressed={isSelected}
                             className={`${pillClass(isSelected)} w-fit`}
                           >
                             {tag}

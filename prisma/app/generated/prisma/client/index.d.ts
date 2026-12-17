@@ -20,7 +20,7 @@ export type PrismaPromise<T> = $Public.PrismaPromise<T>
 export type Quiz = $Result.DefaultSelection<Prisma.$QuizPayload>
 /**
  * Model QuizAgentRequest
- *
+ * 
  */
 export type QuizAgentRequest = $Result.DefaultSelection<Prisma.$QuizAgentRequestPayload>
 /**
@@ -99,6 +99,26 @@ export type HomeworkAttempt = $Result.DefaultSelection<Prisma.$HomeworkAttemptPa
  * 
  */
 export type HomeworkAnswer = $Result.DefaultSelection<Prisma.$HomeworkAnswerPayload>
+/**
+ * Model BillingAccount
+ * 
+ */
+export type BillingAccount = $Result.DefaultSelection<Prisma.$BillingAccountPayload>
+/**
+ * Model CreditEntry
+ * 
+ */
+export type CreditEntry = $Result.DefaultSelection<Prisma.$CreditEntryPayload>
+/**
+ * Model BillingCheckout
+ * 
+ */
+export type BillingCheckout = $Result.DefaultSelection<Prisma.$BillingCheckoutPayload>
+/**
+ * Model BillingPayment
+ * 
+ */
+export type BillingPayment = $Result.DefaultSelection<Prisma.$BillingPaymentPayload>
 
 /**
  * Enums
@@ -504,6 +524,46 @@ export class PrismaClient<
     * ```
     */
   get homeworkAnswer(): Prisma.HomeworkAnswerDelegate<ExtArgs>;
+
+  /**
+   * `prisma.billingAccount`: Exposes CRUD operations for the **BillingAccount** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more BillingAccounts
+    * const billingAccounts = await prisma.billingAccount.findMany()
+    * ```
+    */
+  get billingAccount(): Prisma.BillingAccountDelegate<ExtArgs>;
+
+  /**
+   * `prisma.creditEntry`: Exposes CRUD operations for the **CreditEntry** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more CreditEntries
+    * const creditEntries = await prisma.creditEntry.findMany()
+    * ```
+    */
+  get creditEntry(): Prisma.CreditEntryDelegate<ExtArgs>;
+
+  /**
+   * `prisma.billingCheckout`: Exposes CRUD operations for the **BillingCheckout** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more BillingCheckouts
+    * const billingCheckouts = await prisma.billingCheckout.findMany()
+    * ```
+    */
+  get billingCheckout(): Prisma.BillingCheckoutDelegate<ExtArgs>;
+
+  /**
+   * `prisma.billingPayment`: Exposes CRUD operations for the **BillingPayment** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more BillingPayments
+    * const billingPayments = await prisma.billingPayment.findMany()
+    * ```
+    */
+  get billingPayment(): Prisma.BillingPaymentDelegate<ExtArgs>;
 }
 
 export namespace Prisma {
@@ -961,7 +1021,11 @@ export namespace Prisma {
     ThoughtSubmission: 'ThoughtSubmission',
     HomeworkAssignment: 'HomeworkAssignment',
     HomeworkAttempt: 'HomeworkAttempt',
-    HomeworkAnswer: 'HomeworkAnswer'
+    HomeworkAnswer: 'HomeworkAnswer',
+    BillingAccount: 'BillingAccount',
+    CreditEntry: 'CreditEntry',
+    BillingCheckout: 'BillingCheckout',
+    BillingPayment: 'BillingPayment'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -977,7 +1041,7 @@ export namespace Prisma {
 
   export type TypeMap<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, ClientOptions = {}> = {
     meta: {
-      modelProps: "quiz" | "quizAgentRequest" | "quizLike" | "quizFavorite" | "question" | "lessonKit" | "storedImage" | "tag" | "story" | "storyPanel" | "storySubmission" | "storyRecording" | "thoughtChallenge" | "thoughtSubmission" | "homeworkAssignment" | "homeworkAttempt" | "homeworkAnswer"
+      modelProps: "quiz" | "quizAgentRequest" | "quizLike" | "quizFavorite" | "question" | "lessonKit" | "storedImage" | "tag" | "story" | "storyPanel" | "storySubmission" | "storyRecording" | "thoughtChallenge" | "thoughtSubmission" | "homeworkAssignment" | "homeworkAttempt" | "homeworkAnswer" | "billingAccount" | "creditEntry" | "billingCheckout" | "billingPayment"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -2171,6 +2235,286 @@ export namespace Prisma {
           }
         }
       }
+      BillingAccount: {
+        payload: Prisma.$BillingAccountPayload<ExtArgs>
+        fields: Prisma.BillingAccountFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.BillingAccountFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingAccountPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.BillingAccountFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingAccountPayload>
+          }
+          findFirst: {
+            args: Prisma.BillingAccountFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingAccountPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.BillingAccountFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingAccountPayload>
+          }
+          findMany: {
+            args: Prisma.BillingAccountFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingAccountPayload>[]
+          }
+          create: {
+            args: Prisma.BillingAccountCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingAccountPayload>
+          }
+          createMany: {
+            args: Prisma.BillingAccountCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.BillingAccountCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingAccountPayload>[]
+          }
+          delete: {
+            args: Prisma.BillingAccountDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingAccountPayload>
+          }
+          update: {
+            args: Prisma.BillingAccountUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingAccountPayload>
+          }
+          deleteMany: {
+            args: Prisma.BillingAccountDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.BillingAccountUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          upsert: {
+            args: Prisma.BillingAccountUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingAccountPayload>
+          }
+          aggregate: {
+            args: Prisma.BillingAccountAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateBillingAccount>
+          }
+          groupBy: {
+            args: Prisma.BillingAccountGroupByArgs<ExtArgs>
+            result: $Utils.Optional<BillingAccountGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.BillingAccountCountArgs<ExtArgs>
+            result: $Utils.Optional<BillingAccountCountAggregateOutputType> | number
+          }
+        }
+      }
+      CreditEntry: {
+        payload: Prisma.$CreditEntryPayload<ExtArgs>
+        fields: Prisma.CreditEntryFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.CreditEntryFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CreditEntryPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.CreditEntryFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CreditEntryPayload>
+          }
+          findFirst: {
+            args: Prisma.CreditEntryFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CreditEntryPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.CreditEntryFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CreditEntryPayload>
+          }
+          findMany: {
+            args: Prisma.CreditEntryFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CreditEntryPayload>[]
+          }
+          create: {
+            args: Prisma.CreditEntryCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CreditEntryPayload>
+          }
+          createMany: {
+            args: Prisma.CreditEntryCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.CreditEntryCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CreditEntryPayload>[]
+          }
+          delete: {
+            args: Prisma.CreditEntryDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CreditEntryPayload>
+          }
+          update: {
+            args: Prisma.CreditEntryUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CreditEntryPayload>
+          }
+          deleteMany: {
+            args: Prisma.CreditEntryDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.CreditEntryUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          upsert: {
+            args: Prisma.CreditEntryUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CreditEntryPayload>
+          }
+          aggregate: {
+            args: Prisma.CreditEntryAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateCreditEntry>
+          }
+          groupBy: {
+            args: Prisma.CreditEntryGroupByArgs<ExtArgs>
+            result: $Utils.Optional<CreditEntryGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.CreditEntryCountArgs<ExtArgs>
+            result: $Utils.Optional<CreditEntryCountAggregateOutputType> | number
+          }
+        }
+      }
+      BillingCheckout: {
+        payload: Prisma.$BillingCheckoutPayload<ExtArgs>
+        fields: Prisma.BillingCheckoutFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.BillingCheckoutFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingCheckoutPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.BillingCheckoutFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingCheckoutPayload>
+          }
+          findFirst: {
+            args: Prisma.BillingCheckoutFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingCheckoutPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.BillingCheckoutFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingCheckoutPayload>
+          }
+          findMany: {
+            args: Prisma.BillingCheckoutFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingCheckoutPayload>[]
+          }
+          create: {
+            args: Prisma.BillingCheckoutCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingCheckoutPayload>
+          }
+          createMany: {
+            args: Prisma.BillingCheckoutCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.BillingCheckoutCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingCheckoutPayload>[]
+          }
+          delete: {
+            args: Prisma.BillingCheckoutDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingCheckoutPayload>
+          }
+          update: {
+            args: Prisma.BillingCheckoutUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingCheckoutPayload>
+          }
+          deleteMany: {
+            args: Prisma.BillingCheckoutDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.BillingCheckoutUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          upsert: {
+            args: Prisma.BillingCheckoutUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingCheckoutPayload>
+          }
+          aggregate: {
+            args: Prisma.BillingCheckoutAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateBillingCheckout>
+          }
+          groupBy: {
+            args: Prisma.BillingCheckoutGroupByArgs<ExtArgs>
+            result: $Utils.Optional<BillingCheckoutGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.BillingCheckoutCountArgs<ExtArgs>
+            result: $Utils.Optional<BillingCheckoutCountAggregateOutputType> | number
+          }
+        }
+      }
+      BillingPayment: {
+        payload: Prisma.$BillingPaymentPayload<ExtArgs>
+        fields: Prisma.BillingPaymentFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.BillingPaymentFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingPaymentPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.BillingPaymentFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingPaymentPayload>
+          }
+          findFirst: {
+            args: Prisma.BillingPaymentFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingPaymentPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.BillingPaymentFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingPaymentPayload>
+          }
+          findMany: {
+            args: Prisma.BillingPaymentFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingPaymentPayload>[]
+          }
+          create: {
+            args: Prisma.BillingPaymentCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingPaymentPayload>
+          }
+          createMany: {
+            args: Prisma.BillingPaymentCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.BillingPaymentCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingPaymentPayload>[]
+          }
+          delete: {
+            args: Prisma.BillingPaymentDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingPaymentPayload>
+          }
+          update: {
+            args: Prisma.BillingPaymentUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingPaymentPayload>
+          }
+          deleteMany: {
+            args: Prisma.BillingPaymentDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.BillingPaymentUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          upsert: {
+            args: Prisma.BillingPaymentUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BillingPaymentPayload>
+          }
+          aggregate: {
+            args: Prisma.BillingPaymentAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateBillingPayment>
+          }
+          groupBy: {
+            args: Prisma.BillingPaymentGroupByArgs<ExtArgs>
+            result: $Utils.Optional<BillingPaymentGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.BillingPaymentCountArgs<ExtArgs>
+            result: $Utils.Optional<BillingPaymentCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -2546,6 +2890,55 @@ export namespace Prisma {
    */
   export type HomeworkAttemptCountOutputTypeCountAnswersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: HomeworkAnswerWhereInput
+  }
+
+
+  /**
+   * Count Type BillingAccountCountOutputType
+   */
+
+  export type BillingAccountCountOutputType = {
+    entries: number
+    payments: number
+    checkouts: number
+  }
+
+  export type BillingAccountCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    entries?: boolean | BillingAccountCountOutputTypeCountEntriesArgs
+    payments?: boolean | BillingAccountCountOutputTypeCountPaymentsArgs
+    checkouts?: boolean | BillingAccountCountOutputTypeCountCheckoutsArgs
+  }
+
+  // Custom InputTypes
+  /**
+   * BillingAccountCountOutputType without action
+   */
+  export type BillingAccountCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingAccountCountOutputType
+     */
+    select?: BillingAccountCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * BillingAccountCountOutputType without action
+   */
+  export type BillingAccountCountOutputTypeCountEntriesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CreditEntryWhereInput
+  }
+
+  /**
+   * BillingAccountCountOutputType without action
+   */
+  export type BillingAccountCountOutputTypeCountPaymentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: BillingPaymentWhereInput
+  }
+
+  /**
+   * BillingAccountCountOutputType without action
+   */
+  export type BillingAccountCountOutputTypeCountCheckoutsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: BillingCheckoutWhereInput
   }
 
 
@@ -3787,43 +4180,43 @@ export namespace Prisma {
     where?: QuizAgentRequestWhereInput
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     *
+     * 
      * Determine the order of QuizAgentRequests to fetch.
      */
     orderBy?: QuizAgentRequestOrderByWithRelationInput | QuizAgentRequestOrderByWithRelationInput[]
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     *
+     * 
      * Sets the start position
      */
     cursor?: QuizAgentRequestWhereUniqueInput
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     *
+     * 
      * Take `±n` QuizAgentRequests from the position of the cursor.
      */
     take?: number
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     *
+     * 
      * Skip the first `n` QuizAgentRequests.
      */
     skip?: number
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     *
+     * 
      * Count returned QuizAgentRequests
     **/
     _count?: true | QuizAgentRequestCountAggregateInputType
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     *
+     * 
      * Select which fields to find the minimum value
     **/
     _min?: QuizAgentRequestMinAggregateInputType
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     *
+     * 
      * Select which fields to find the maximum value
     **/
     _max?: QuizAgentRequestMaxAggregateInputType
@@ -3922,7 +4315,7 @@ export namespace Prisma {
 
   type QuizAgentRequestGetPayload<S extends boolean | null | undefined | QuizAgentRequestDefaultArgs> = $Result.GetResult<Prisma.$QuizAgentRequestPayload, S>
 
-  type QuizAgentRequestCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+  type QuizAgentRequestCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = 
     Omit<QuizAgentRequestFindManyArgs, 'select' | 'include' | 'distinct'> & {
       select?: QuizAgentRequestCountAggregateInputType | true
     }
@@ -3943,7 +4336,7 @@ export namespace Prisma {
     findUnique<T extends QuizAgentRequestFindUniqueArgs>(args: SelectSubset<T, QuizAgentRequestFindUniqueArgs<ExtArgs>>): Prisma__QuizAgentRequestClient<$Result.GetResult<Prisma.$QuizAgentRequestPayload<ExtArgs>, T, "findUnique"> | null, null, ExtArgs>
 
     /**
-     * Find one QuizAgentRequest that matches the filter or throw an error with `error.code='P2025'`
+     * Find one QuizAgentRequest that matches the filter or throw an error with `error.code='P2025'` 
      * if no matches were found.
      * @param {QuizAgentRequestFindUniqueOrThrowArgs} args - Arguments to find a QuizAgentRequest
      * @example
@@ -3995,13 +4388,13 @@ export namespace Prisma {
      * @example
      * // Get all QuizAgentRequests
      * const quizAgentRequests = await prisma.quizAgentRequest.findMany()
-     *
+     * 
      * // Get first 10 QuizAgentRequests
      * const quizAgentRequests = await prisma.quizAgentRequest.findMany({ take: 10 })
-     *
+     * 
      * // Only select the `authorId`
      * const quizAgentRequestWithAuthorIdOnly = await prisma.quizAgentRequest.findMany({ select: { authorId: true } })
-     *
+     * 
      */
     findMany<T extends QuizAgentRequestFindManyArgs>(args?: SelectSubset<T, QuizAgentRequestFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$QuizAgentRequestPayload<ExtArgs>, T, "findMany">>
 
@@ -4015,7 +4408,7 @@ export namespace Prisma {
      *     // ... data to create a QuizAgentRequest
      *   }
      * })
-     *
+     * 
      */
     create<T extends QuizAgentRequestCreateArgs>(args: SelectSubset<T, QuizAgentRequestCreateArgs<ExtArgs>>): Prisma__QuizAgentRequestClient<$Result.GetResult<Prisma.$QuizAgentRequestPayload<ExtArgs>, T, "create">, never, ExtArgs>
 
@@ -4029,7 +4422,7 @@ export namespace Prisma {
      *     // ... provide data here
      *   ]
      * })
-     *
+     *     
      */
     createMany<T extends QuizAgentRequestCreateManyArgs>(args?: SelectSubset<T, QuizAgentRequestCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
 
@@ -4043,9 +4436,9 @@ export namespace Prisma {
      *     // ... provide data here
      *   ]
      * })
-     *
+     * 
      * // Create many QuizAgentRequests and only return the `authorId`
-     * const quizAgentRequestWithAuthorIdOnly = await prisma.quizAgentRequest.createManyAndReturn({
+     * const quizAgentRequestWithAuthorIdOnly = await prisma.quizAgentRequest.createManyAndReturn({ 
      *   select: { authorId: true },
      *   data: [
      *     // ... provide data here
@@ -4053,7 +4446,7 @@ export namespace Prisma {
      * })
      * Note, that providing `undefined` is treated as the value not being there.
      * Read more here: https://pris.ly/d/null-undefined
-     *
+     * 
      */
     createManyAndReturn<T extends QuizAgentRequestCreateManyAndReturnArgs>(args?: SelectSubset<T, QuizAgentRequestCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$QuizAgentRequestPayload<ExtArgs>, T, "createManyAndReturn">>
 
@@ -4067,7 +4460,7 @@ export namespace Prisma {
      *     // ... filter to delete one QuizAgentRequest
      *   }
      * })
-     *
+     * 
      */
     delete<T extends QuizAgentRequestDeleteArgs>(args: SelectSubset<T, QuizAgentRequestDeleteArgs<ExtArgs>>): Prisma__QuizAgentRequestClient<$Result.GetResult<Prisma.$QuizAgentRequestPayload<ExtArgs>, T, "delete">, never, ExtArgs>
 
@@ -4084,7 +4477,7 @@ export namespace Prisma {
      *     // ... provide data here
      *   }
      * })
-     *
+     * 
      */
     update<T extends QuizAgentRequestUpdateArgs>(args: SelectSubset<T, QuizAgentRequestUpdateArgs<ExtArgs>>): Prisma__QuizAgentRequestClient<$Result.GetResult<Prisma.$QuizAgentRequestPayload<ExtArgs>, T, "update">, never, ExtArgs>
 
@@ -4098,7 +4491,7 @@ export namespace Prisma {
      *     // ... provide filter here
      *   }
      * })
-     *
+     * 
      */
     deleteMany<T extends QuizAgentRequestDeleteManyArgs>(args?: SelectSubset<T, QuizAgentRequestDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
 
@@ -4117,7 +4510,7 @@ export namespace Prisma {
      *     // ... provide data here
      *   }
      * })
-     *
+     * 
      */
     updateMany<T extends QuizAgentRequestUpdateManyArgs>(args: SelectSubset<T, QuizAgentRequestUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
 
@@ -4206,7 +4599,7 @@ export namespace Prisma {
      *     _all: true
      *   },
      * })
-     *
+     * 
     **/
     groupBy<
       T extends QuizAgentRequestGroupByArgs,
@@ -4308,14 +4701,14 @@ export namespace Prisma {
 
   /**
    * Fields of the QuizAgentRequest model
-   */
+   */ 
   interface QuizAgentRequestFieldRefs {
     readonly authorId: FieldRef<"QuizAgentRequest", 'String'>
     readonly requestId: FieldRef<"QuizAgentRequest", 'String'>
     readonly payloadHash: FieldRef<"QuizAgentRequest", 'String'>
     readonly quizId: FieldRef<"QuizAgentRequest", 'String'>
   }
-
+    
 
   // Custom InputTypes
   /**
@@ -4372,31 +4765,31 @@ export namespace Prisma {
     where?: QuizAgentRequestWhereInput
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     *
+     * 
      * Determine the order of QuizAgentRequests to fetch.
      */
     orderBy?: QuizAgentRequestOrderByWithRelationInput | QuizAgentRequestOrderByWithRelationInput[]
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     *
+     * 
      * Sets the position for searching for QuizAgentRequests.
      */
     cursor?: QuizAgentRequestWhereUniqueInput
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     *
+     * 
      * Take `±n` QuizAgentRequests from the position of the cursor.
      */
     take?: number
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     *
+     * 
      * Skip the first `n` QuizAgentRequests.
      */
     skip?: number
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
-     *
+     * 
      * Filter by unique combinations of QuizAgentRequests.
      */
     distinct?: QuizAgentRequestScalarFieldEnum | QuizAgentRequestScalarFieldEnum[]
@@ -4420,31 +4813,31 @@ export namespace Prisma {
     where?: QuizAgentRequestWhereInput
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     *
+     * 
      * Determine the order of QuizAgentRequests to fetch.
      */
     orderBy?: QuizAgentRequestOrderByWithRelationInput | QuizAgentRequestOrderByWithRelationInput[]
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     *
+     * 
      * Sets the position for searching for QuizAgentRequests.
      */
     cursor?: QuizAgentRequestWhereUniqueInput
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     *
+     * 
      * Take `±n` QuizAgentRequests from the position of the cursor.
      */
     take?: number
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     *
+     * 
      * Skip the first `n` QuizAgentRequests.
      */
     skip?: number
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
-     *
+     * 
      * Filter by unique combinations of QuizAgentRequests.
      */
     distinct?: QuizAgentRequestScalarFieldEnum | QuizAgentRequestScalarFieldEnum[]
@@ -4468,25 +4861,25 @@ export namespace Prisma {
     where?: QuizAgentRequestWhereInput
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     *
+     * 
      * Determine the order of QuizAgentRequests to fetch.
      */
     orderBy?: QuizAgentRequestOrderByWithRelationInput | QuizAgentRequestOrderByWithRelationInput[]
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     *
+     * 
      * Sets the position for listing QuizAgentRequests.
      */
     cursor?: QuizAgentRequestWhereUniqueInput
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     *
+     * 
      * Take `±n` QuizAgentRequests from the position of the cursor.
      */
     take?: number
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     *
+     * 
      * Skip the first `n` QuizAgentRequests.
      */
     skip?: number
@@ -19783,6 +20176,4173 @@ export namespace Prisma {
 
 
   /**
+   * Model BillingAccount
+   */
+
+  export type AggregateBillingAccount = {
+    _count: BillingAccountCountAggregateOutputType | null
+    _avg: BillingAccountAvgAggregateOutputType | null
+    _sum: BillingAccountSumAggregateOutputType | null
+    _min: BillingAccountMinAggregateOutputType | null
+    _max: BillingAccountMaxAggregateOutputType | null
+  }
+
+  export type BillingAccountAvgAggregateOutputType = {
+    balance: number | null
+  }
+
+  export type BillingAccountSumAggregateOutputType = {
+    balance: number | null
+  }
+
+  export type BillingAccountMinAggregateOutputType = {
+    userId: string | null
+    email: string | null
+    balance: number | null
+    suspended: boolean | null
+    identityUpdatedAt: Date | null
+    deletedAt: Date | null
+    paddleCustomerId: string | null
+    byok: boolean | null
+    useOwnKeys: boolean | null
+    geminiCipher: string | null
+    routerCipher: string | null
+    createdAt: Date | null
+  }
+
+  export type BillingAccountMaxAggregateOutputType = {
+    userId: string | null
+    email: string | null
+    balance: number | null
+    suspended: boolean | null
+    identityUpdatedAt: Date | null
+    deletedAt: Date | null
+    paddleCustomerId: string | null
+    byok: boolean | null
+    useOwnKeys: boolean | null
+    geminiCipher: string | null
+    routerCipher: string | null
+    createdAt: Date | null
+  }
+
+  export type BillingAccountCountAggregateOutputType = {
+    userId: number
+    email: number
+    balance: number
+    suspended: number
+    identityUpdatedAt: number
+    deletedAt: number
+    paddleCustomerId: number
+    byok: number
+    useOwnKeys: number
+    geminiCipher: number
+    routerCipher: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type BillingAccountAvgAggregateInputType = {
+    balance?: true
+  }
+
+  export type BillingAccountSumAggregateInputType = {
+    balance?: true
+  }
+
+  export type BillingAccountMinAggregateInputType = {
+    userId?: true
+    email?: true
+    balance?: true
+    suspended?: true
+    identityUpdatedAt?: true
+    deletedAt?: true
+    paddleCustomerId?: true
+    byok?: true
+    useOwnKeys?: true
+    geminiCipher?: true
+    routerCipher?: true
+    createdAt?: true
+  }
+
+  export type BillingAccountMaxAggregateInputType = {
+    userId?: true
+    email?: true
+    balance?: true
+    suspended?: true
+    identityUpdatedAt?: true
+    deletedAt?: true
+    paddleCustomerId?: true
+    byok?: true
+    useOwnKeys?: true
+    geminiCipher?: true
+    routerCipher?: true
+    createdAt?: true
+  }
+
+  export type BillingAccountCountAggregateInputType = {
+    userId?: true
+    email?: true
+    balance?: true
+    suspended?: true
+    identityUpdatedAt?: true
+    deletedAt?: true
+    paddleCustomerId?: true
+    byok?: true
+    useOwnKeys?: true
+    geminiCipher?: true
+    routerCipher?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type BillingAccountAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which BillingAccount to aggregate.
+     */
+    where?: BillingAccountWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BillingAccounts to fetch.
+     */
+    orderBy?: BillingAccountOrderByWithRelationInput | BillingAccountOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: BillingAccountWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BillingAccounts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BillingAccounts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned BillingAccounts
+    **/
+    _count?: true | BillingAccountCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: BillingAccountAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: BillingAccountSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: BillingAccountMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: BillingAccountMaxAggregateInputType
+  }
+
+  export type GetBillingAccountAggregateType<T extends BillingAccountAggregateArgs> = {
+        [P in keyof T & keyof AggregateBillingAccount]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateBillingAccount[P]>
+      : GetScalarType<T[P], AggregateBillingAccount[P]>
+  }
+
+
+
+
+  export type BillingAccountGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: BillingAccountWhereInput
+    orderBy?: BillingAccountOrderByWithAggregationInput | BillingAccountOrderByWithAggregationInput[]
+    by: BillingAccountScalarFieldEnum[] | BillingAccountScalarFieldEnum
+    having?: BillingAccountScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: BillingAccountCountAggregateInputType | true
+    _avg?: BillingAccountAvgAggregateInputType
+    _sum?: BillingAccountSumAggregateInputType
+    _min?: BillingAccountMinAggregateInputType
+    _max?: BillingAccountMaxAggregateInputType
+  }
+
+  export type BillingAccountGroupByOutputType = {
+    userId: string
+    email: string | null
+    balance: number
+    suspended: boolean
+    identityUpdatedAt: Date | null
+    deletedAt: Date | null
+    paddleCustomerId: string | null
+    byok: boolean
+    useOwnKeys: boolean
+    geminiCipher: string | null
+    routerCipher: string | null
+    createdAt: Date
+    _count: BillingAccountCountAggregateOutputType | null
+    _avg: BillingAccountAvgAggregateOutputType | null
+    _sum: BillingAccountSumAggregateOutputType | null
+    _min: BillingAccountMinAggregateOutputType | null
+    _max: BillingAccountMaxAggregateOutputType | null
+  }
+
+  type GetBillingAccountGroupByPayload<T extends BillingAccountGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<BillingAccountGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof BillingAccountGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], BillingAccountGroupByOutputType[P]>
+            : GetScalarType<T[P], BillingAccountGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type BillingAccountSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    userId?: boolean
+    email?: boolean
+    balance?: boolean
+    suspended?: boolean
+    identityUpdatedAt?: boolean
+    deletedAt?: boolean
+    paddleCustomerId?: boolean
+    byok?: boolean
+    useOwnKeys?: boolean
+    geminiCipher?: boolean
+    routerCipher?: boolean
+    createdAt?: boolean
+    entries?: boolean | BillingAccount$entriesArgs<ExtArgs>
+    payments?: boolean | BillingAccount$paymentsArgs<ExtArgs>
+    checkouts?: boolean | BillingAccount$checkoutsArgs<ExtArgs>
+    _count?: boolean | BillingAccountCountOutputTypeDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["billingAccount"]>
+
+  export type BillingAccountSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    userId?: boolean
+    email?: boolean
+    balance?: boolean
+    suspended?: boolean
+    identityUpdatedAt?: boolean
+    deletedAt?: boolean
+    paddleCustomerId?: boolean
+    byok?: boolean
+    useOwnKeys?: boolean
+    geminiCipher?: boolean
+    routerCipher?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["billingAccount"]>
+
+  export type BillingAccountSelectScalar = {
+    userId?: boolean
+    email?: boolean
+    balance?: boolean
+    suspended?: boolean
+    identityUpdatedAt?: boolean
+    deletedAt?: boolean
+    paddleCustomerId?: boolean
+    byok?: boolean
+    useOwnKeys?: boolean
+    geminiCipher?: boolean
+    routerCipher?: boolean
+    createdAt?: boolean
+  }
+
+  export type BillingAccountInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    entries?: boolean | BillingAccount$entriesArgs<ExtArgs>
+    payments?: boolean | BillingAccount$paymentsArgs<ExtArgs>
+    checkouts?: boolean | BillingAccount$checkoutsArgs<ExtArgs>
+    _count?: boolean | BillingAccountCountOutputTypeDefaultArgs<ExtArgs>
+  }
+  export type BillingAccountIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
+
+  export type $BillingAccountPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "BillingAccount"
+    objects: {
+      entries: Prisma.$CreditEntryPayload<ExtArgs>[]
+      payments: Prisma.$BillingPaymentPayload<ExtArgs>[]
+      checkouts: Prisma.$BillingCheckoutPayload<ExtArgs>[]
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      userId: string
+      email: string | null
+      balance: number
+      suspended: boolean
+      identityUpdatedAt: Date | null
+      deletedAt: Date | null
+      paddleCustomerId: string | null
+      byok: boolean
+      useOwnKeys: boolean
+      geminiCipher: string | null
+      routerCipher: string | null
+      createdAt: Date
+    }, ExtArgs["result"]["billingAccount"]>
+    composites: {}
+  }
+
+  type BillingAccountGetPayload<S extends boolean | null | undefined | BillingAccountDefaultArgs> = $Result.GetResult<Prisma.$BillingAccountPayload, S>
+
+  type BillingAccountCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = 
+    Omit<BillingAccountFindManyArgs, 'select' | 'include' | 'distinct'> & {
+      select?: BillingAccountCountAggregateInputType | true
+    }
+
+  export interface BillingAccountDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['BillingAccount'], meta: { name: 'BillingAccount' } }
+    /**
+     * Find zero or one BillingAccount that matches the filter.
+     * @param {BillingAccountFindUniqueArgs} args - Arguments to find a BillingAccount
+     * @example
+     * // Get one BillingAccount
+     * const billingAccount = await prisma.billingAccount.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends BillingAccountFindUniqueArgs>(args: SelectSubset<T, BillingAccountFindUniqueArgs<ExtArgs>>): Prisma__BillingAccountClient<$Result.GetResult<Prisma.$BillingAccountPayload<ExtArgs>, T, "findUnique"> | null, null, ExtArgs>
+
+    /**
+     * Find one BillingAccount that matches the filter or throw an error with `error.code='P2025'` 
+     * if no matches were found.
+     * @param {BillingAccountFindUniqueOrThrowArgs} args - Arguments to find a BillingAccount
+     * @example
+     * // Get one BillingAccount
+     * const billingAccount = await prisma.billingAccount.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends BillingAccountFindUniqueOrThrowArgs>(args: SelectSubset<T, BillingAccountFindUniqueOrThrowArgs<ExtArgs>>): Prisma__BillingAccountClient<$Result.GetResult<Prisma.$BillingAccountPayload<ExtArgs>, T, "findUniqueOrThrow">, never, ExtArgs>
+
+    /**
+     * Find the first BillingAccount that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BillingAccountFindFirstArgs} args - Arguments to find a BillingAccount
+     * @example
+     * // Get one BillingAccount
+     * const billingAccount = await prisma.billingAccount.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends BillingAccountFindFirstArgs>(args?: SelectSubset<T, BillingAccountFindFirstArgs<ExtArgs>>): Prisma__BillingAccountClient<$Result.GetResult<Prisma.$BillingAccountPayload<ExtArgs>, T, "findFirst"> | null, null, ExtArgs>
+
+    /**
+     * Find the first BillingAccount that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BillingAccountFindFirstOrThrowArgs} args - Arguments to find a BillingAccount
+     * @example
+     * // Get one BillingAccount
+     * const billingAccount = await prisma.billingAccount.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends BillingAccountFindFirstOrThrowArgs>(args?: SelectSubset<T, BillingAccountFindFirstOrThrowArgs<ExtArgs>>): Prisma__BillingAccountClient<$Result.GetResult<Prisma.$BillingAccountPayload<ExtArgs>, T, "findFirstOrThrow">, never, ExtArgs>
+
+    /**
+     * Find zero or more BillingAccounts that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BillingAccountFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all BillingAccounts
+     * const billingAccounts = await prisma.billingAccount.findMany()
+     * 
+     * // Get first 10 BillingAccounts
+     * const billingAccounts = await prisma.billingAccount.findMany({ take: 10 })
+     * 
+     * // Only select the `userId`
+     * const billingAccountWithUserIdOnly = await prisma.billingAccount.findMany({ select: { userId: true } })
+     * 
+     */
+    findMany<T extends BillingAccountFindManyArgs>(args?: SelectSubset<T, BillingAccountFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BillingAccountPayload<ExtArgs>, T, "findMany">>
+
+    /**
+     * Create a BillingAccount.
+     * @param {BillingAccountCreateArgs} args - Arguments to create a BillingAccount.
+     * @example
+     * // Create one BillingAccount
+     * const BillingAccount = await prisma.billingAccount.create({
+     *   data: {
+     *     // ... data to create a BillingAccount
+     *   }
+     * })
+     * 
+     */
+    create<T extends BillingAccountCreateArgs>(args: SelectSubset<T, BillingAccountCreateArgs<ExtArgs>>): Prisma__BillingAccountClient<$Result.GetResult<Prisma.$BillingAccountPayload<ExtArgs>, T, "create">, never, ExtArgs>
+
+    /**
+     * Create many BillingAccounts.
+     * @param {BillingAccountCreateManyArgs} args - Arguments to create many BillingAccounts.
+     * @example
+     * // Create many BillingAccounts
+     * const billingAccount = await prisma.billingAccount.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends BillingAccountCreateManyArgs>(args?: SelectSubset<T, BillingAccountCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many BillingAccounts and returns the data saved in the database.
+     * @param {BillingAccountCreateManyAndReturnArgs} args - Arguments to create many BillingAccounts.
+     * @example
+     * // Create many BillingAccounts
+     * const billingAccount = await prisma.billingAccount.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many BillingAccounts and only return the `userId`
+     * const billingAccountWithUserIdOnly = await prisma.billingAccount.createManyAndReturn({ 
+     *   select: { userId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends BillingAccountCreateManyAndReturnArgs>(args?: SelectSubset<T, BillingAccountCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BillingAccountPayload<ExtArgs>, T, "createManyAndReturn">>
+
+    /**
+     * Delete a BillingAccount.
+     * @param {BillingAccountDeleteArgs} args - Arguments to delete one BillingAccount.
+     * @example
+     * // Delete one BillingAccount
+     * const BillingAccount = await prisma.billingAccount.delete({
+     *   where: {
+     *     // ... filter to delete one BillingAccount
+     *   }
+     * })
+     * 
+     */
+    delete<T extends BillingAccountDeleteArgs>(args: SelectSubset<T, BillingAccountDeleteArgs<ExtArgs>>): Prisma__BillingAccountClient<$Result.GetResult<Prisma.$BillingAccountPayload<ExtArgs>, T, "delete">, never, ExtArgs>
+
+    /**
+     * Update one BillingAccount.
+     * @param {BillingAccountUpdateArgs} args - Arguments to update one BillingAccount.
+     * @example
+     * // Update one BillingAccount
+     * const billingAccount = await prisma.billingAccount.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends BillingAccountUpdateArgs>(args: SelectSubset<T, BillingAccountUpdateArgs<ExtArgs>>): Prisma__BillingAccountClient<$Result.GetResult<Prisma.$BillingAccountPayload<ExtArgs>, T, "update">, never, ExtArgs>
+
+    /**
+     * Delete zero or more BillingAccounts.
+     * @param {BillingAccountDeleteManyArgs} args - Arguments to filter BillingAccounts to delete.
+     * @example
+     * // Delete a few BillingAccounts
+     * const { count } = await prisma.billingAccount.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends BillingAccountDeleteManyArgs>(args?: SelectSubset<T, BillingAccountDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more BillingAccounts.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BillingAccountUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many BillingAccounts
+     * const billingAccount = await prisma.billingAccount.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends BillingAccountUpdateManyArgs>(args: SelectSubset<T, BillingAccountUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create or update one BillingAccount.
+     * @param {BillingAccountUpsertArgs} args - Arguments to update or create a BillingAccount.
+     * @example
+     * // Update or create a BillingAccount
+     * const billingAccount = await prisma.billingAccount.upsert({
+     *   create: {
+     *     // ... data to create a BillingAccount
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the BillingAccount we want to update
+     *   }
+     * })
+     */
+    upsert<T extends BillingAccountUpsertArgs>(args: SelectSubset<T, BillingAccountUpsertArgs<ExtArgs>>): Prisma__BillingAccountClient<$Result.GetResult<Prisma.$BillingAccountPayload<ExtArgs>, T, "upsert">, never, ExtArgs>
+
+
+    /**
+     * Count the number of BillingAccounts.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BillingAccountCountArgs} args - Arguments to filter BillingAccounts to count.
+     * @example
+     * // Count the number of BillingAccounts
+     * const count = await prisma.billingAccount.count({
+     *   where: {
+     *     // ... the filter for the BillingAccounts we want to count
+     *   }
+     * })
+    **/
+    count<T extends BillingAccountCountArgs>(
+      args?: Subset<T, BillingAccountCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], BillingAccountCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a BillingAccount.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BillingAccountAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends BillingAccountAggregateArgs>(args: Subset<T, BillingAccountAggregateArgs>): Prisma.PrismaPromise<GetBillingAccountAggregateType<T>>
+
+    /**
+     * Group by BillingAccount.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BillingAccountGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends BillingAccountGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: BillingAccountGroupByArgs['orderBy'] }
+        : { orderBy?: BillingAccountGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, BillingAccountGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetBillingAccountGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the BillingAccount model
+   */
+  readonly fields: BillingAccountFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for BillingAccount.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__BillingAccountClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    entries<T extends BillingAccount$entriesArgs<ExtArgs> = {}>(args?: Subset<T, BillingAccount$entriesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CreditEntryPayload<ExtArgs>, T, "findMany"> | Null>
+    payments<T extends BillingAccount$paymentsArgs<ExtArgs> = {}>(args?: Subset<T, BillingAccount$paymentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BillingPaymentPayload<ExtArgs>, T, "findMany"> | Null>
+    checkouts<T extends BillingAccount$checkoutsArgs<ExtArgs> = {}>(args?: Subset<T, BillingAccount$checkoutsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BillingCheckoutPayload<ExtArgs>, T, "findMany"> | Null>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the BillingAccount model
+   */ 
+  interface BillingAccountFieldRefs {
+    readonly userId: FieldRef<"BillingAccount", 'String'>
+    readonly email: FieldRef<"BillingAccount", 'String'>
+    readonly balance: FieldRef<"BillingAccount", 'Int'>
+    readonly suspended: FieldRef<"BillingAccount", 'Boolean'>
+    readonly identityUpdatedAt: FieldRef<"BillingAccount", 'DateTime'>
+    readonly deletedAt: FieldRef<"BillingAccount", 'DateTime'>
+    readonly paddleCustomerId: FieldRef<"BillingAccount", 'String'>
+    readonly byok: FieldRef<"BillingAccount", 'Boolean'>
+    readonly useOwnKeys: FieldRef<"BillingAccount", 'Boolean'>
+    readonly geminiCipher: FieldRef<"BillingAccount", 'String'>
+    readonly routerCipher: FieldRef<"BillingAccount", 'String'>
+    readonly createdAt: FieldRef<"BillingAccount", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * BillingAccount findUnique
+   */
+  export type BillingAccountFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingAccount
+     */
+    select?: BillingAccountSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingAccountInclude<ExtArgs> | null
+    /**
+     * Filter, which BillingAccount to fetch.
+     */
+    where: BillingAccountWhereUniqueInput
+  }
+
+  /**
+   * BillingAccount findUniqueOrThrow
+   */
+  export type BillingAccountFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingAccount
+     */
+    select?: BillingAccountSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingAccountInclude<ExtArgs> | null
+    /**
+     * Filter, which BillingAccount to fetch.
+     */
+    where: BillingAccountWhereUniqueInput
+  }
+
+  /**
+   * BillingAccount findFirst
+   */
+  export type BillingAccountFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingAccount
+     */
+    select?: BillingAccountSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingAccountInclude<ExtArgs> | null
+    /**
+     * Filter, which BillingAccount to fetch.
+     */
+    where?: BillingAccountWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BillingAccounts to fetch.
+     */
+    orderBy?: BillingAccountOrderByWithRelationInput | BillingAccountOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for BillingAccounts.
+     */
+    cursor?: BillingAccountWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BillingAccounts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BillingAccounts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of BillingAccounts.
+     */
+    distinct?: BillingAccountScalarFieldEnum | BillingAccountScalarFieldEnum[]
+  }
+
+  /**
+   * BillingAccount findFirstOrThrow
+   */
+  export type BillingAccountFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingAccount
+     */
+    select?: BillingAccountSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingAccountInclude<ExtArgs> | null
+    /**
+     * Filter, which BillingAccount to fetch.
+     */
+    where?: BillingAccountWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BillingAccounts to fetch.
+     */
+    orderBy?: BillingAccountOrderByWithRelationInput | BillingAccountOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for BillingAccounts.
+     */
+    cursor?: BillingAccountWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BillingAccounts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BillingAccounts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of BillingAccounts.
+     */
+    distinct?: BillingAccountScalarFieldEnum | BillingAccountScalarFieldEnum[]
+  }
+
+  /**
+   * BillingAccount findMany
+   */
+  export type BillingAccountFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingAccount
+     */
+    select?: BillingAccountSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingAccountInclude<ExtArgs> | null
+    /**
+     * Filter, which BillingAccounts to fetch.
+     */
+    where?: BillingAccountWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BillingAccounts to fetch.
+     */
+    orderBy?: BillingAccountOrderByWithRelationInput | BillingAccountOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing BillingAccounts.
+     */
+    cursor?: BillingAccountWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BillingAccounts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BillingAccounts.
+     */
+    skip?: number
+    distinct?: BillingAccountScalarFieldEnum | BillingAccountScalarFieldEnum[]
+  }
+
+  /**
+   * BillingAccount create
+   */
+  export type BillingAccountCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingAccount
+     */
+    select?: BillingAccountSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingAccountInclude<ExtArgs> | null
+    /**
+     * The data needed to create a BillingAccount.
+     */
+    data: XOR<BillingAccountCreateInput, BillingAccountUncheckedCreateInput>
+  }
+
+  /**
+   * BillingAccount createMany
+   */
+  export type BillingAccountCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many BillingAccounts.
+     */
+    data: BillingAccountCreateManyInput | BillingAccountCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * BillingAccount createManyAndReturn
+   */
+  export type BillingAccountCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingAccount
+     */
+    select?: BillingAccountSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * The data used to create many BillingAccounts.
+     */
+    data: BillingAccountCreateManyInput | BillingAccountCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * BillingAccount update
+   */
+  export type BillingAccountUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingAccount
+     */
+    select?: BillingAccountSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingAccountInclude<ExtArgs> | null
+    /**
+     * The data needed to update a BillingAccount.
+     */
+    data: XOR<BillingAccountUpdateInput, BillingAccountUncheckedUpdateInput>
+    /**
+     * Choose, which BillingAccount to update.
+     */
+    where: BillingAccountWhereUniqueInput
+  }
+
+  /**
+   * BillingAccount updateMany
+   */
+  export type BillingAccountUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update BillingAccounts.
+     */
+    data: XOR<BillingAccountUpdateManyMutationInput, BillingAccountUncheckedUpdateManyInput>
+    /**
+     * Filter which BillingAccounts to update
+     */
+    where?: BillingAccountWhereInput
+  }
+
+  /**
+   * BillingAccount upsert
+   */
+  export type BillingAccountUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingAccount
+     */
+    select?: BillingAccountSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingAccountInclude<ExtArgs> | null
+    /**
+     * The filter to search for the BillingAccount to update in case it exists.
+     */
+    where: BillingAccountWhereUniqueInput
+    /**
+     * In case the BillingAccount found by the `where` argument doesn't exist, create a new BillingAccount with this data.
+     */
+    create: XOR<BillingAccountCreateInput, BillingAccountUncheckedCreateInput>
+    /**
+     * In case the BillingAccount was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<BillingAccountUpdateInput, BillingAccountUncheckedUpdateInput>
+  }
+
+  /**
+   * BillingAccount delete
+   */
+  export type BillingAccountDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingAccount
+     */
+    select?: BillingAccountSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingAccountInclude<ExtArgs> | null
+    /**
+     * Filter which BillingAccount to delete.
+     */
+    where: BillingAccountWhereUniqueInput
+  }
+
+  /**
+   * BillingAccount deleteMany
+   */
+  export type BillingAccountDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which BillingAccounts to delete
+     */
+    where?: BillingAccountWhereInput
+  }
+
+  /**
+   * BillingAccount.entries
+   */
+  export type BillingAccount$entriesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CreditEntry
+     */
+    select?: CreditEntrySelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CreditEntryInclude<ExtArgs> | null
+    where?: CreditEntryWhereInput
+    orderBy?: CreditEntryOrderByWithRelationInput | CreditEntryOrderByWithRelationInput[]
+    cursor?: CreditEntryWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: CreditEntryScalarFieldEnum | CreditEntryScalarFieldEnum[]
+  }
+
+  /**
+   * BillingAccount.payments
+   */
+  export type BillingAccount$paymentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingPayment
+     */
+    select?: BillingPaymentSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingPaymentInclude<ExtArgs> | null
+    where?: BillingPaymentWhereInput
+    orderBy?: BillingPaymentOrderByWithRelationInput | BillingPaymentOrderByWithRelationInput[]
+    cursor?: BillingPaymentWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: BillingPaymentScalarFieldEnum | BillingPaymentScalarFieldEnum[]
+  }
+
+  /**
+   * BillingAccount.checkouts
+   */
+  export type BillingAccount$checkoutsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingCheckout
+     */
+    select?: BillingCheckoutSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingCheckoutInclude<ExtArgs> | null
+    where?: BillingCheckoutWhereInput
+    orderBy?: BillingCheckoutOrderByWithRelationInput | BillingCheckoutOrderByWithRelationInput[]
+    cursor?: BillingCheckoutWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: BillingCheckoutScalarFieldEnum | BillingCheckoutScalarFieldEnum[]
+  }
+
+  /**
+   * BillingAccount without action
+   */
+  export type BillingAccountDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingAccount
+     */
+    select?: BillingAccountSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingAccountInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model CreditEntry
+   */
+
+  export type AggregateCreditEntry = {
+    _count: CreditEntryCountAggregateOutputType | null
+    _avg: CreditEntryAvgAggregateOutputType | null
+    _sum: CreditEntrySumAggregateOutputType | null
+    _min: CreditEntryMinAggregateOutputType | null
+    _max: CreditEntryMaxAggregateOutputType | null
+  }
+
+  export type CreditEntryAvgAggregateOutputType = {
+    amount: number | null
+  }
+
+  export type CreditEntrySumAggregateOutputType = {
+    amount: number | null
+  }
+
+  export type CreditEntryMinAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    amount: number | null
+    reason: string | null
+    reference: string | null
+    actor: string | null
+    pending: boolean | null
+    createdAt: Date | null
+  }
+
+  export type CreditEntryMaxAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    amount: number | null
+    reason: string | null
+    reference: string | null
+    actor: string | null
+    pending: boolean | null
+    createdAt: Date | null
+  }
+
+  export type CreditEntryCountAggregateOutputType = {
+    id: number
+    userId: number
+    amount: number
+    reason: number
+    reference: number
+    actor: number
+    pending: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type CreditEntryAvgAggregateInputType = {
+    amount?: true
+  }
+
+  export type CreditEntrySumAggregateInputType = {
+    amount?: true
+  }
+
+  export type CreditEntryMinAggregateInputType = {
+    id?: true
+    userId?: true
+    amount?: true
+    reason?: true
+    reference?: true
+    actor?: true
+    pending?: true
+    createdAt?: true
+  }
+
+  export type CreditEntryMaxAggregateInputType = {
+    id?: true
+    userId?: true
+    amount?: true
+    reason?: true
+    reference?: true
+    actor?: true
+    pending?: true
+    createdAt?: true
+  }
+
+  export type CreditEntryCountAggregateInputType = {
+    id?: true
+    userId?: true
+    amount?: true
+    reason?: true
+    reference?: true
+    actor?: true
+    pending?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type CreditEntryAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which CreditEntry to aggregate.
+     */
+    where?: CreditEntryWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CreditEntries to fetch.
+     */
+    orderBy?: CreditEntryOrderByWithRelationInput | CreditEntryOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: CreditEntryWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CreditEntries from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CreditEntries.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned CreditEntries
+    **/
+    _count?: true | CreditEntryCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: CreditEntryAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: CreditEntrySumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: CreditEntryMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: CreditEntryMaxAggregateInputType
+  }
+
+  export type GetCreditEntryAggregateType<T extends CreditEntryAggregateArgs> = {
+        [P in keyof T & keyof AggregateCreditEntry]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateCreditEntry[P]>
+      : GetScalarType<T[P], AggregateCreditEntry[P]>
+  }
+
+
+
+
+  export type CreditEntryGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CreditEntryWhereInput
+    orderBy?: CreditEntryOrderByWithAggregationInput | CreditEntryOrderByWithAggregationInput[]
+    by: CreditEntryScalarFieldEnum[] | CreditEntryScalarFieldEnum
+    having?: CreditEntryScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: CreditEntryCountAggregateInputType | true
+    _avg?: CreditEntryAvgAggregateInputType
+    _sum?: CreditEntrySumAggregateInputType
+    _min?: CreditEntryMinAggregateInputType
+    _max?: CreditEntryMaxAggregateInputType
+  }
+
+  export type CreditEntryGroupByOutputType = {
+    id: string
+    userId: string
+    amount: number
+    reason: string
+    reference: string | null
+    actor: string | null
+    pending: boolean
+    createdAt: Date
+    _count: CreditEntryCountAggregateOutputType | null
+    _avg: CreditEntryAvgAggregateOutputType | null
+    _sum: CreditEntrySumAggregateOutputType | null
+    _min: CreditEntryMinAggregateOutputType | null
+    _max: CreditEntryMaxAggregateOutputType | null
+  }
+
+  type GetCreditEntryGroupByPayload<T extends CreditEntryGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<CreditEntryGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof CreditEntryGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], CreditEntryGroupByOutputType[P]>
+            : GetScalarType<T[P], CreditEntryGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type CreditEntrySelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    amount?: boolean
+    reason?: boolean
+    reference?: boolean
+    actor?: boolean
+    pending?: boolean
+    createdAt?: boolean
+    account?: boolean | BillingAccountDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["creditEntry"]>
+
+  export type CreditEntrySelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    amount?: boolean
+    reason?: boolean
+    reference?: boolean
+    actor?: boolean
+    pending?: boolean
+    createdAt?: boolean
+    account?: boolean | BillingAccountDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["creditEntry"]>
+
+  export type CreditEntrySelectScalar = {
+    id?: boolean
+    userId?: boolean
+    amount?: boolean
+    reason?: boolean
+    reference?: boolean
+    actor?: boolean
+    pending?: boolean
+    createdAt?: boolean
+  }
+
+  export type CreditEntryInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    account?: boolean | BillingAccountDefaultArgs<ExtArgs>
+  }
+  export type CreditEntryIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    account?: boolean | BillingAccountDefaultArgs<ExtArgs>
+  }
+
+  export type $CreditEntryPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "CreditEntry"
+    objects: {
+      account: Prisma.$BillingAccountPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      userId: string
+      amount: number
+      reason: string
+      reference: string | null
+      actor: string | null
+      pending: boolean
+      createdAt: Date
+    }, ExtArgs["result"]["creditEntry"]>
+    composites: {}
+  }
+
+  type CreditEntryGetPayload<S extends boolean | null | undefined | CreditEntryDefaultArgs> = $Result.GetResult<Prisma.$CreditEntryPayload, S>
+
+  type CreditEntryCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = 
+    Omit<CreditEntryFindManyArgs, 'select' | 'include' | 'distinct'> & {
+      select?: CreditEntryCountAggregateInputType | true
+    }
+
+  export interface CreditEntryDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['CreditEntry'], meta: { name: 'CreditEntry' } }
+    /**
+     * Find zero or one CreditEntry that matches the filter.
+     * @param {CreditEntryFindUniqueArgs} args - Arguments to find a CreditEntry
+     * @example
+     * // Get one CreditEntry
+     * const creditEntry = await prisma.creditEntry.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends CreditEntryFindUniqueArgs>(args: SelectSubset<T, CreditEntryFindUniqueArgs<ExtArgs>>): Prisma__CreditEntryClient<$Result.GetResult<Prisma.$CreditEntryPayload<ExtArgs>, T, "findUnique"> | null, null, ExtArgs>
+
+    /**
+     * Find one CreditEntry that matches the filter or throw an error with `error.code='P2025'` 
+     * if no matches were found.
+     * @param {CreditEntryFindUniqueOrThrowArgs} args - Arguments to find a CreditEntry
+     * @example
+     * // Get one CreditEntry
+     * const creditEntry = await prisma.creditEntry.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends CreditEntryFindUniqueOrThrowArgs>(args: SelectSubset<T, CreditEntryFindUniqueOrThrowArgs<ExtArgs>>): Prisma__CreditEntryClient<$Result.GetResult<Prisma.$CreditEntryPayload<ExtArgs>, T, "findUniqueOrThrow">, never, ExtArgs>
+
+    /**
+     * Find the first CreditEntry that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CreditEntryFindFirstArgs} args - Arguments to find a CreditEntry
+     * @example
+     * // Get one CreditEntry
+     * const creditEntry = await prisma.creditEntry.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends CreditEntryFindFirstArgs>(args?: SelectSubset<T, CreditEntryFindFirstArgs<ExtArgs>>): Prisma__CreditEntryClient<$Result.GetResult<Prisma.$CreditEntryPayload<ExtArgs>, T, "findFirst"> | null, null, ExtArgs>
+
+    /**
+     * Find the first CreditEntry that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CreditEntryFindFirstOrThrowArgs} args - Arguments to find a CreditEntry
+     * @example
+     * // Get one CreditEntry
+     * const creditEntry = await prisma.creditEntry.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends CreditEntryFindFirstOrThrowArgs>(args?: SelectSubset<T, CreditEntryFindFirstOrThrowArgs<ExtArgs>>): Prisma__CreditEntryClient<$Result.GetResult<Prisma.$CreditEntryPayload<ExtArgs>, T, "findFirstOrThrow">, never, ExtArgs>
+
+    /**
+     * Find zero or more CreditEntries that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CreditEntryFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all CreditEntries
+     * const creditEntries = await prisma.creditEntry.findMany()
+     * 
+     * // Get first 10 CreditEntries
+     * const creditEntries = await prisma.creditEntry.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const creditEntryWithIdOnly = await prisma.creditEntry.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends CreditEntryFindManyArgs>(args?: SelectSubset<T, CreditEntryFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CreditEntryPayload<ExtArgs>, T, "findMany">>
+
+    /**
+     * Create a CreditEntry.
+     * @param {CreditEntryCreateArgs} args - Arguments to create a CreditEntry.
+     * @example
+     * // Create one CreditEntry
+     * const CreditEntry = await prisma.creditEntry.create({
+     *   data: {
+     *     // ... data to create a CreditEntry
+     *   }
+     * })
+     * 
+     */
+    create<T extends CreditEntryCreateArgs>(args: SelectSubset<T, CreditEntryCreateArgs<ExtArgs>>): Prisma__CreditEntryClient<$Result.GetResult<Prisma.$CreditEntryPayload<ExtArgs>, T, "create">, never, ExtArgs>
+
+    /**
+     * Create many CreditEntries.
+     * @param {CreditEntryCreateManyArgs} args - Arguments to create many CreditEntries.
+     * @example
+     * // Create many CreditEntries
+     * const creditEntry = await prisma.creditEntry.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends CreditEntryCreateManyArgs>(args?: SelectSubset<T, CreditEntryCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many CreditEntries and returns the data saved in the database.
+     * @param {CreditEntryCreateManyAndReturnArgs} args - Arguments to create many CreditEntries.
+     * @example
+     * // Create many CreditEntries
+     * const creditEntry = await prisma.creditEntry.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many CreditEntries and only return the `id`
+     * const creditEntryWithIdOnly = await prisma.creditEntry.createManyAndReturn({ 
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends CreditEntryCreateManyAndReturnArgs>(args?: SelectSubset<T, CreditEntryCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CreditEntryPayload<ExtArgs>, T, "createManyAndReturn">>
+
+    /**
+     * Delete a CreditEntry.
+     * @param {CreditEntryDeleteArgs} args - Arguments to delete one CreditEntry.
+     * @example
+     * // Delete one CreditEntry
+     * const CreditEntry = await prisma.creditEntry.delete({
+     *   where: {
+     *     // ... filter to delete one CreditEntry
+     *   }
+     * })
+     * 
+     */
+    delete<T extends CreditEntryDeleteArgs>(args: SelectSubset<T, CreditEntryDeleteArgs<ExtArgs>>): Prisma__CreditEntryClient<$Result.GetResult<Prisma.$CreditEntryPayload<ExtArgs>, T, "delete">, never, ExtArgs>
+
+    /**
+     * Update one CreditEntry.
+     * @param {CreditEntryUpdateArgs} args - Arguments to update one CreditEntry.
+     * @example
+     * // Update one CreditEntry
+     * const creditEntry = await prisma.creditEntry.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends CreditEntryUpdateArgs>(args: SelectSubset<T, CreditEntryUpdateArgs<ExtArgs>>): Prisma__CreditEntryClient<$Result.GetResult<Prisma.$CreditEntryPayload<ExtArgs>, T, "update">, never, ExtArgs>
+
+    /**
+     * Delete zero or more CreditEntries.
+     * @param {CreditEntryDeleteManyArgs} args - Arguments to filter CreditEntries to delete.
+     * @example
+     * // Delete a few CreditEntries
+     * const { count } = await prisma.creditEntry.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends CreditEntryDeleteManyArgs>(args?: SelectSubset<T, CreditEntryDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more CreditEntries.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CreditEntryUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many CreditEntries
+     * const creditEntry = await prisma.creditEntry.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends CreditEntryUpdateManyArgs>(args: SelectSubset<T, CreditEntryUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create or update one CreditEntry.
+     * @param {CreditEntryUpsertArgs} args - Arguments to update or create a CreditEntry.
+     * @example
+     * // Update or create a CreditEntry
+     * const creditEntry = await prisma.creditEntry.upsert({
+     *   create: {
+     *     // ... data to create a CreditEntry
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the CreditEntry we want to update
+     *   }
+     * })
+     */
+    upsert<T extends CreditEntryUpsertArgs>(args: SelectSubset<T, CreditEntryUpsertArgs<ExtArgs>>): Prisma__CreditEntryClient<$Result.GetResult<Prisma.$CreditEntryPayload<ExtArgs>, T, "upsert">, never, ExtArgs>
+
+
+    /**
+     * Count the number of CreditEntries.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CreditEntryCountArgs} args - Arguments to filter CreditEntries to count.
+     * @example
+     * // Count the number of CreditEntries
+     * const count = await prisma.creditEntry.count({
+     *   where: {
+     *     // ... the filter for the CreditEntries we want to count
+     *   }
+     * })
+    **/
+    count<T extends CreditEntryCountArgs>(
+      args?: Subset<T, CreditEntryCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], CreditEntryCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a CreditEntry.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CreditEntryAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends CreditEntryAggregateArgs>(args: Subset<T, CreditEntryAggregateArgs>): Prisma.PrismaPromise<GetCreditEntryAggregateType<T>>
+
+    /**
+     * Group by CreditEntry.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CreditEntryGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends CreditEntryGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: CreditEntryGroupByArgs['orderBy'] }
+        : { orderBy?: CreditEntryGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, CreditEntryGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetCreditEntryGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the CreditEntry model
+   */
+  readonly fields: CreditEntryFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for CreditEntry.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__CreditEntryClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    account<T extends BillingAccountDefaultArgs<ExtArgs> = {}>(args?: Subset<T, BillingAccountDefaultArgs<ExtArgs>>): Prisma__BillingAccountClient<$Result.GetResult<Prisma.$BillingAccountPayload<ExtArgs>, T, "findUniqueOrThrow"> | Null, Null, ExtArgs>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the CreditEntry model
+   */ 
+  interface CreditEntryFieldRefs {
+    readonly id: FieldRef<"CreditEntry", 'String'>
+    readonly userId: FieldRef<"CreditEntry", 'String'>
+    readonly amount: FieldRef<"CreditEntry", 'Int'>
+    readonly reason: FieldRef<"CreditEntry", 'String'>
+    readonly reference: FieldRef<"CreditEntry", 'String'>
+    readonly actor: FieldRef<"CreditEntry", 'String'>
+    readonly pending: FieldRef<"CreditEntry", 'Boolean'>
+    readonly createdAt: FieldRef<"CreditEntry", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * CreditEntry findUnique
+   */
+  export type CreditEntryFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CreditEntry
+     */
+    select?: CreditEntrySelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CreditEntryInclude<ExtArgs> | null
+    /**
+     * Filter, which CreditEntry to fetch.
+     */
+    where: CreditEntryWhereUniqueInput
+  }
+
+  /**
+   * CreditEntry findUniqueOrThrow
+   */
+  export type CreditEntryFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CreditEntry
+     */
+    select?: CreditEntrySelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CreditEntryInclude<ExtArgs> | null
+    /**
+     * Filter, which CreditEntry to fetch.
+     */
+    where: CreditEntryWhereUniqueInput
+  }
+
+  /**
+   * CreditEntry findFirst
+   */
+  export type CreditEntryFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CreditEntry
+     */
+    select?: CreditEntrySelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CreditEntryInclude<ExtArgs> | null
+    /**
+     * Filter, which CreditEntry to fetch.
+     */
+    where?: CreditEntryWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CreditEntries to fetch.
+     */
+    orderBy?: CreditEntryOrderByWithRelationInput | CreditEntryOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for CreditEntries.
+     */
+    cursor?: CreditEntryWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CreditEntries from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CreditEntries.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of CreditEntries.
+     */
+    distinct?: CreditEntryScalarFieldEnum | CreditEntryScalarFieldEnum[]
+  }
+
+  /**
+   * CreditEntry findFirstOrThrow
+   */
+  export type CreditEntryFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CreditEntry
+     */
+    select?: CreditEntrySelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CreditEntryInclude<ExtArgs> | null
+    /**
+     * Filter, which CreditEntry to fetch.
+     */
+    where?: CreditEntryWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CreditEntries to fetch.
+     */
+    orderBy?: CreditEntryOrderByWithRelationInput | CreditEntryOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for CreditEntries.
+     */
+    cursor?: CreditEntryWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CreditEntries from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CreditEntries.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of CreditEntries.
+     */
+    distinct?: CreditEntryScalarFieldEnum | CreditEntryScalarFieldEnum[]
+  }
+
+  /**
+   * CreditEntry findMany
+   */
+  export type CreditEntryFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CreditEntry
+     */
+    select?: CreditEntrySelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CreditEntryInclude<ExtArgs> | null
+    /**
+     * Filter, which CreditEntries to fetch.
+     */
+    where?: CreditEntryWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CreditEntries to fetch.
+     */
+    orderBy?: CreditEntryOrderByWithRelationInput | CreditEntryOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing CreditEntries.
+     */
+    cursor?: CreditEntryWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CreditEntries from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CreditEntries.
+     */
+    skip?: number
+    distinct?: CreditEntryScalarFieldEnum | CreditEntryScalarFieldEnum[]
+  }
+
+  /**
+   * CreditEntry create
+   */
+  export type CreditEntryCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CreditEntry
+     */
+    select?: CreditEntrySelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CreditEntryInclude<ExtArgs> | null
+    /**
+     * The data needed to create a CreditEntry.
+     */
+    data: XOR<CreditEntryCreateInput, CreditEntryUncheckedCreateInput>
+  }
+
+  /**
+   * CreditEntry createMany
+   */
+  export type CreditEntryCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many CreditEntries.
+     */
+    data: CreditEntryCreateManyInput | CreditEntryCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * CreditEntry createManyAndReturn
+   */
+  export type CreditEntryCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CreditEntry
+     */
+    select?: CreditEntrySelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * The data used to create many CreditEntries.
+     */
+    data: CreditEntryCreateManyInput | CreditEntryCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CreditEntryIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * CreditEntry update
+   */
+  export type CreditEntryUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CreditEntry
+     */
+    select?: CreditEntrySelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CreditEntryInclude<ExtArgs> | null
+    /**
+     * The data needed to update a CreditEntry.
+     */
+    data: XOR<CreditEntryUpdateInput, CreditEntryUncheckedUpdateInput>
+    /**
+     * Choose, which CreditEntry to update.
+     */
+    where: CreditEntryWhereUniqueInput
+  }
+
+  /**
+   * CreditEntry updateMany
+   */
+  export type CreditEntryUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update CreditEntries.
+     */
+    data: XOR<CreditEntryUpdateManyMutationInput, CreditEntryUncheckedUpdateManyInput>
+    /**
+     * Filter which CreditEntries to update
+     */
+    where?: CreditEntryWhereInput
+  }
+
+  /**
+   * CreditEntry upsert
+   */
+  export type CreditEntryUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CreditEntry
+     */
+    select?: CreditEntrySelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CreditEntryInclude<ExtArgs> | null
+    /**
+     * The filter to search for the CreditEntry to update in case it exists.
+     */
+    where: CreditEntryWhereUniqueInput
+    /**
+     * In case the CreditEntry found by the `where` argument doesn't exist, create a new CreditEntry with this data.
+     */
+    create: XOR<CreditEntryCreateInput, CreditEntryUncheckedCreateInput>
+    /**
+     * In case the CreditEntry was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<CreditEntryUpdateInput, CreditEntryUncheckedUpdateInput>
+  }
+
+  /**
+   * CreditEntry delete
+   */
+  export type CreditEntryDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CreditEntry
+     */
+    select?: CreditEntrySelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CreditEntryInclude<ExtArgs> | null
+    /**
+     * Filter which CreditEntry to delete.
+     */
+    where: CreditEntryWhereUniqueInput
+  }
+
+  /**
+   * CreditEntry deleteMany
+   */
+  export type CreditEntryDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which CreditEntries to delete
+     */
+    where?: CreditEntryWhereInput
+  }
+
+  /**
+   * CreditEntry without action
+   */
+  export type CreditEntryDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CreditEntry
+     */
+    select?: CreditEntrySelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CreditEntryInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model BillingCheckout
+   */
+
+  export type AggregateBillingCheckout = {
+    _count: BillingCheckoutCountAggregateOutputType | null
+    _avg: BillingCheckoutAvgAggregateOutputType | null
+    _sum: BillingCheckoutSumAggregateOutputType | null
+    _min: BillingCheckoutMinAggregateOutputType | null
+    _max: BillingCheckoutMaxAggregateOutputType | null
+  }
+
+  export type BillingCheckoutAvgAggregateOutputType = {
+    credits: number | null
+  }
+
+  export type BillingCheckoutSumAggregateOutputType = {
+    credits: number | null
+  }
+
+  export type BillingCheckoutMinAggregateOutputType = {
+    userId: string | null
+    plan: string | null
+    nonce: string | null
+    expiresAt: Date | null
+    transactionId: string | null
+    priceId: string | null
+    credits: number | null
+  }
+
+  export type BillingCheckoutMaxAggregateOutputType = {
+    userId: string | null
+    plan: string | null
+    nonce: string | null
+    expiresAt: Date | null
+    transactionId: string | null
+    priceId: string | null
+    credits: number | null
+  }
+
+  export type BillingCheckoutCountAggregateOutputType = {
+    userId: number
+    plan: number
+    nonce: number
+    expiresAt: number
+    transactionId: number
+    priceId: number
+    credits: number
+    _all: number
+  }
+
+
+  export type BillingCheckoutAvgAggregateInputType = {
+    credits?: true
+  }
+
+  export type BillingCheckoutSumAggregateInputType = {
+    credits?: true
+  }
+
+  export type BillingCheckoutMinAggregateInputType = {
+    userId?: true
+    plan?: true
+    nonce?: true
+    expiresAt?: true
+    transactionId?: true
+    priceId?: true
+    credits?: true
+  }
+
+  export type BillingCheckoutMaxAggregateInputType = {
+    userId?: true
+    plan?: true
+    nonce?: true
+    expiresAt?: true
+    transactionId?: true
+    priceId?: true
+    credits?: true
+  }
+
+  export type BillingCheckoutCountAggregateInputType = {
+    userId?: true
+    plan?: true
+    nonce?: true
+    expiresAt?: true
+    transactionId?: true
+    priceId?: true
+    credits?: true
+    _all?: true
+  }
+
+  export type BillingCheckoutAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which BillingCheckout to aggregate.
+     */
+    where?: BillingCheckoutWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BillingCheckouts to fetch.
+     */
+    orderBy?: BillingCheckoutOrderByWithRelationInput | BillingCheckoutOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: BillingCheckoutWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BillingCheckouts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BillingCheckouts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned BillingCheckouts
+    **/
+    _count?: true | BillingCheckoutCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: BillingCheckoutAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: BillingCheckoutSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: BillingCheckoutMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: BillingCheckoutMaxAggregateInputType
+  }
+
+  export type GetBillingCheckoutAggregateType<T extends BillingCheckoutAggregateArgs> = {
+        [P in keyof T & keyof AggregateBillingCheckout]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateBillingCheckout[P]>
+      : GetScalarType<T[P], AggregateBillingCheckout[P]>
+  }
+
+
+
+
+  export type BillingCheckoutGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: BillingCheckoutWhereInput
+    orderBy?: BillingCheckoutOrderByWithAggregationInput | BillingCheckoutOrderByWithAggregationInput[]
+    by: BillingCheckoutScalarFieldEnum[] | BillingCheckoutScalarFieldEnum
+    having?: BillingCheckoutScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: BillingCheckoutCountAggregateInputType | true
+    _avg?: BillingCheckoutAvgAggregateInputType
+    _sum?: BillingCheckoutSumAggregateInputType
+    _min?: BillingCheckoutMinAggregateInputType
+    _max?: BillingCheckoutMaxAggregateInputType
+  }
+
+  export type BillingCheckoutGroupByOutputType = {
+    userId: string
+    plan: string
+    nonce: string
+    expiresAt: Date
+    transactionId: string | null
+    priceId: string
+    credits: number
+    _count: BillingCheckoutCountAggregateOutputType | null
+    _avg: BillingCheckoutAvgAggregateOutputType | null
+    _sum: BillingCheckoutSumAggregateOutputType | null
+    _min: BillingCheckoutMinAggregateOutputType | null
+    _max: BillingCheckoutMaxAggregateOutputType | null
+  }
+
+  type GetBillingCheckoutGroupByPayload<T extends BillingCheckoutGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<BillingCheckoutGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof BillingCheckoutGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], BillingCheckoutGroupByOutputType[P]>
+            : GetScalarType<T[P], BillingCheckoutGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type BillingCheckoutSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    userId?: boolean
+    plan?: boolean
+    nonce?: boolean
+    expiresAt?: boolean
+    transactionId?: boolean
+    priceId?: boolean
+    credits?: boolean
+    account?: boolean | BillingAccountDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["billingCheckout"]>
+
+  export type BillingCheckoutSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    userId?: boolean
+    plan?: boolean
+    nonce?: boolean
+    expiresAt?: boolean
+    transactionId?: boolean
+    priceId?: boolean
+    credits?: boolean
+    account?: boolean | BillingAccountDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["billingCheckout"]>
+
+  export type BillingCheckoutSelectScalar = {
+    userId?: boolean
+    plan?: boolean
+    nonce?: boolean
+    expiresAt?: boolean
+    transactionId?: boolean
+    priceId?: boolean
+    credits?: boolean
+  }
+
+  export type BillingCheckoutInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    account?: boolean | BillingAccountDefaultArgs<ExtArgs>
+  }
+  export type BillingCheckoutIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    account?: boolean | BillingAccountDefaultArgs<ExtArgs>
+  }
+
+  export type $BillingCheckoutPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "BillingCheckout"
+    objects: {
+      account: Prisma.$BillingAccountPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      userId: string
+      plan: string
+      nonce: string
+      expiresAt: Date
+      transactionId: string | null
+      priceId: string
+      credits: number
+    }, ExtArgs["result"]["billingCheckout"]>
+    composites: {}
+  }
+
+  type BillingCheckoutGetPayload<S extends boolean | null | undefined | BillingCheckoutDefaultArgs> = $Result.GetResult<Prisma.$BillingCheckoutPayload, S>
+
+  type BillingCheckoutCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = 
+    Omit<BillingCheckoutFindManyArgs, 'select' | 'include' | 'distinct'> & {
+      select?: BillingCheckoutCountAggregateInputType | true
+    }
+
+  export interface BillingCheckoutDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['BillingCheckout'], meta: { name: 'BillingCheckout' } }
+    /**
+     * Find zero or one BillingCheckout that matches the filter.
+     * @param {BillingCheckoutFindUniqueArgs} args - Arguments to find a BillingCheckout
+     * @example
+     * // Get one BillingCheckout
+     * const billingCheckout = await prisma.billingCheckout.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends BillingCheckoutFindUniqueArgs>(args: SelectSubset<T, BillingCheckoutFindUniqueArgs<ExtArgs>>): Prisma__BillingCheckoutClient<$Result.GetResult<Prisma.$BillingCheckoutPayload<ExtArgs>, T, "findUnique"> | null, null, ExtArgs>
+
+    /**
+     * Find one BillingCheckout that matches the filter or throw an error with `error.code='P2025'` 
+     * if no matches were found.
+     * @param {BillingCheckoutFindUniqueOrThrowArgs} args - Arguments to find a BillingCheckout
+     * @example
+     * // Get one BillingCheckout
+     * const billingCheckout = await prisma.billingCheckout.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends BillingCheckoutFindUniqueOrThrowArgs>(args: SelectSubset<T, BillingCheckoutFindUniqueOrThrowArgs<ExtArgs>>): Prisma__BillingCheckoutClient<$Result.GetResult<Prisma.$BillingCheckoutPayload<ExtArgs>, T, "findUniqueOrThrow">, never, ExtArgs>
+
+    /**
+     * Find the first BillingCheckout that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BillingCheckoutFindFirstArgs} args - Arguments to find a BillingCheckout
+     * @example
+     * // Get one BillingCheckout
+     * const billingCheckout = await prisma.billingCheckout.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends BillingCheckoutFindFirstArgs>(args?: SelectSubset<T, BillingCheckoutFindFirstArgs<ExtArgs>>): Prisma__BillingCheckoutClient<$Result.GetResult<Prisma.$BillingCheckoutPayload<ExtArgs>, T, "findFirst"> | null, null, ExtArgs>
+
+    /**
+     * Find the first BillingCheckout that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BillingCheckoutFindFirstOrThrowArgs} args - Arguments to find a BillingCheckout
+     * @example
+     * // Get one BillingCheckout
+     * const billingCheckout = await prisma.billingCheckout.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends BillingCheckoutFindFirstOrThrowArgs>(args?: SelectSubset<T, BillingCheckoutFindFirstOrThrowArgs<ExtArgs>>): Prisma__BillingCheckoutClient<$Result.GetResult<Prisma.$BillingCheckoutPayload<ExtArgs>, T, "findFirstOrThrow">, never, ExtArgs>
+
+    /**
+     * Find zero or more BillingCheckouts that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BillingCheckoutFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all BillingCheckouts
+     * const billingCheckouts = await prisma.billingCheckout.findMany()
+     * 
+     * // Get first 10 BillingCheckouts
+     * const billingCheckouts = await prisma.billingCheckout.findMany({ take: 10 })
+     * 
+     * // Only select the `userId`
+     * const billingCheckoutWithUserIdOnly = await prisma.billingCheckout.findMany({ select: { userId: true } })
+     * 
+     */
+    findMany<T extends BillingCheckoutFindManyArgs>(args?: SelectSubset<T, BillingCheckoutFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BillingCheckoutPayload<ExtArgs>, T, "findMany">>
+
+    /**
+     * Create a BillingCheckout.
+     * @param {BillingCheckoutCreateArgs} args - Arguments to create a BillingCheckout.
+     * @example
+     * // Create one BillingCheckout
+     * const BillingCheckout = await prisma.billingCheckout.create({
+     *   data: {
+     *     // ... data to create a BillingCheckout
+     *   }
+     * })
+     * 
+     */
+    create<T extends BillingCheckoutCreateArgs>(args: SelectSubset<T, BillingCheckoutCreateArgs<ExtArgs>>): Prisma__BillingCheckoutClient<$Result.GetResult<Prisma.$BillingCheckoutPayload<ExtArgs>, T, "create">, never, ExtArgs>
+
+    /**
+     * Create many BillingCheckouts.
+     * @param {BillingCheckoutCreateManyArgs} args - Arguments to create many BillingCheckouts.
+     * @example
+     * // Create many BillingCheckouts
+     * const billingCheckout = await prisma.billingCheckout.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends BillingCheckoutCreateManyArgs>(args?: SelectSubset<T, BillingCheckoutCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many BillingCheckouts and returns the data saved in the database.
+     * @param {BillingCheckoutCreateManyAndReturnArgs} args - Arguments to create many BillingCheckouts.
+     * @example
+     * // Create many BillingCheckouts
+     * const billingCheckout = await prisma.billingCheckout.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many BillingCheckouts and only return the `userId`
+     * const billingCheckoutWithUserIdOnly = await prisma.billingCheckout.createManyAndReturn({ 
+     *   select: { userId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends BillingCheckoutCreateManyAndReturnArgs>(args?: SelectSubset<T, BillingCheckoutCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BillingCheckoutPayload<ExtArgs>, T, "createManyAndReturn">>
+
+    /**
+     * Delete a BillingCheckout.
+     * @param {BillingCheckoutDeleteArgs} args - Arguments to delete one BillingCheckout.
+     * @example
+     * // Delete one BillingCheckout
+     * const BillingCheckout = await prisma.billingCheckout.delete({
+     *   where: {
+     *     // ... filter to delete one BillingCheckout
+     *   }
+     * })
+     * 
+     */
+    delete<T extends BillingCheckoutDeleteArgs>(args: SelectSubset<T, BillingCheckoutDeleteArgs<ExtArgs>>): Prisma__BillingCheckoutClient<$Result.GetResult<Prisma.$BillingCheckoutPayload<ExtArgs>, T, "delete">, never, ExtArgs>
+
+    /**
+     * Update one BillingCheckout.
+     * @param {BillingCheckoutUpdateArgs} args - Arguments to update one BillingCheckout.
+     * @example
+     * // Update one BillingCheckout
+     * const billingCheckout = await prisma.billingCheckout.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends BillingCheckoutUpdateArgs>(args: SelectSubset<T, BillingCheckoutUpdateArgs<ExtArgs>>): Prisma__BillingCheckoutClient<$Result.GetResult<Prisma.$BillingCheckoutPayload<ExtArgs>, T, "update">, never, ExtArgs>
+
+    /**
+     * Delete zero or more BillingCheckouts.
+     * @param {BillingCheckoutDeleteManyArgs} args - Arguments to filter BillingCheckouts to delete.
+     * @example
+     * // Delete a few BillingCheckouts
+     * const { count } = await prisma.billingCheckout.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends BillingCheckoutDeleteManyArgs>(args?: SelectSubset<T, BillingCheckoutDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more BillingCheckouts.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BillingCheckoutUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many BillingCheckouts
+     * const billingCheckout = await prisma.billingCheckout.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends BillingCheckoutUpdateManyArgs>(args: SelectSubset<T, BillingCheckoutUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create or update one BillingCheckout.
+     * @param {BillingCheckoutUpsertArgs} args - Arguments to update or create a BillingCheckout.
+     * @example
+     * // Update or create a BillingCheckout
+     * const billingCheckout = await prisma.billingCheckout.upsert({
+     *   create: {
+     *     // ... data to create a BillingCheckout
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the BillingCheckout we want to update
+     *   }
+     * })
+     */
+    upsert<T extends BillingCheckoutUpsertArgs>(args: SelectSubset<T, BillingCheckoutUpsertArgs<ExtArgs>>): Prisma__BillingCheckoutClient<$Result.GetResult<Prisma.$BillingCheckoutPayload<ExtArgs>, T, "upsert">, never, ExtArgs>
+
+
+    /**
+     * Count the number of BillingCheckouts.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BillingCheckoutCountArgs} args - Arguments to filter BillingCheckouts to count.
+     * @example
+     * // Count the number of BillingCheckouts
+     * const count = await prisma.billingCheckout.count({
+     *   where: {
+     *     // ... the filter for the BillingCheckouts we want to count
+     *   }
+     * })
+    **/
+    count<T extends BillingCheckoutCountArgs>(
+      args?: Subset<T, BillingCheckoutCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], BillingCheckoutCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a BillingCheckout.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BillingCheckoutAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends BillingCheckoutAggregateArgs>(args: Subset<T, BillingCheckoutAggregateArgs>): Prisma.PrismaPromise<GetBillingCheckoutAggregateType<T>>
+
+    /**
+     * Group by BillingCheckout.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BillingCheckoutGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends BillingCheckoutGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: BillingCheckoutGroupByArgs['orderBy'] }
+        : { orderBy?: BillingCheckoutGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, BillingCheckoutGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetBillingCheckoutGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the BillingCheckout model
+   */
+  readonly fields: BillingCheckoutFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for BillingCheckout.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__BillingCheckoutClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    account<T extends BillingAccountDefaultArgs<ExtArgs> = {}>(args?: Subset<T, BillingAccountDefaultArgs<ExtArgs>>): Prisma__BillingAccountClient<$Result.GetResult<Prisma.$BillingAccountPayload<ExtArgs>, T, "findUniqueOrThrow"> | Null, Null, ExtArgs>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the BillingCheckout model
+   */ 
+  interface BillingCheckoutFieldRefs {
+    readonly userId: FieldRef<"BillingCheckout", 'String'>
+    readonly plan: FieldRef<"BillingCheckout", 'String'>
+    readonly nonce: FieldRef<"BillingCheckout", 'String'>
+    readonly expiresAt: FieldRef<"BillingCheckout", 'DateTime'>
+    readonly transactionId: FieldRef<"BillingCheckout", 'String'>
+    readonly priceId: FieldRef<"BillingCheckout", 'String'>
+    readonly credits: FieldRef<"BillingCheckout", 'Int'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * BillingCheckout findUnique
+   */
+  export type BillingCheckoutFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingCheckout
+     */
+    select?: BillingCheckoutSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingCheckoutInclude<ExtArgs> | null
+    /**
+     * Filter, which BillingCheckout to fetch.
+     */
+    where: BillingCheckoutWhereUniqueInput
+  }
+
+  /**
+   * BillingCheckout findUniqueOrThrow
+   */
+  export type BillingCheckoutFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingCheckout
+     */
+    select?: BillingCheckoutSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingCheckoutInclude<ExtArgs> | null
+    /**
+     * Filter, which BillingCheckout to fetch.
+     */
+    where: BillingCheckoutWhereUniqueInput
+  }
+
+  /**
+   * BillingCheckout findFirst
+   */
+  export type BillingCheckoutFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingCheckout
+     */
+    select?: BillingCheckoutSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingCheckoutInclude<ExtArgs> | null
+    /**
+     * Filter, which BillingCheckout to fetch.
+     */
+    where?: BillingCheckoutWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BillingCheckouts to fetch.
+     */
+    orderBy?: BillingCheckoutOrderByWithRelationInput | BillingCheckoutOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for BillingCheckouts.
+     */
+    cursor?: BillingCheckoutWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BillingCheckouts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BillingCheckouts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of BillingCheckouts.
+     */
+    distinct?: BillingCheckoutScalarFieldEnum | BillingCheckoutScalarFieldEnum[]
+  }
+
+  /**
+   * BillingCheckout findFirstOrThrow
+   */
+  export type BillingCheckoutFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingCheckout
+     */
+    select?: BillingCheckoutSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingCheckoutInclude<ExtArgs> | null
+    /**
+     * Filter, which BillingCheckout to fetch.
+     */
+    where?: BillingCheckoutWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BillingCheckouts to fetch.
+     */
+    orderBy?: BillingCheckoutOrderByWithRelationInput | BillingCheckoutOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for BillingCheckouts.
+     */
+    cursor?: BillingCheckoutWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BillingCheckouts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BillingCheckouts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of BillingCheckouts.
+     */
+    distinct?: BillingCheckoutScalarFieldEnum | BillingCheckoutScalarFieldEnum[]
+  }
+
+  /**
+   * BillingCheckout findMany
+   */
+  export type BillingCheckoutFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingCheckout
+     */
+    select?: BillingCheckoutSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingCheckoutInclude<ExtArgs> | null
+    /**
+     * Filter, which BillingCheckouts to fetch.
+     */
+    where?: BillingCheckoutWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BillingCheckouts to fetch.
+     */
+    orderBy?: BillingCheckoutOrderByWithRelationInput | BillingCheckoutOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing BillingCheckouts.
+     */
+    cursor?: BillingCheckoutWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BillingCheckouts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BillingCheckouts.
+     */
+    skip?: number
+    distinct?: BillingCheckoutScalarFieldEnum | BillingCheckoutScalarFieldEnum[]
+  }
+
+  /**
+   * BillingCheckout create
+   */
+  export type BillingCheckoutCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingCheckout
+     */
+    select?: BillingCheckoutSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingCheckoutInclude<ExtArgs> | null
+    /**
+     * The data needed to create a BillingCheckout.
+     */
+    data: XOR<BillingCheckoutCreateInput, BillingCheckoutUncheckedCreateInput>
+  }
+
+  /**
+   * BillingCheckout createMany
+   */
+  export type BillingCheckoutCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many BillingCheckouts.
+     */
+    data: BillingCheckoutCreateManyInput | BillingCheckoutCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * BillingCheckout createManyAndReturn
+   */
+  export type BillingCheckoutCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingCheckout
+     */
+    select?: BillingCheckoutSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * The data used to create many BillingCheckouts.
+     */
+    data: BillingCheckoutCreateManyInput | BillingCheckoutCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingCheckoutIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * BillingCheckout update
+   */
+  export type BillingCheckoutUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingCheckout
+     */
+    select?: BillingCheckoutSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingCheckoutInclude<ExtArgs> | null
+    /**
+     * The data needed to update a BillingCheckout.
+     */
+    data: XOR<BillingCheckoutUpdateInput, BillingCheckoutUncheckedUpdateInput>
+    /**
+     * Choose, which BillingCheckout to update.
+     */
+    where: BillingCheckoutWhereUniqueInput
+  }
+
+  /**
+   * BillingCheckout updateMany
+   */
+  export type BillingCheckoutUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update BillingCheckouts.
+     */
+    data: XOR<BillingCheckoutUpdateManyMutationInput, BillingCheckoutUncheckedUpdateManyInput>
+    /**
+     * Filter which BillingCheckouts to update
+     */
+    where?: BillingCheckoutWhereInput
+  }
+
+  /**
+   * BillingCheckout upsert
+   */
+  export type BillingCheckoutUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingCheckout
+     */
+    select?: BillingCheckoutSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingCheckoutInclude<ExtArgs> | null
+    /**
+     * The filter to search for the BillingCheckout to update in case it exists.
+     */
+    where: BillingCheckoutWhereUniqueInput
+    /**
+     * In case the BillingCheckout found by the `where` argument doesn't exist, create a new BillingCheckout with this data.
+     */
+    create: XOR<BillingCheckoutCreateInput, BillingCheckoutUncheckedCreateInput>
+    /**
+     * In case the BillingCheckout was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<BillingCheckoutUpdateInput, BillingCheckoutUncheckedUpdateInput>
+  }
+
+  /**
+   * BillingCheckout delete
+   */
+  export type BillingCheckoutDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingCheckout
+     */
+    select?: BillingCheckoutSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingCheckoutInclude<ExtArgs> | null
+    /**
+     * Filter which BillingCheckout to delete.
+     */
+    where: BillingCheckoutWhereUniqueInput
+  }
+
+  /**
+   * BillingCheckout deleteMany
+   */
+  export type BillingCheckoutDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which BillingCheckouts to delete
+     */
+    where?: BillingCheckoutWhereInput
+  }
+
+  /**
+   * BillingCheckout without action
+   */
+  export type BillingCheckoutDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingCheckout
+     */
+    select?: BillingCheckoutSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingCheckoutInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model BillingPayment
+   */
+
+  export type AggregateBillingPayment = {
+    _count: BillingPaymentCountAggregateOutputType | null
+    _avg: BillingPaymentAvgAggregateOutputType | null
+    _sum: BillingPaymentSumAggregateOutputType | null
+    _min: BillingPaymentMinAggregateOutputType | null
+    _max: BillingPaymentMaxAggregateOutputType | null
+  }
+
+  export type BillingPaymentAvgAggregateOutputType = {
+    amount: number | null
+    credits: number | null
+    refunded: number | null
+  }
+
+  export type BillingPaymentSumAggregateOutputType = {
+    amount: number | null
+    credits: number | null
+    refunded: number | null
+  }
+
+  export type BillingPaymentMinAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    priceId: string | null
+    subscription: string | null
+    plan: string | null
+    amount: number | null
+    currency: string | null
+    credits: number | null
+    refunded: number | null
+    disputed: boolean | null
+    reversed: boolean | null
+    createdAt: Date | null
+  }
+
+  export type BillingPaymentMaxAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    priceId: string | null
+    subscription: string | null
+    plan: string | null
+    amount: number | null
+    currency: string | null
+    credits: number | null
+    refunded: number | null
+    disputed: boolean | null
+    reversed: boolean | null
+    createdAt: Date | null
+  }
+
+  export type BillingPaymentCountAggregateOutputType = {
+    id: number
+    userId: number
+    priceId: number
+    subscription: number
+    plan: number
+    amount: number
+    currency: number
+    credits: number
+    refunded: number
+    disputed: number
+    reversed: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type BillingPaymentAvgAggregateInputType = {
+    amount?: true
+    credits?: true
+    refunded?: true
+  }
+
+  export type BillingPaymentSumAggregateInputType = {
+    amount?: true
+    credits?: true
+    refunded?: true
+  }
+
+  export type BillingPaymentMinAggregateInputType = {
+    id?: true
+    userId?: true
+    priceId?: true
+    subscription?: true
+    plan?: true
+    amount?: true
+    currency?: true
+    credits?: true
+    refunded?: true
+    disputed?: true
+    reversed?: true
+    createdAt?: true
+  }
+
+  export type BillingPaymentMaxAggregateInputType = {
+    id?: true
+    userId?: true
+    priceId?: true
+    subscription?: true
+    plan?: true
+    amount?: true
+    currency?: true
+    credits?: true
+    refunded?: true
+    disputed?: true
+    reversed?: true
+    createdAt?: true
+  }
+
+  export type BillingPaymentCountAggregateInputType = {
+    id?: true
+    userId?: true
+    priceId?: true
+    subscription?: true
+    plan?: true
+    amount?: true
+    currency?: true
+    credits?: true
+    refunded?: true
+    disputed?: true
+    reversed?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type BillingPaymentAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which BillingPayment to aggregate.
+     */
+    where?: BillingPaymentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BillingPayments to fetch.
+     */
+    orderBy?: BillingPaymentOrderByWithRelationInput | BillingPaymentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: BillingPaymentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BillingPayments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BillingPayments.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned BillingPayments
+    **/
+    _count?: true | BillingPaymentCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: BillingPaymentAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: BillingPaymentSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: BillingPaymentMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: BillingPaymentMaxAggregateInputType
+  }
+
+  export type GetBillingPaymentAggregateType<T extends BillingPaymentAggregateArgs> = {
+        [P in keyof T & keyof AggregateBillingPayment]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateBillingPayment[P]>
+      : GetScalarType<T[P], AggregateBillingPayment[P]>
+  }
+
+
+
+
+  export type BillingPaymentGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: BillingPaymentWhereInput
+    orderBy?: BillingPaymentOrderByWithAggregationInput | BillingPaymentOrderByWithAggregationInput[]
+    by: BillingPaymentScalarFieldEnum[] | BillingPaymentScalarFieldEnum
+    having?: BillingPaymentScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: BillingPaymentCountAggregateInputType | true
+    _avg?: BillingPaymentAvgAggregateInputType
+    _sum?: BillingPaymentSumAggregateInputType
+    _min?: BillingPaymentMinAggregateInputType
+    _max?: BillingPaymentMaxAggregateInputType
+  }
+
+  export type BillingPaymentGroupByOutputType = {
+    id: string
+    userId: string
+    priceId: string
+    subscription: string | null
+    plan: string
+    amount: number
+    currency: string
+    credits: number
+    refunded: number
+    disputed: boolean
+    reversed: boolean
+    createdAt: Date
+    _count: BillingPaymentCountAggregateOutputType | null
+    _avg: BillingPaymentAvgAggregateOutputType | null
+    _sum: BillingPaymentSumAggregateOutputType | null
+    _min: BillingPaymentMinAggregateOutputType | null
+    _max: BillingPaymentMaxAggregateOutputType | null
+  }
+
+  type GetBillingPaymentGroupByPayload<T extends BillingPaymentGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<BillingPaymentGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof BillingPaymentGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], BillingPaymentGroupByOutputType[P]>
+            : GetScalarType<T[P], BillingPaymentGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type BillingPaymentSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    priceId?: boolean
+    subscription?: boolean
+    plan?: boolean
+    amount?: boolean
+    currency?: boolean
+    credits?: boolean
+    refunded?: boolean
+    disputed?: boolean
+    reversed?: boolean
+    createdAt?: boolean
+    account?: boolean | BillingAccountDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["billingPayment"]>
+
+  export type BillingPaymentSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    priceId?: boolean
+    subscription?: boolean
+    plan?: boolean
+    amount?: boolean
+    currency?: boolean
+    credits?: boolean
+    refunded?: boolean
+    disputed?: boolean
+    reversed?: boolean
+    createdAt?: boolean
+    account?: boolean | BillingAccountDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["billingPayment"]>
+
+  export type BillingPaymentSelectScalar = {
+    id?: boolean
+    userId?: boolean
+    priceId?: boolean
+    subscription?: boolean
+    plan?: boolean
+    amount?: boolean
+    currency?: boolean
+    credits?: boolean
+    refunded?: boolean
+    disputed?: boolean
+    reversed?: boolean
+    createdAt?: boolean
+  }
+
+  export type BillingPaymentInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    account?: boolean | BillingAccountDefaultArgs<ExtArgs>
+  }
+  export type BillingPaymentIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    account?: boolean | BillingAccountDefaultArgs<ExtArgs>
+  }
+
+  export type $BillingPaymentPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "BillingPayment"
+    objects: {
+      account: Prisma.$BillingAccountPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      userId: string
+      priceId: string
+      subscription: string | null
+      plan: string
+      amount: number
+      currency: string
+      credits: number
+      refunded: number
+      disputed: boolean
+      reversed: boolean
+      createdAt: Date
+    }, ExtArgs["result"]["billingPayment"]>
+    composites: {}
+  }
+
+  type BillingPaymentGetPayload<S extends boolean | null | undefined | BillingPaymentDefaultArgs> = $Result.GetResult<Prisma.$BillingPaymentPayload, S>
+
+  type BillingPaymentCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = 
+    Omit<BillingPaymentFindManyArgs, 'select' | 'include' | 'distinct'> & {
+      select?: BillingPaymentCountAggregateInputType | true
+    }
+
+  export interface BillingPaymentDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['BillingPayment'], meta: { name: 'BillingPayment' } }
+    /**
+     * Find zero or one BillingPayment that matches the filter.
+     * @param {BillingPaymentFindUniqueArgs} args - Arguments to find a BillingPayment
+     * @example
+     * // Get one BillingPayment
+     * const billingPayment = await prisma.billingPayment.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends BillingPaymentFindUniqueArgs>(args: SelectSubset<T, BillingPaymentFindUniqueArgs<ExtArgs>>): Prisma__BillingPaymentClient<$Result.GetResult<Prisma.$BillingPaymentPayload<ExtArgs>, T, "findUnique"> | null, null, ExtArgs>
+
+    /**
+     * Find one BillingPayment that matches the filter or throw an error with `error.code='P2025'` 
+     * if no matches were found.
+     * @param {BillingPaymentFindUniqueOrThrowArgs} args - Arguments to find a BillingPayment
+     * @example
+     * // Get one BillingPayment
+     * const billingPayment = await prisma.billingPayment.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends BillingPaymentFindUniqueOrThrowArgs>(args: SelectSubset<T, BillingPaymentFindUniqueOrThrowArgs<ExtArgs>>): Prisma__BillingPaymentClient<$Result.GetResult<Prisma.$BillingPaymentPayload<ExtArgs>, T, "findUniqueOrThrow">, never, ExtArgs>
+
+    /**
+     * Find the first BillingPayment that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BillingPaymentFindFirstArgs} args - Arguments to find a BillingPayment
+     * @example
+     * // Get one BillingPayment
+     * const billingPayment = await prisma.billingPayment.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends BillingPaymentFindFirstArgs>(args?: SelectSubset<T, BillingPaymentFindFirstArgs<ExtArgs>>): Prisma__BillingPaymentClient<$Result.GetResult<Prisma.$BillingPaymentPayload<ExtArgs>, T, "findFirst"> | null, null, ExtArgs>
+
+    /**
+     * Find the first BillingPayment that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BillingPaymentFindFirstOrThrowArgs} args - Arguments to find a BillingPayment
+     * @example
+     * // Get one BillingPayment
+     * const billingPayment = await prisma.billingPayment.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends BillingPaymentFindFirstOrThrowArgs>(args?: SelectSubset<T, BillingPaymentFindFirstOrThrowArgs<ExtArgs>>): Prisma__BillingPaymentClient<$Result.GetResult<Prisma.$BillingPaymentPayload<ExtArgs>, T, "findFirstOrThrow">, never, ExtArgs>
+
+    /**
+     * Find zero or more BillingPayments that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BillingPaymentFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all BillingPayments
+     * const billingPayments = await prisma.billingPayment.findMany()
+     * 
+     * // Get first 10 BillingPayments
+     * const billingPayments = await prisma.billingPayment.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const billingPaymentWithIdOnly = await prisma.billingPayment.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends BillingPaymentFindManyArgs>(args?: SelectSubset<T, BillingPaymentFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BillingPaymentPayload<ExtArgs>, T, "findMany">>
+
+    /**
+     * Create a BillingPayment.
+     * @param {BillingPaymentCreateArgs} args - Arguments to create a BillingPayment.
+     * @example
+     * // Create one BillingPayment
+     * const BillingPayment = await prisma.billingPayment.create({
+     *   data: {
+     *     // ... data to create a BillingPayment
+     *   }
+     * })
+     * 
+     */
+    create<T extends BillingPaymentCreateArgs>(args: SelectSubset<T, BillingPaymentCreateArgs<ExtArgs>>): Prisma__BillingPaymentClient<$Result.GetResult<Prisma.$BillingPaymentPayload<ExtArgs>, T, "create">, never, ExtArgs>
+
+    /**
+     * Create many BillingPayments.
+     * @param {BillingPaymentCreateManyArgs} args - Arguments to create many BillingPayments.
+     * @example
+     * // Create many BillingPayments
+     * const billingPayment = await prisma.billingPayment.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends BillingPaymentCreateManyArgs>(args?: SelectSubset<T, BillingPaymentCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many BillingPayments and returns the data saved in the database.
+     * @param {BillingPaymentCreateManyAndReturnArgs} args - Arguments to create many BillingPayments.
+     * @example
+     * // Create many BillingPayments
+     * const billingPayment = await prisma.billingPayment.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many BillingPayments and only return the `id`
+     * const billingPaymentWithIdOnly = await prisma.billingPayment.createManyAndReturn({ 
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends BillingPaymentCreateManyAndReturnArgs>(args?: SelectSubset<T, BillingPaymentCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BillingPaymentPayload<ExtArgs>, T, "createManyAndReturn">>
+
+    /**
+     * Delete a BillingPayment.
+     * @param {BillingPaymentDeleteArgs} args - Arguments to delete one BillingPayment.
+     * @example
+     * // Delete one BillingPayment
+     * const BillingPayment = await prisma.billingPayment.delete({
+     *   where: {
+     *     // ... filter to delete one BillingPayment
+     *   }
+     * })
+     * 
+     */
+    delete<T extends BillingPaymentDeleteArgs>(args: SelectSubset<T, BillingPaymentDeleteArgs<ExtArgs>>): Prisma__BillingPaymentClient<$Result.GetResult<Prisma.$BillingPaymentPayload<ExtArgs>, T, "delete">, never, ExtArgs>
+
+    /**
+     * Update one BillingPayment.
+     * @param {BillingPaymentUpdateArgs} args - Arguments to update one BillingPayment.
+     * @example
+     * // Update one BillingPayment
+     * const billingPayment = await prisma.billingPayment.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends BillingPaymentUpdateArgs>(args: SelectSubset<T, BillingPaymentUpdateArgs<ExtArgs>>): Prisma__BillingPaymentClient<$Result.GetResult<Prisma.$BillingPaymentPayload<ExtArgs>, T, "update">, never, ExtArgs>
+
+    /**
+     * Delete zero or more BillingPayments.
+     * @param {BillingPaymentDeleteManyArgs} args - Arguments to filter BillingPayments to delete.
+     * @example
+     * // Delete a few BillingPayments
+     * const { count } = await prisma.billingPayment.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends BillingPaymentDeleteManyArgs>(args?: SelectSubset<T, BillingPaymentDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more BillingPayments.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BillingPaymentUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many BillingPayments
+     * const billingPayment = await prisma.billingPayment.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends BillingPaymentUpdateManyArgs>(args: SelectSubset<T, BillingPaymentUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create or update one BillingPayment.
+     * @param {BillingPaymentUpsertArgs} args - Arguments to update or create a BillingPayment.
+     * @example
+     * // Update or create a BillingPayment
+     * const billingPayment = await prisma.billingPayment.upsert({
+     *   create: {
+     *     // ... data to create a BillingPayment
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the BillingPayment we want to update
+     *   }
+     * })
+     */
+    upsert<T extends BillingPaymentUpsertArgs>(args: SelectSubset<T, BillingPaymentUpsertArgs<ExtArgs>>): Prisma__BillingPaymentClient<$Result.GetResult<Prisma.$BillingPaymentPayload<ExtArgs>, T, "upsert">, never, ExtArgs>
+
+
+    /**
+     * Count the number of BillingPayments.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BillingPaymentCountArgs} args - Arguments to filter BillingPayments to count.
+     * @example
+     * // Count the number of BillingPayments
+     * const count = await prisma.billingPayment.count({
+     *   where: {
+     *     // ... the filter for the BillingPayments we want to count
+     *   }
+     * })
+    **/
+    count<T extends BillingPaymentCountArgs>(
+      args?: Subset<T, BillingPaymentCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], BillingPaymentCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a BillingPayment.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BillingPaymentAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends BillingPaymentAggregateArgs>(args: Subset<T, BillingPaymentAggregateArgs>): Prisma.PrismaPromise<GetBillingPaymentAggregateType<T>>
+
+    /**
+     * Group by BillingPayment.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BillingPaymentGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends BillingPaymentGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: BillingPaymentGroupByArgs['orderBy'] }
+        : { orderBy?: BillingPaymentGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, BillingPaymentGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetBillingPaymentGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the BillingPayment model
+   */
+  readonly fields: BillingPaymentFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for BillingPayment.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__BillingPaymentClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    account<T extends BillingAccountDefaultArgs<ExtArgs> = {}>(args?: Subset<T, BillingAccountDefaultArgs<ExtArgs>>): Prisma__BillingAccountClient<$Result.GetResult<Prisma.$BillingAccountPayload<ExtArgs>, T, "findUniqueOrThrow"> | Null, Null, ExtArgs>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the BillingPayment model
+   */ 
+  interface BillingPaymentFieldRefs {
+    readonly id: FieldRef<"BillingPayment", 'String'>
+    readonly userId: FieldRef<"BillingPayment", 'String'>
+    readonly priceId: FieldRef<"BillingPayment", 'String'>
+    readonly subscription: FieldRef<"BillingPayment", 'String'>
+    readonly plan: FieldRef<"BillingPayment", 'String'>
+    readonly amount: FieldRef<"BillingPayment", 'Int'>
+    readonly currency: FieldRef<"BillingPayment", 'String'>
+    readonly credits: FieldRef<"BillingPayment", 'Int'>
+    readonly refunded: FieldRef<"BillingPayment", 'Int'>
+    readonly disputed: FieldRef<"BillingPayment", 'Boolean'>
+    readonly reversed: FieldRef<"BillingPayment", 'Boolean'>
+    readonly createdAt: FieldRef<"BillingPayment", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * BillingPayment findUnique
+   */
+  export type BillingPaymentFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingPayment
+     */
+    select?: BillingPaymentSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingPaymentInclude<ExtArgs> | null
+    /**
+     * Filter, which BillingPayment to fetch.
+     */
+    where: BillingPaymentWhereUniqueInput
+  }
+
+  /**
+   * BillingPayment findUniqueOrThrow
+   */
+  export type BillingPaymentFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingPayment
+     */
+    select?: BillingPaymentSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingPaymentInclude<ExtArgs> | null
+    /**
+     * Filter, which BillingPayment to fetch.
+     */
+    where: BillingPaymentWhereUniqueInput
+  }
+
+  /**
+   * BillingPayment findFirst
+   */
+  export type BillingPaymentFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingPayment
+     */
+    select?: BillingPaymentSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingPaymentInclude<ExtArgs> | null
+    /**
+     * Filter, which BillingPayment to fetch.
+     */
+    where?: BillingPaymentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BillingPayments to fetch.
+     */
+    orderBy?: BillingPaymentOrderByWithRelationInput | BillingPaymentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for BillingPayments.
+     */
+    cursor?: BillingPaymentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BillingPayments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BillingPayments.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of BillingPayments.
+     */
+    distinct?: BillingPaymentScalarFieldEnum | BillingPaymentScalarFieldEnum[]
+  }
+
+  /**
+   * BillingPayment findFirstOrThrow
+   */
+  export type BillingPaymentFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingPayment
+     */
+    select?: BillingPaymentSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingPaymentInclude<ExtArgs> | null
+    /**
+     * Filter, which BillingPayment to fetch.
+     */
+    where?: BillingPaymentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BillingPayments to fetch.
+     */
+    orderBy?: BillingPaymentOrderByWithRelationInput | BillingPaymentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for BillingPayments.
+     */
+    cursor?: BillingPaymentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BillingPayments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BillingPayments.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of BillingPayments.
+     */
+    distinct?: BillingPaymentScalarFieldEnum | BillingPaymentScalarFieldEnum[]
+  }
+
+  /**
+   * BillingPayment findMany
+   */
+  export type BillingPaymentFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingPayment
+     */
+    select?: BillingPaymentSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingPaymentInclude<ExtArgs> | null
+    /**
+     * Filter, which BillingPayments to fetch.
+     */
+    where?: BillingPaymentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BillingPayments to fetch.
+     */
+    orderBy?: BillingPaymentOrderByWithRelationInput | BillingPaymentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing BillingPayments.
+     */
+    cursor?: BillingPaymentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BillingPayments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BillingPayments.
+     */
+    skip?: number
+    distinct?: BillingPaymentScalarFieldEnum | BillingPaymentScalarFieldEnum[]
+  }
+
+  /**
+   * BillingPayment create
+   */
+  export type BillingPaymentCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingPayment
+     */
+    select?: BillingPaymentSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingPaymentInclude<ExtArgs> | null
+    /**
+     * The data needed to create a BillingPayment.
+     */
+    data: XOR<BillingPaymentCreateInput, BillingPaymentUncheckedCreateInput>
+  }
+
+  /**
+   * BillingPayment createMany
+   */
+  export type BillingPaymentCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many BillingPayments.
+     */
+    data: BillingPaymentCreateManyInput | BillingPaymentCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * BillingPayment createManyAndReturn
+   */
+  export type BillingPaymentCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingPayment
+     */
+    select?: BillingPaymentSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * The data used to create many BillingPayments.
+     */
+    data: BillingPaymentCreateManyInput | BillingPaymentCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingPaymentIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * BillingPayment update
+   */
+  export type BillingPaymentUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingPayment
+     */
+    select?: BillingPaymentSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingPaymentInclude<ExtArgs> | null
+    /**
+     * The data needed to update a BillingPayment.
+     */
+    data: XOR<BillingPaymentUpdateInput, BillingPaymentUncheckedUpdateInput>
+    /**
+     * Choose, which BillingPayment to update.
+     */
+    where: BillingPaymentWhereUniqueInput
+  }
+
+  /**
+   * BillingPayment updateMany
+   */
+  export type BillingPaymentUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update BillingPayments.
+     */
+    data: XOR<BillingPaymentUpdateManyMutationInput, BillingPaymentUncheckedUpdateManyInput>
+    /**
+     * Filter which BillingPayments to update
+     */
+    where?: BillingPaymentWhereInput
+  }
+
+  /**
+   * BillingPayment upsert
+   */
+  export type BillingPaymentUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingPayment
+     */
+    select?: BillingPaymentSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingPaymentInclude<ExtArgs> | null
+    /**
+     * The filter to search for the BillingPayment to update in case it exists.
+     */
+    where: BillingPaymentWhereUniqueInput
+    /**
+     * In case the BillingPayment found by the `where` argument doesn't exist, create a new BillingPayment with this data.
+     */
+    create: XOR<BillingPaymentCreateInput, BillingPaymentUncheckedCreateInput>
+    /**
+     * In case the BillingPayment was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<BillingPaymentUpdateInput, BillingPaymentUncheckedUpdateInput>
+  }
+
+  /**
+   * BillingPayment delete
+   */
+  export type BillingPaymentDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingPayment
+     */
+    select?: BillingPaymentSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingPaymentInclude<ExtArgs> | null
+    /**
+     * Filter which BillingPayment to delete.
+     */
+    where: BillingPaymentWhereUniqueInput
+  }
+
+  /**
+   * BillingPayment deleteMany
+   */
+  export type BillingPaymentDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which BillingPayments to delete
+     */
+    where?: BillingPaymentWhereInput
+  }
+
+  /**
+   * BillingPayment without action
+   */
+  export type BillingPaymentDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BillingPayment
+     */
+    select?: BillingPaymentSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BillingPaymentInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -20057,6 +24617,69 @@ export namespace Prisma {
   };
 
   export type HomeworkAnswerScalarFieldEnum = (typeof HomeworkAnswerScalarFieldEnum)[keyof typeof HomeworkAnswerScalarFieldEnum]
+
+
+  export const BillingAccountScalarFieldEnum: {
+    userId: 'userId',
+    email: 'email',
+    balance: 'balance',
+    suspended: 'suspended',
+    identityUpdatedAt: 'identityUpdatedAt',
+    deletedAt: 'deletedAt',
+    paddleCustomerId: 'paddleCustomerId',
+    byok: 'byok',
+    useOwnKeys: 'useOwnKeys',
+    geminiCipher: 'geminiCipher',
+    routerCipher: 'routerCipher',
+    createdAt: 'createdAt'
+  };
+
+  export type BillingAccountScalarFieldEnum = (typeof BillingAccountScalarFieldEnum)[keyof typeof BillingAccountScalarFieldEnum]
+
+
+  export const CreditEntryScalarFieldEnum: {
+    id: 'id',
+    userId: 'userId',
+    amount: 'amount',
+    reason: 'reason',
+    reference: 'reference',
+    actor: 'actor',
+    pending: 'pending',
+    createdAt: 'createdAt'
+  };
+
+  export type CreditEntryScalarFieldEnum = (typeof CreditEntryScalarFieldEnum)[keyof typeof CreditEntryScalarFieldEnum]
+
+
+  export const BillingCheckoutScalarFieldEnum: {
+    userId: 'userId',
+    plan: 'plan',
+    nonce: 'nonce',
+    expiresAt: 'expiresAt',
+    transactionId: 'transactionId',
+    priceId: 'priceId',
+    credits: 'credits'
+  };
+
+  export type BillingCheckoutScalarFieldEnum = (typeof BillingCheckoutScalarFieldEnum)[keyof typeof BillingCheckoutScalarFieldEnum]
+
+
+  export const BillingPaymentScalarFieldEnum: {
+    id: 'id',
+    userId: 'userId',
+    priceId: 'priceId',
+    subscription: 'subscription',
+    plan: 'plan',
+    amount: 'amount',
+    currency: 'currency',
+    credits: 'credits',
+    refunded: 'refunded',
+    disputed: 'disputed',
+    reversed: 'reversed',
+    createdAt: 'createdAt'
+  };
+
+  export type BillingPaymentScalarFieldEnum = (typeof BillingPaymentScalarFieldEnum)[keyof typeof BillingPaymentScalarFieldEnum]
 
 
   export const SortOrder: {
@@ -21659,6 +26282,336 @@ export namespace Prisma {
     order?: IntWithAggregatesFilter<"HomeworkAnswer"> | number
   }
 
+  export type BillingAccountWhereInput = {
+    AND?: BillingAccountWhereInput | BillingAccountWhereInput[]
+    OR?: BillingAccountWhereInput[]
+    NOT?: BillingAccountWhereInput | BillingAccountWhereInput[]
+    userId?: StringFilter<"BillingAccount"> | string
+    email?: StringNullableFilter<"BillingAccount"> | string | null
+    balance?: IntFilter<"BillingAccount"> | number
+    suspended?: BoolFilter<"BillingAccount"> | boolean
+    identityUpdatedAt?: DateTimeNullableFilter<"BillingAccount"> | Date | string | null
+    deletedAt?: DateTimeNullableFilter<"BillingAccount"> | Date | string | null
+    paddleCustomerId?: StringNullableFilter<"BillingAccount"> | string | null
+    byok?: BoolFilter<"BillingAccount"> | boolean
+    useOwnKeys?: BoolFilter<"BillingAccount"> | boolean
+    geminiCipher?: StringNullableFilter<"BillingAccount"> | string | null
+    routerCipher?: StringNullableFilter<"BillingAccount"> | string | null
+    createdAt?: DateTimeFilter<"BillingAccount"> | Date | string
+    entries?: CreditEntryListRelationFilter
+    payments?: BillingPaymentListRelationFilter
+    checkouts?: BillingCheckoutListRelationFilter
+  }
+
+  export type BillingAccountOrderByWithRelationInput = {
+    userId?: SortOrder
+    email?: SortOrderInput | SortOrder
+    balance?: SortOrder
+    suspended?: SortOrder
+    identityUpdatedAt?: SortOrderInput | SortOrder
+    deletedAt?: SortOrderInput | SortOrder
+    paddleCustomerId?: SortOrderInput | SortOrder
+    byok?: SortOrder
+    useOwnKeys?: SortOrder
+    geminiCipher?: SortOrderInput | SortOrder
+    routerCipher?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    entries?: CreditEntryOrderByRelationAggregateInput
+    payments?: BillingPaymentOrderByRelationAggregateInput
+    checkouts?: BillingCheckoutOrderByRelationAggregateInput
+  }
+
+  export type BillingAccountWhereUniqueInput = Prisma.AtLeast<{
+    userId?: string
+    paddleCustomerId?: string
+    AND?: BillingAccountWhereInput | BillingAccountWhereInput[]
+    OR?: BillingAccountWhereInput[]
+    NOT?: BillingAccountWhereInput | BillingAccountWhereInput[]
+    email?: StringNullableFilter<"BillingAccount"> | string | null
+    balance?: IntFilter<"BillingAccount"> | number
+    suspended?: BoolFilter<"BillingAccount"> | boolean
+    identityUpdatedAt?: DateTimeNullableFilter<"BillingAccount"> | Date | string | null
+    deletedAt?: DateTimeNullableFilter<"BillingAccount"> | Date | string | null
+    byok?: BoolFilter<"BillingAccount"> | boolean
+    useOwnKeys?: BoolFilter<"BillingAccount"> | boolean
+    geminiCipher?: StringNullableFilter<"BillingAccount"> | string | null
+    routerCipher?: StringNullableFilter<"BillingAccount"> | string | null
+    createdAt?: DateTimeFilter<"BillingAccount"> | Date | string
+    entries?: CreditEntryListRelationFilter
+    payments?: BillingPaymentListRelationFilter
+    checkouts?: BillingCheckoutListRelationFilter
+  }, "userId" | "paddleCustomerId">
+
+  export type BillingAccountOrderByWithAggregationInput = {
+    userId?: SortOrder
+    email?: SortOrderInput | SortOrder
+    balance?: SortOrder
+    suspended?: SortOrder
+    identityUpdatedAt?: SortOrderInput | SortOrder
+    deletedAt?: SortOrderInput | SortOrder
+    paddleCustomerId?: SortOrderInput | SortOrder
+    byok?: SortOrder
+    useOwnKeys?: SortOrder
+    geminiCipher?: SortOrderInput | SortOrder
+    routerCipher?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    _count?: BillingAccountCountOrderByAggregateInput
+    _avg?: BillingAccountAvgOrderByAggregateInput
+    _max?: BillingAccountMaxOrderByAggregateInput
+    _min?: BillingAccountMinOrderByAggregateInput
+    _sum?: BillingAccountSumOrderByAggregateInput
+  }
+
+  export type BillingAccountScalarWhereWithAggregatesInput = {
+    AND?: BillingAccountScalarWhereWithAggregatesInput | BillingAccountScalarWhereWithAggregatesInput[]
+    OR?: BillingAccountScalarWhereWithAggregatesInput[]
+    NOT?: BillingAccountScalarWhereWithAggregatesInput | BillingAccountScalarWhereWithAggregatesInput[]
+    userId?: StringWithAggregatesFilter<"BillingAccount"> | string
+    email?: StringNullableWithAggregatesFilter<"BillingAccount"> | string | null
+    balance?: IntWithAggregatesFilter<"BillingAccount"> | number
+    suspended?: BoolWithAggregatesFilter<"BillingAccount"> | boolean
+    identityUpdatedAt?: DateTimeNullableWithAggregatesFilter<"BillingAccount"> | Date | string | null
+    deletedAt?: DateTimeNullableWithAggregatesFilter<"BillingAccount"> | Date | string | null
+    paddleCustomerId?: StringNullableWithAggregatesFilter<"BillingAccount"> | string | null
+    byok?: BoolWithAggregatesFilter<"BillingAccount"> | boolean
+    useOwnKeys?: BoolWithAggregatesFilter<"BillingAccount"> | boolean
+    geminiCipher?: StringNullableWithAggregatesFilter<"BillingAccount"> | string | null
+    routerCipher?: StringNullableWithAggregatesFilter<"BillingAccount"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"BillingAccount"> | Date | string
+  }
+
+  export type CreditEntryWhereInput = {
+    AND?: CreditEntryWhereInput | CreditEntryWhereInput[]
+    OR?: CreditEntryWhereInput[]
+    NOT?: CreditEntryWhereInput | CreditEntryWhereInput[]
+    id?: StringFilter<"CreditEntry"> | string
+    userId?: StringFilter<"CreditEntry"> | string
+    amount?: IntFilter<"CreditEntry"> | number
+    reason?: StringFilter<"CreditEntry"> | string
+    reference?: StringNullableFilter<"CreditEntry"> | string | null
+    actor?: StringNullableFilter<"CreditEntry"> | string | null
+    pending?: BoolFilter<"CreditEntry"> | boolean
+    createdAt?: DateTimeFilter<"CreditEntry"> | Date | string
+    account?: XOR<BillingAccountRelationFilter, BillingAccountWhereInput>
+  }
+
+  export type CreditEntryOrderByWithRelationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    amount?: SortOrder
+    reason?: SortOrder
+    reference?: SortOrderInput | SortOrder
+    actor?: SortOrderInput | SortOrder
+    pending?: SortOrder
+    createdAt?: SortOrder
+    account?: BillingAccountOrderByWithRelationInput
+  }
+
+  export type CreditEntryWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    reference?: string
+    AND?: CreditEntryWhereInput | CreditEntryWhereInput[]
+    OR?: CreditEntryWhereInput[]
+    NOT?: CreditEntryWhereInput | CreditEntryWhereInput[]
+    userId?: StringFilter<"CreditEntry"> | string
+    amount?: IntFilter<"CreditEntry"> | number
+    reason?: StringFilter<"CreditEntry"> | string
+    actor?: StringNullableFilter<"CreditEntry"> | string | null
+    pending?: BoolFilter<"CreditEntry"> | boolean
+    createdAt?: DateTimeFilter<"CreditEntry"> | Date | string
+    account?: XOR<BillingAccountRelationFilter, BillingAccountWhereInput>
+  }, "id" | "reference">
+
+  export type CreditEntryOrderByWithAggregationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    amount?: SortOrder
+    reason?: SortOrder
+    reference?: SortOrderInput | SortOrder
+    actor?: SortOrderInput | SortOrder
+    pending?: SortOrder
+    createdAt?: SortOrder
+    _count?: CreditEntryCountOrderByAggregateInput
+    _avg?: CreditEntryAvgOrderByAggregateInput
+    _max?: CreditEntryMaxOrderByAggregateInput
+    _min?: CreditEntryMinOrderByAggregateInput
+    _sum?: CreditEntrySumOrderByAggregateInput
+  }
+
+  export type CreditEntryScalarWhereWithAggregatesInput = {
+    AND?: CreditEntryScalarWhereWithAggregatesInput | CreditEntryScalarWhereWithAggregatesInput[]
+    OR?: CreditEntryScalarWhereWithAggregatesInput[]
+    NOT?: CreditEntryScalarWhereWithAggregatesInput | CreditEntryScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"CreditEntry"> | string
+    userId?: StringWithAggregatesFilter<"CreditEntry"> | string
+    amount?: IntWithAggregatesFilter<"CreditEntry"> | number
+    reason?: StringWithAggregatesFilter<"CreditEntry"> | string
+    reference?: StringNullableWithAggregatesFilter<"CreditEntry"> | string | null
+    actor?: StringNullableWithAggregatesFilter<"CreditEntry"> | string | null
+    pending?: BoolWithAggregatesFilter<"CreditEntry"> | boolean
+    createdAt?: DateTimeWithAggregatesFilter<"CreditEntry"> | Date | string
+  }
+
+  export type BillingCheckoutWhereInput = {
+    AND?: BillingCheckoutWhereInput | BillingCheckoutWhereInput[]
+    OR?: BillingCheckoutWhereInput[]
+    NOT?: BillingCheckoutWhereInput | BillingCheckoutWhereInput[]
+    userId?: StringFilter<"BillingCheckout"> | string
+    plan?: StringFilter<"BillingCheckout"> | string
+    nonce?: StringFilter<"BillingCheckout"> | string
+    expiresAt?: DateTimeFilter<"BillingCheckout"> | Date | string
+    transactionId?: StringNullableFilter<"BillingCheckout"> | string | null
+    priceId?: StringFilter<"BillingCheckout"> | string
+    credits?: IntFilter<"BillingCheckout"> | number
+    account?: XOR<BillingAccountRelationFilter, BillingAccountWhereInput>
+  }
+
+  export type BillingCheckoutOrderByWithRelationInput = {
+    userId?: SortOrder
+    plan?: SortOrder
+    nonce?: SortOrder
+    expiresAt?: SortOrder
+    transactionId?: SortOrderInput | SortOrder
+    priceId?: SortOrder
+    credits?: SortOrder
+    account?: BillingAccountOrderByWithRelationInput
+  }
+
+  export type BillingCheckoutWhereUniqueInput = Prisma.AtLeast<{
+    nonce?: string
+    transactionId?: string
+    userId_plan?: BillingCheckoutUserIdPlanCompoundUniqueInput
+    AND?: BillingCheckoutWhereInput | BillingCheckoutWhereInput[]
+    OR?: BillingCheckoutWhereInput[]
+    NOT?: BillingCheckoutWhereInput | BillingCheckoutWhereInput[]
+    userId?: StringFilter<"BillingCheckout"> | string
+    plan?: StringFilter<"BillingCheckout"> | string
+    expiresAt?: DateTimeFilter<"BillingCheckout"> | Date | string
+    priceId?: StringFilter<"BillingCheckout"> | string
+    credits?: IntFilter<"BillingCheckout"> | number
+    account?: XOR<BillingAccountRelationFilter, BillingAccountWhereInput>
+  }, "userId_plan" | "nonce" | "transactionId">
+
+  export type BillingCheckoutOrderByWithAggregationInput = {
+    userId?: SortOrder
+    plan?: SortOrder
+    nonce?: SortOrder
+    expiresAt?: SortOrder
+    transactionId?: SortOrderInput | SortOrder
+    priceId?: SortOrder
+    credits?: SortOrder
+    _count?: BillingCheckoutCountOrderByAggregateInput
+    _avg?: BillingCheckoutAvgOrderByAggregateInput
+    _max?: BillingCheckoutMaxOrderByAggregateInput
+    _min?: BillingCheckoutMinOrderByAggregateInput
+    _sum?: BillingCheckoutSumOrderByAggregateInput
+  }
+
+  export type BillingCheckoutScalarWhereWithAggregatesInput = {
+    AND?: BillingCheckoutScalarWhereWithAggregatesInput | BillingCheckoutScalarWhereWithAggregatesInput[]
+    OR?: BillingCheckoutScalarWhereWithAggregatesInput[]
+    NOT?: BillingCheckoutScalarWhereWithAggregatesInput | BillingCheckoutScalarWhereWithAggregatesInput[]
+    userId?: StringWithAggregatesFilter<"BillingCheckout"> | string
+    plan?: StringWithAggregatesFilter<"BillingCheckout"> | string
+    nonce?: StringWithAggregatesFilter<"BillingCheckout"> | string
+    expiresAt?: DateTimeWithAggregatesFilter<"BillingCheckout"> | Date | string
+    transactionId?: StringNullableWithAggregatesFilter<"BillingCheckout"> | string | null
+    priceId?: StringWithAggregatesFilter<"BillingCheckout"> | string
+    credits?: IntWithAggregatesFilter<"BillingCheckout"> | number
+  }
+
+  export type BillingPaymentWhereInput = {
+    AND?: BillingPaymentWhereInput | BillingPaymentWhereInput[]
+    OR?: BillingPaymentWhereInput[]
+    NOT?: BillingPaymentWhereInput | BillingPaymentWhereInput[]
+    id?: StringFilter<"BillingPayment"> | string
+    userId?: StringFilter<"BillingPayment"> | string
+    priceId?: StringFilter<"BillingPayment"> | string
+    subscription?: StringNullableFilter<"BillingPayment"> | string | null
+    plan?: StringFilter<"BillingPayment"> | string
+    amount?: IntFilter<"BillingPayment"> | number
+    currency?: StringFilter<"BillingPayment"> | string
+    credits?: IntFilter<"BillingPayment"> | number
+    refunded?: IntFilter<"BillingPayment"> | number
+    disputed?: BoolFilter<"BillingPayment"> | boolean
+    reversed?: BoolFilter<"BillingPayment"> | boolean
+    createdAt?: DateTimeFilter<"BillingPayment"> | Date | string
+    account?: XOR<BillingAccountRelationFilter, BillingAccountWhereInput>
+  }
+
+  export type BillingPaymentOrderByWithRelationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    priceId?: SortOrder
+    subscription?: SortOrderInput | SortOrder
+    plan?: SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    credits?: SortOrder
+    refunded?: SortOrder
+    disputed?: SortOrder
+    reversed?: SortOrder
+    createdAt?: SortOrder
+    account?: BillingAccountOrderByWithRelationInput
+  }
+
+  export type BillingPaymentWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: BillingPaymentWhereInput | BillingPaymentWhereInput[]
+    OR?: BillingPaymentWhereInput[]
+    NOT?: BillingPaymentWhereInput | BillingPaymentWhereInput[]
+    userId?: StringFilter<"BillingPayment"> | string
+    priceId?: StringFilter<"BillingPayment"> | string
+    subscription?: StringNullableFilter<"BillingPayment"> | string | null
+    plan?: StringFilter<"BillingPayment"> | string
+    amount?: IntFilter<"BillingPayment"> | number
+    currency?: StringFilter<"BillingPayment"> | string
+    credits?: IntFilter<"BillingPayment"> | number
+    refunded?: IntFilter<"BillingPayment"> | number
+    disputed?: BoolFilter<"BillingPayment"> | boolean
+    reversed?: BoolFilter<"BillingPayment"> | boolean
+    createdAt?: DateTimeFilter<"BillingPayment"> | Date | string
+    account?: XOR<BillingAccountRelationFilter, BillingAccountWhereInput>
+  }, "id">
+
+  export type BillingPaymentOrderByWithAggregationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    priceId?: SortOrder
+    subscription?: SortOrderInput | SortOrder
+    plan?: SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    credits?: SortOrder
+    refunded?: SortOrder
+    disputed?: SortOrder
+    reversed?: SortOrder
+    createdAt?: SortOrder
+    _count?: BillingPaymentCountOrderByAggregateInput
+    _avg?: BillingPaymentAvgOrderByAggregateInput
+    _max?: BillingPaymentMaxOrderByAggregateInput
+    _min?: BillingPaymentMinOrderByAggregateInput
+    _sum?: BillingPaymentSumOrderByAggregateInput
+  }
+
+  export type BillingPaymentScalarWhereWithAggregatesInput = {
+    AND?: BillingPaymentScalarWhereWithAggregatesInput | BillingPaymentScalarWhereWithAggregatesInput[]
+    OR?: BillingPaymentScalarWhereWithAggregatesInput[]
+    NOT?: BillingPaymentScalarWhereWithAggregatesInput | BillingPaymentScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"BillingPayment"> | string
+    userId?: StringWithAggregatesFilter<"BillingPayment"> | string
+    priceId?: StringWithAggregatesFilter<"BillingPayment"> | string
+    subscription?: StringNullableWithAggregatesFilter<"BillingPayment"> | string | null
+    plan?: StringWithAggregatesFilter<"BillingPayment"> | string
+    amount?: IntWithAggregatesFilter<"BillingPayment"> | number
+    currency?: StringWithAggregatesFilter<"BillingPayment"> | string
+    credits?: IntWithAggregatesFilter<"BillingPayment"> | number
+    refunded?: IntWithAggregatesFilter<"BillingPayment"> | number
+    disputed?: BoolWithAggregatesFilter<"BillingPayment"> | boolean
+    reversed?: BoolWithAggregatesFilter<"BillingPayment"> | boolean
+    createdAt?: DateTimeWithAggregatesFilter<"BillingPayment"> | Date | string
+  }
+
   export type QuizCreateInput = {
     id?: string
     title: string
@@ -23182,6 +28135,372 @@ export namespace Prisma {
     order?: IntFieldUpdateOperationsInput | number
   }
 
+  export type BillingAccountCreateInput = {
+    userId: string
+    email?: string | null
+    balance?: number
+    suspended?: boolean
+    identityUpdatedAt?: Date | string | null
+    deletedAt?: Date | string | null
+    paddleCustomerId?: string | null
+    byok?: boolean
+    useOwnKeys?: boolean
+    geminiCipher?: string | null
+    routerCipher?: string | null
+    createdAt?: Date | string
+    entries?: CreditEntryCreateNestedManyWithoutAccountInput
+    payments?: BillingPaymentCreateNestedManyWithoutAccountInput
+    checkouts?: BillingCheckoutCreateNestedManyWithoutAccountInput
+  }
+
+  export type BillingAccountUncheckedCreateInput = {
+    userId: string
+    email?: string | null
+    balance?: number
+    suspended?: boolean
+    identityUpdatedAt?: Date | string | null
+    deletedAt?: Date | string | null
+    paddleCustomerId?: string | null
+    byok?: boolean
+    useOwnKeys?: boolean
+    geminiCipher?: string | null
+    routerCipher?: string | null
+    createdAt?: Date | string
+    entries?: CreditEntryUncheckedCreateNestedManyWithoutAccountInput
+    payments?: BillingPaymentUncheckedCreateNestedManyWithoutAccountInput
+    checkouts?: BillingCheckoutUncheckedCreateNestedManyWithoutAccountInput
+  }
+
+  export type BillingAccountUpdateInput = {
+    userId?: StringFieldUpdateOperationsInput | string
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    balance?: IntFieldUpdateOperationsInput | number
+    suspended?: BoolFieldUpdateOperationsInput | boolean
+    identityUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    paddleCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    byok?: BoolFieldUpdateOperationsInput | boolean
+    useOwnKeys?: BoolFieldUpdateOperationsInput | boolean
+    geminiCipher?: NullableStringFieldUpdateOperationsInput | string | null
+    routerCipher?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    entries?: CreditEntryUpdateManyWithoutAccountNestedInput
+    payments?: BillingPaymentUpdateManyWithoutAccountNestedInput
+    checkouts?: BillingCheckoutUpdateManyWithoutAccountNestedInput
+  }
+
+  export type BillingAccountUncheckedUpdateInput = {
+    userId?: StringFieldUpdateOperationsInput | string
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    balance?: IntFieldUpdateOperationsInput | number
+    suspended?: BoolFieldUpdateOperationsInput | boolean
+    identityUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    paddleCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    byok?: BoolFieldUpdateOperationsInput | boolean
+    useOwnKeys?: BoolFieldUpdateOperationsInput | boolean
+    geminiCipher?: NullableStringFieldUpdateOperationsInput | string | null
+    routerCipher?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    entries?: CreditEntryUncheckedUpdateManyWithoutAccountNestedInput
+    payments?: BillingPaymentUncheckedUpdateManyWithoutAccountNestedInput
+    checkouts?: BillingCheckoutUncheckedUpdateManyWithoutAccountNestedInput
+  }
+
+  export type BillingAccountCreateManyInput = {
+    userId: string
+    email?: string | null
+    balance?: number
+    suspended?: boolean
+    identityUpdatedAt?: Date | string | null
+    deletedAt?: Date | string | null
+    paddleCustomerId?: string | null
+    byok?: boolean
+    useOwnKeys?: boolean
+    geminiCipher?: string | null
+    routerCipher?: string | null
+    createdAt?: Date | string
+  }
+
+  export type BillingAccountUpdateManyMutationInput = {
+    userId?: StringFieldUpdateOperationsInput | string
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    balance?: IntFieldUpdateOperationsInput | number
+    suspended?: BoolFieldUpdateOperationsInput | boolean
+    identityUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    paddleCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    byok?: BoolFieldUpdateOperationsInput | boolean
+    useOwnKeys?: BoolFieldUpdateOperationsInput | boolean
+    geminiCipher?: NullableStringFieldUpdateOperationsInput | string | null
+    routerCipher?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type BillingAccountUncheckedUpdateManyInput = {
+    userId?: StringFieldUpdateOperationsInput | string
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    balance?: IntFieldUpdateOperationsInput | number
+    suspended?: BoolFieldUpdateOperationsInput | boolean
+    identityUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    paddleCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    byok?: BoolFieldUpdateOperationsInput | boolean
+    useOwnKeys?: BoolFieldUpdateOperationsInput | boolean
+    geminiCipher?: NullableStringFieldUpdateOperationsInput | string | null
+    routerCipher?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CreditEntryCreateInput = {
+    id?: string
+    amount: number
+    reason: string
+    reference?: string | null
+    actor?: string | null
+    pending?: boolean
+    createdAt?: Date | string
+    account: BillingAccountCreateNestedOneWithoutEntriesInput
+  }
+
+  export type CreditEntryUncheckedCreateInput = {
+    id?: string
+    userId: string
+    amount: number
+    reason: string
+    reference?: string | null
+    actor?: string | null
+    pending?: boolean
+    createdAt?: Date | string
+  }
+
+  export type CreditEntryUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    amount?: IntFieldUpdateOperationsInput | number
+    reason?: StringFieldUpdateOperationsInput | string
+    reference?: NullableStringFieldUpdateOperationsInput | string | null
+    actor?: NullableStringFieldUpdateOperationsInput | string | null
+    pending?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    account?: BillingAccountUpdateOneRequiredWithoutEntriesNestedInput
+  }
+
+  export type CreditEntryUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    amount?: IntFieldUpdateOperationsInput | number
+    reason?: StringFieldUpdateOperationsInput | string
+    reference?: NullableStringFieldUpdateOperationsInput | string | null
+    actor?: NullableStringFieldUpdateOperationsInput | string | null
+    pending?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CreditEntryCreateManyInput = {
+    id?: string
+    userId: string
+    amount: number
+    reason: string
+    reference?: string | null
+    actor?: string | null
+    pending?: boolean
+    createdAt?: Date | string
+  }
+
+  export type CreditEntryUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    amount?: IntFieldUpdateOperationsInput | number
+    reason?: StringFieldUpdateOperationsInput | string
+    reference?: NullableStringFieldUpdateOperationsInput | string | null
+    actor?: NullableStringFieldUpdateOperationsInput | string | null
+    pending?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CreditEntryUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    amount?: IntFieldUpdateOperationsInput | number
+    reason?: StringFieldUpdateOperationsInput | string
+    reference?: NullableStringFieldUpdateOperationsInput | string | null
+    actor?: NullableStringFieldUpdateOperationsInput | string | null
+    pending?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type BillingCheckoutCreateInput = {
+    plan: string
+    nonce: string
+    expiresAt: Date | string
+    transactionId?: string | null
+    priceId: string
+    credits: number
+    account: BillingAccountCreateNestedOneWithoutCheckoutsInput
+  }
+
+  export type BillingCheckoutUncheckedCreateInput = {
+    userId: string
+    plan: string
+    nonce: string
+    expiresAt: Date | string
+    transactionId?: string | null
+    priceId: string
+    credits: number
+  }
+
+  export type BillingCheckoutUpdateInput = {
+    plan?: StringFieldUpdateOperationsInput | string
+    nonce?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    transactionId?: NullableStringFieldUpdateOperationsInput | string | null
+    priceId?: StringFieldUpdateOperationsInput | string
+    credits?: IntFieldUpdateOperationsInput | number
+    account?: BillingAccountUpdateOneRequiredWithoutCheckoutsNestedInput
+  }
+
+  export type BillingCheckoutUncheckedUpdateInput = {
+    userId?: StringFieldUpdateOperationsInput | string
+    plan?: StringFieldUpdateOperationsInput | string
+    nonce?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    transactionId?: NullableStringFieldUpdateOperationsInput | string | null
+    priceId?: StringFieldUpdateOperationsInput | string
+    credits?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type BillingCheckoutCreateManyInput = {
+    userId: string
+    plan: string
+    nonce: string
+    expiresAt: Date | string
+    transactionId?: string | null
+    priceId: string
+    credits: number
+  }
+
+  export type BillingCheckoutUpdateManyMutationInput = {
+    plan?: StringFieldUpdateOperationsInput | string
+    nonce?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    transactionId?: NullableStringFieldUpdateOperationsInput | string | null
+    priceId?: StringFieldUpdateOperationsInput | string
+    credits?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type BillingCheckoutUncheckedUpdateManyInput = {
+    userId?: StringFieldUpdateOperationsInput | string
+    plan?: StringFieldUpdateOperationsInput | string
+    nonce?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    transactionId?: NullableStringFieldUpdateOperationsInput | string | null
+    priceId?: StringFieldUpdateOperationsInput | string
+    credits?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type BillingPaymentCreateInput = {
+    id: string
+    priceId: string
+    subscription?: string | null
+    plan: string
+    amount: number
+    currency: string
+    credits: number
+    refunded?: number
+    disputed?: boolean
+    reversed?: boolean
+    createdAt?: Date | string
+    account: BillingAccountCreateNestedOneWithoutPaymentsInput
+  }
+
+  export type BillingPaymentUncheckedCreateInput = {
+    id: string
+    userId: string
+    priceId: string
+    subscription?: string | null
+    plan: string
+    amount: number
+    currency: string
+    credits: number
+    refunded?: number
+    disputed?: boolean
+    reversed?: boolean
+    createdAt?: Date | string
+  }
+
+  export type BillingPaymentUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    priceId?: StringFieldUpdateOperationsInput | string
+    subscription?: NullableStringFieldUpdateOperationsInput | string | null
+    plan?: StringFieldUpdateOperationsInput | string
+    amount?: IntFieldUpdateOperationsInput | number
+    currency?: StringFieldUpdateOperationsInput | string
+    credits?: IntFieldUpdateOperationsInput | number
+    refunded?: IntFieldUpdateOperationsInput | number
+    disputed?: BoolFieldUpdateOperationsInput | boolean
+    reversed?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    account?: BillingAccountUpdateOneRequiredWithoutPaymentsNestedInput
+  }
+
+  export type BillingPaymentUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    priceId?: StringFieldUpdateOperationsInput | string
+    subscription?: NullableStringFieldUpdateOperationsInput | string | null
+    plan?: StringFieldUpdateOperationsInput | string
+    amount?: IntFieldUpdateOperationsInput | number
+    currency?: StringFieldUpdateOperationsInput | string
+    credits?: IntFieldUpdateOperationsInput | number
+    refunded?: IntFieldUpdateOperationsInput | number
+    disputed?: BoolFieldUpdateOperationsInput | boolean
+    reversed?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type BillingPaymentCreateManyInput = {
+    id: string
+    userId: string
+    priceId: string
+    subscription?: string | null
+    plan: string
+    amount: number
+    currency: string
+    credits: number
+    refunded?: number
+    disputed?: boolean
+    reversed?: boolean
+    createdAt?: Date | string
+  }
+
+  export type BillingPaymentUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    priceId?: StringFieldUpdateOperationsInput | string
+    subscription?: NullableStringFieldUpdateOperationsInput | string | null
+    plan?: StringFieldUpdateOperationsInput | string
+    amount?: IntFieldUpdateOperationsInput | number
+    currency?: StringFieldUpdateOperationsInput | string
+    credits?: IntFieldUpdateOperationsInput | number
+    refunded?: IntFieldUpdateOperationsInput | number
+    disputed?: BoolFieldUpdateOperationsInput | boolean
+    reversed?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type BillingPaymentUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    priceId?: StringFieldUpdateOperationsInput | string
+    subscription?: NullableStringFieldUpdateOperationsInput | string | null
+    plan?: StringFieldUpdateOperationsInput | string
+    amount?: IntFieldUpdateOperationsInput | number
+    currency?: StringFieldUpdateOperationsInput | string
+    credits?: IntFieldUpdateOperationsInput | number
+    refunded?: IntFieldUpdateOperationsInput | number
+    disputed?: BoolFieldUpdateOperationsInput | boolean
+    reversed?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type StringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -24503,6 +29822,235 @@ export namespace Prisma {
     order?: SortOrder
   }
 
+  export type CreditEntryListRelationFilter = {
+    every?: CreditEntryWhereInput
+    some?: CreditEntryWhereInput
+    none?: CreditEntryWhereInput
+  }
+
+  export type BillingPaymentListRelationFilter = {
+    every?: BillingPaymentWhereInput
+    some?: BillingPaymentWhereInput
+    none?: BillingPaymentWhereInput
+  }
+
+  export type BillingCheckoutListRelationFilter = {
+    every?: BillingCheckoutWhereInput
+    some?: BillingCheckoutWhereInput
+    none?: BillingCheckoutWhereInput
+  }
+
+  export type CreditEntryOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type BillingPaymentOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type BillingCheckoutOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type BillingAccountCountOrderByAggregateInput = {
+    userId?: SortOrder
+    email?: SortOrder
+    balance?: SortOrder
+    suspended?: SortOrder
+    identityUpdatedAt?: SortOrder
+    deletedAt?: SortOrder
+    paddleCustomerId?: SortOrder
+    byok?: SortOrder
+    useOwnKeys?: SortOrder
+    geminiCipher?: SortOrder
+    routerCipher?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type BillingAccountAvgOrderByAggregateInput = {
+    balance?: SortOrder
+  }
+
+  export type BillingAccountMaxOrderByAggregateInput = {
+    userId?: SortOrder
+    email?: SortOrder
+    balance?: SortOrder
+    suspended?: SortOrder
+    identityUpdatedAt?: SortOrder
+    deletedAt?: SortOrder
+    paddleCustomerId?: SortOrder
+    byok?: SortOrder
+    useOwnKeys?: SortOrder
+    geminiCipher?: SortOrder
+    routerCipher?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type BillingAccountMinOrderByAggregateInput = {
+    userId?: SortOrder
+    email?: SortOrder
+    balance?: SortOrder
+    suspended?: SortOrder
+    identityUpdatedAt?: SortOrder
+    deletedAt?: SortOrder
+    paddleCustomerId?: SortOrder
+    byok?: SortOrder
+    useOwnKeys?: SortOrder
+    geminiCipher?: SortOrder
+    routerCipher?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type BillingAccountSumOrderByAggregateInput = {
+    balance?: SortOrder
+  }
+
+  export type BillingAccountRelationFilter = {
+    is?: BillingAccountWhereInput
+    isNot?: BillingAccountWhereInput
+  }
+
+  export type CreditEntryCountOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    amount?: SortOrder
+    reason?: SortOrder
+    reference?: SortOrder
+    actor?: SortOrder
+    pending?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type CreditEntryAvgOrderByAggregateInput = {
+    amount?: SortOrder
+  }
+
+  export type CreditEntryMaxOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    amount?: SortOrder
+    reason?: SortOrder
+    reference?: SortOrder
+    actor?: SortOrder
+    pending?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type CreditEntryMinOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    amount?: SortOrder
+    reason?: SortOrder
+    reference?: SortOrder
+    actor?: SortOrder
+    pending?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type CreditEntrySumOrderByAggregateInput = {
+    amount?: SortOrder
+  }
+
+  export type BillingCheckoutUserIdPlanCompoundUniqueInput = {
+    userId: string
+    plan: string
+  }
+
+  export type BillingCheckoutCountOrderByAggregateInput = {
+    userId?: SortOrder
+    plan?: SortOrder
+    nonce?: SortOrder
+    expiresAt?: SortOrder
+    transactionId?: SortOrder
+    priceId?: SortOrder
+    credits?: SortOrder
+  }
+
+  export type BillingCheckoutAvgOrderByAggregateInput = {
+    credits?: SortOrder
+  }
+
+  export type BillingCheckoutMaxOrderByAggregateInput = {
+    userId?: SortOrder
+    plan?: SortOrder
+    nonce?: SortOrder
+    expiresAt?: SortOrder
+    transactionId?: SortOrder
+    priceId?: SortOrder
+    credits?: SortOrder
+  }
+
+  export type BillingCheckoutMinOrderByAggregateInput = {
+    userId?: SortOrder
+    plan?: SortOrder
+    nonce?: SortOrder
+    expiresAt?: SortOrder
+    transactionId?: SortOrder
+    priceId?: SortOrder
+    credits?: SortOrder
+  }
+
+  export type BillingCheckoutSumOrderByAggregateInput = {
+    credits?: SortOrder
+  }
+
+  export type BillingPaymentCountOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    priceId?: SortOrder
+    subscription?: SortOrder
+    plan?: SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    credits?: SortOrder
+    refunded?: SortOrder
+    disputed?: SortOrder
+    reversed?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type BillingPaymentAvgOrderByAggregateInput = {
+    amount?: SortOrder
+    credits?: SortOrder
+    refunded?: SortOrder
+  }
+
+  export type BillingPaymentMaxOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    priceId?: SortOrder
+    subscription?: SortOrder
+    plan?: SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    credits?: SortOrder
+    refunded?: SortOrder
+    disputed?: SortOrder
+    reversed?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type BillingPaymentMinOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    priceId?: SortOrder
+    subscription?: SortOrder
+    plan?: SortOrder
+    amount?: SortOrder
+    currency?: SortOrder
+    credits?: SortOrder
+    refunded?: SortOrder
+    disputed?: SortOrder
+    reversed?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type BillingPaymentSumOrderByAggregateInput = {
+    amount?: SortOrder
+    credits?: SortOrder
+    refunded?: SortOrder
+  }
+
   export type QuizCreatetagsInput = {
     set: string[]
   }
@@ -25317,6 +30865,174 @@ export namespace Prisma {
     upsert?: HomeworkAttemptUpsertWithoutAnswersInput
     connect?: HomeworkAttemptWhereUniqueInput
     update?: XOR<XOR<HomeworkAttemptUpdateToOneWithWhereWithoutAnswersInput, HomeworkAttemptUpdateWithoutAnswersInput>, HomeworkAttemptUncheckedUpdateWithoutAnswersInput>
+  }
+
+  export type CreditEntryCreateNestedManyWithoutAccountInput = {
+    create?: XOR<CreditEntryCreateWithoutAccountInput, CreditEntryUncheckedCreateWithoutAccountInput> | CreditEntryCreateWithoutAccountInput[] | CreditEntryUncheckedCreateWithoutAccountInput[]
+    connectOrCreate?: CreditEntryCreateOrConnectWithoutAccountInput | CreditEntryCreateOrConnectWithoutAccountInput[]
+    createMany?: CreditEntryCreateManyAccountInputEnvelope
+    connect?: CreditEntryWhereUniqueInput | CreditEntryWhereUniqueInput[]
+  }
+
+  export type BillingPaymentCreateNestedManyWithoutAccountInput = {
+    create?: XOR<BillingPaymentCreateWithoutAccountInput, BillingPaymentUncheckedCreateWithoutAccountInput> | BillingPaymentCreateWithoutAccountInput[] | BillingPaymentUncheckedCreateWithoutAccountInput[]
+    connectOrCreate?: BillingPaymentCreateOrConnectWithoutAccountInput | BillingPaymentCreateOrConnectWithoutAccountInput[]
+    createMany?: BillingPaymentCreateManyAccountInputEnvelope
+    connect?: BillingPaymentWhereUniqueInput | BillingPaymentWhereUniqueInput[]
+  }
+
+  export type BillingCheckoutCreateNestedManyWithoutAccountInput = {
+    create?: XOR<BillingCheckoutCreateWithoutAccountInput, BillingCheckoutUncheckedCreateWithoutAccountInput> | BillingCheckoutCreateWithoutAccountInput[] | BillingCheckoutUncheckedCreateWithoutAccountInput[]
+    connectOrCreate?: BillingCheckoutCreateOrConnectWithoutAccountInput | BillingCheckoutCreateOrConnectWithoutAccountInput[]
+    createMany?: BillingCheckoutCreateManyAccountInputEnvelope
+    connect?: BillingCheckoutWhereUniqueInput | BillingCheckoutWhereUniqueInput[]
+  }
+
+  export type CreditEntryUncheckedCreateNestedManyWithoutAccountInput = {
+    create?: XOR<CreditEntryCreateWithoutAccountInput, CreditEntryUncheckedCreateWithoutAccountInput> | CreditEntryCreateWithoutAccountInput[] | CreditEntryUncheckedCreateWithoutAccountInput[]
+    connectOrCreate?: CreditEntryCreateOrConnectWithoutAccountInput | CreditEntryCreateOrConnectWithoutAccountInput[]
+    createMany?: CreditEntryCreateManyAccountInputEnvelope
+    connect?: CreditEntryWhereUniqueInput | CreditEntryWhereUniqueInput[]
+  }
+
+  export type BillingPaymentUncheckedCreateNestedManyWithoutAccountInput = {
+    create?: XOR<BillingPaymentCreateWithoutAccountInput, BillingPaymentUncheckedCreateWithoutAccountInput> | BillingPaymentCreateWithoutAccountInput[] | BillingPaymentUncheckedCreateWithoutAccountInput[]
+    connectOrCreate?: BillingPaymentCreateOrConnectWithoutAccountInput | BillingPaymentCreateOrConnectWithoutAccountInput[]
+    createMany?: BillingPaymentCreateManyAccountInputEnvelope
+    connect?: BillingPaymentWhereUniqueInput | BillingPaymentWhereUniqueInput[]
+  }
+
+  export type BillingCheckoutUncheckedCreateNestedManyWithoutAccountInput = {
+    create?: XOR<BillingCheckoutCreateWithoutAccountInput, BillingCheckoutUncheckedCreateWithoutAccountInput> | BillingCheckoutCreateWithoutAccountInput[] | BillingCheckoutUncheckedCreateWithoutAccountInput[]
+    connectOrCreate?: BillingCheckoutCreateOrConnectWithoutAccountInput | BillingCheckoutCreateOrConnectWithoutAccountInput[]
+    createMany?: BillingCheckoutCreateManyAccountInputEnvelope
+    connect?: BillingCheckoutWhereUniqueInput | BillingCheckoutWhereUniqueInput[]
+  }
+
+  export type CreditEntryUpdateManyWithoutAccountNestedInput = {
+    create?: XOR<CreditEntryCreateWithoutAccountInput, CreditEntryUncheckedCreateWithoutAccountInput> | CreditEntryCreateWithoutAccountInput[] | CreditEntryUncheckedCreateWithoutAccountInput[]
+    connectOrCreate?: CreditEntryCreateOrConnectWithoutAccountInput | CreditEntryCreateOrConnectWithoutAccountInput[]
+    upsert?: CreditEntryUpsertWithWhereUniqueWithoutAccountInput | CreditEntryUpsertWithWhereUniqueWithoutAccountInput[]
+    createMany?: CreditEntryCreateManyAccountInputEnvelope
+    set?: CreditEntryWhereUniqueInput | CreditEntryWhereUniqueInput[]
+    disconnect?: CreditEntryWhereUniqueInput | CreditEntryWhereUniqueInput[]
+    delete?: CreditEntryWhereUniqueInput | CreditEntryWhereUniqueInput[]
+    connect?: CreditEntryWhereUniqueInput | CreditEntryWhereUniqueInput[]
+    update?: CreditEntryUpdateWithWhereUniqueWithoutAccountInput | CreditEntryUpdateWithWhereUniqueWithoutAccountInput[]
+    updateMany?: CreditEntryUpdateManyWithWhereWithoutAccountInput | CreditEntryUpdateManyWithWhereWithoutAccountInput[]
+    deleteMany?: CreditEntryScalarWhereInput | CreditEntryScalarWhereInput[]
+  }
+
+  export type BillingPaymentUpdateManyWithoutAccountNestedInput = {
+    create?: XOR<BillingPaymentCreateWithoutAccountInput, BillingPaymentUncheckedCreateWithoutAccountInput> | BillingPaymentCreateWithoutAccountInput[] | BillingPaymentUncheckedCreateWithoutAccountInput[]
+    connectOrCreate?: BillingPaymentCreateOrConnectWithoutAccountInput | BillingPaymentCreateOrConnectWithoutAccountInput[]
+    upsert?: BillingPaymentUpsertWithWhereUniqueWithoutAccountInput | BillingPaymentUpsertWithWhereUniqueWithoutAccountInput[]
+    createMany?: BillingPaymentCreateManyAccountInputEnvelope
+    set?: BillingPaymentWhereUniqueInput | BillingPaymentWhereUniqueInput[]
+    disconnect?: BillingPaymentWhereUniqueInput | BillingPaymentWhereUniqueInput[]
+    delete?: BillingPaymentWhereUniqueInput | BillingPaymentWhereUniqueInput[]
+    connect?: BillingPaymentWhereUniqueInput | BillingPaymentWhereUniqueInput[]
+    update?: BillingPaymentUpdateWithWhereUniqueWithoutAccountInput | BillingPaymentUpdateWithWhereUniqueWithoutAccountInput[]
+    updateMany?: BillingPaymentUpdateManyWithWhereWithoutAccountInput | BillingPaymentUpdateManyWithWhereWithoutAccountInput[]
+    deleteMany?: BillingPaymentScalarWhereInput | BillingPaymentScalarWhereInput[]
+  }
+
+  export type BillingCheckoutUpdateManyWithoutAccountNestedInput = {
+    create?: XOR<BillingCheckoutCreateWithoutAccountInput, BillingCheckoutUncheckedCreateWithoutAccountInput> | BillingCheckoutCreateWithoutAccountInput[] | BillingCheckoutUncheckedCreateWithoutAccountInput[]
+    connectOrCreate?: BillingCheckoutCreateOrConnectWithoutAccountInput | BillingCheckoutCreateOrConnectWithoutAccountInput[]
+    upsert?: BillingCheckoutUpsertWithWhereUniqueWithoutAccountInput | BillingCheckoutUpsertWithWhereUniqueWithoutAccountInput[]
+    createMany?: BillingCheckoutCreateManyAccountInputEnvelope
+    set?: BillingCheckoutWhereUniqueInput | BillingCheckoutWhereUniqueInput[]
+    disconnect?: BillingCheckoutWhereUniqueInput | BillingCheckoutWhereUniqueInput[]
+    delete?: BillingCheckoutWhereUniqueInput | BillingCheckoutWhereUniqueInput[]
+    connect?: BillingCheckoutWhereUniqueInput | BillingCheckoutWhereUniqueInput[]
+    update?: BillingCheckoutUpdateWithWhereUniqueWithoutAccountInput | BillingCheckoutUpdateWithWhereUniqueWithoutAccountInput[]
+    updateMany?: BillingCheckoutUpdateManyWithWhereWithoutAccountInput | BillingCheckoutUpdateManyWithWhereWithoutAccountInput[]
+    deleteMany?: BillingCheckoutScalarWhereInput | BillingCheckoutScalarWhereInput[]
+  }
+
+  export type CreditEntryUncheckedUpdateManyWithoutAccountNestedInput = {
+    create?: XOR<CreditEntryCreateWithoutAccountInput, CreditEntryUncheckedCreateWithoutAccountInput> | CreditEntryCreateWithoutAccountInput[] | CreditEntryUncheckedCreateWithoutAccountInput[]
+    connectOrCreate?: CreditEntryCreateOrConnectWithoutAccountInput | CreditEntryCreateOrConnectWithoutAccountInput[]
+    upsert?: CreditEntryUpsertWithWhereUniqueWithoutAccountInput | CreditEntryUpsertWithWhereUniqueWithoutAccountInput[]
+    createMany?: CreditEntryCreateManyAccountInputEnvelope
+    set?: CreditEntryWhereUniqueInput | CreditEntryWhereUniqueInput[]
+    disconnect?: CreditEntryWhereUniqueInput | CreditEntryWhereUniqueInput[]
+    delete?: CreditEntryWhereUniqueInput | CreditEntryWhereUniqueInput[]
+    connect?: CreditEntryWhereUniqueInput | CreditEntryWhereUniqueInput[]
+    update?: CreditEntryUpdateWithWhereUniqueWithoutAccountInput | CreditEntryUpdateWithWhereUniqueWithoutAccountInput[]
+    updateMany?: CreditEntryUpdateManyWithWhereWithoutAccountInput | CreditEntryUpdateManyWithWhereWithoutAccountInput[]
+    deleteMany?: CreditEntryScalarWhereInput | CreditEntryScalarWhereInput[]
+  }
+
+  export type BillingPaymentUncheckedUpdateManyWithoutAccountNestedInput = {
+    create?: XOR<BillingPaymentCreateWithoutAccountInput, BillingPaymentUncheckedCreateWithoutAccountInput> | BillingPaymentCreateWithoutAccountInput[] | BillingPaymentUncheckedCreateWithoutAccountInput[]
+    connectOrCreate?: BillingPaymentCreateOrConnectWithoutAccountInput | BillingPaymentCreateOrConnectWithoutAccountInput[]
+    upsert?: BillingPaymentUpsertWithWhereUniqueWithoutAccountInput | BillingPaymentUpsertWithWhereUniqueWithoutAccountInput[]
+    createMany?: BillingPaymentCreateManyAccountInputEnvelope
+    set?: BillingPaymentWhereUniqueInput | BillingPaymentWhereUniqueInput[]
+    disconnect?: BillingPaymentWhereUniqueInput | BillingPaymentWhereUniqueInput[]
+    delete?: BillingPaymentWhereUniqueInput | BillingPaymentWhereUniqueInput[]
+    connect?: BillingPaymentWhereUniqueInput | BillingPaymentWhereUniqueInput[]
+    update?: BillingPaymentUpdateWithWhereUniqueWithoutAccountInput | BillingPaymentUpdateWithWhereUniqueWithoutAccountInput[]
+    updateMany?: BillingPaymentUpdateManyWithWhereWithoutAccountInput | BillingPaymentUpdateManyWithWhereWithoutAccountInput[]
+    deleteMany?: BillingPaymentScalarWhereInput | BillingPaymentScalarWhereInput[]
+  }
+
+  export type BillingCheckoutUncheckedUpdateManyWithoutAccountNestedInput = {
+    create?: XOR<BillingCheckoutCreateWithoutAccountInput, BillingCheckoutUncheckedCreateWithoutAccountInput> | BillingCheckoutCreateWithoutAccountInput[] | BillingCheckoutUncheckedCreateWithoutAccountInput[]
+    connectOrCreate?: BillingCheckoutCreateOrConnectWithoutAccountInput | BillingCheckoutCreateOrConnectWithoutAccountInput[]
+    upsert?: BillingCheckoutUpsertWithWhereUniqueWithoutAccountInput | BillingCheckoutUpsertWithWhereUniqueWithoutAccountInput[]
+    createMany?: BillingCheckoutCreateManyAccountInputEnvelope
+    set?: BillingCheckoutWhereUniqueInput | BillingCheckoutWhereUniqueInput[]
+    disconnect?: BillingCheckoutWhereUniqueInput | BillingCheckoutWhereUniqueInput[]
+    delete?: BillingCheckoutWhereUniqueInput | BillingCheckoutWhereUniqueInput[]
+    connect?: BillingCheckoutWhereUniqueInput | BillingCheckoutWhereUniqueInput[]
+    update?: BillingCheckoutUpdateWithWhereUniqueWithoutAccountInput | BillingCheckoutUpdateWithWhereUniqueWithoutAccountInput[]
+    updateMany?: BillingCheckoutUpdateManyWithWhereWithoutAccountInput | BillingCheckoutUpdateManyWithWhereWithoutAccountInput[]
+    deleteMany?: BillingCheckoutScalarWhereInput | BillingCheckoutScalarWhereInput[]
+  }
+
+  export type BillingAccountCreateNestedOneWithoutEntriesInput = {
+    create?: XOR<BillingAccountCreateWithoutEntriesInput, BillingAccountUncheckedCreateWithoutEntriesInput>
+    connectOrCreate?: BillingAccountCreateOrConnectWithoutEntriesInput
+    connect?: BillingAccountWhereUniqueInput
+  }
+
+  export type BillingAccountUpdateOneRequiredWithoutEntriesNestedInput = {
+    create?: XOR<BillingAccountCreateWithoutEntriesInput, BillingAccountUncheckedCreateWithoutEntriesInput>
+    connectOrCreate?: BillingAccountCreateOrConnectWithoutEntriesInput
+    upsert?: BillingAccountUpsertWithoutEntriesInput
+    connect?: BillingAccountWhereUniqueInput
+    update?: XOR<XOR<BillingAccountUpdateToOneWithWhereWithoutEntriesInput, BillingAccountUpdateWithoutEntriesInput>, BillingAccountUncheckedUpdateWithoutEntriesInput>
+  }
+
+  export type BillingAccountCreateNestedOneWithoutCheckoutsInput = {
+    create?: XOR<BillingAccountCreateWithoutCheckoutsInput, BillingAccountUncheckedCreateWithoutCheckoutsInput>
+    connectOrCreate?: BillingAccountCreateOrConnectWithoutCheckoutsInput
+    connect?: BillingAccountWhereUniqueInput
+  }
+
+  export type BillingAccountUpdateOneRequiredWithoutCheckoutsNestedInput = {
+    create?: XOR<BillingAccountCreateWithoutCheckoutsInput, BillingAccountUncheckedCreateWithoutCheckoutsInput>
+    connectOrCreate?: BillingAccountCreateOrConnectWithoutCheckoutsInput
+    upsert?: BillingAccountUpsertWithoutCheckoutsInput
+    connect?: BillingAccountWhereUniqueInput
+    update?: XOR<XOR<BillingAccountUpdateToOneWithWhereWithoutCheckoutsInput, BillingAccountUpdateWithoutCheckoutsInput>, BillingAccountUncheckedUpdateWithoutCheckoutsInput>
+  }
+
+  export type BillingAccountCreateNestedOneWithoutPaymentsInput = {
+    create?: XOR<BillingAccountCreateWithoutPaymentsInput, BillingAccountUncheckedCreateWithoutPaymentsInput>
+    connectOrCreate?: BillingAccountCreateOrConnectWithoutPaymentsInput
+    connect?: BillingAccountWhereUniqueInput
+  }
+
+  export type BillingAccountUpdateOneRequiredWithoutPaymentsNestedInput = {
+    create?: XOR<BillingAccountCreateWithoutPaymentsInput, BillingAccountUncheckedCreateWithoutPaymentsInput>
+    connectOrCreate?: BillingAccountCreateOrConnectWithoutPaymentsInput
+    upsert?: BillingAccountUpsertWithoutPaymentsInput
+    connect?: BillingAccountWhereUniqueInput
+    update?: XOR<XOR<BillingAccountUpdateToOneWithWhereWithoutPaymentsInput, BillingAccountUpdateWithoutPaymentsInput>, BillingAccountUncheckedUpdateWithoutPaymentsInput>
   }
 
   export type NestedStringFilter<$PrismaModel = never> = {
@@ -27682,6 +33398,447 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type CreditEntryCreateWithoutAccountInput = {
+    id?: string
+    amount: number
+    reason: string
+    reference?: string | null
+    actor?: string | null
+    pending?: boolean
+    createdAt?: Date | string
+  }
+
+  export type CreditEntryUncheckedCreateWithoutAccountInput = {
+    id?: string
+    amount: number
+    reason: string
+    reference?: string | null
+    actor?: string | null
+    pending?: boolean
+    createdAt?: Date | string
+  }
+
+  export type CreditEntryCreateOrConnectWithoutAccountInput = {
+    where: CreditEntryWhereUniqueInput
+    create: XOR<CreditEntryCreateWithoutAccountInput, CreditEntryUncheckedCreateWithoutAccountInput>
+  }
+
+  export type CreditEntryCreateManyAccountInputEnvelope = {
+    data: CreditEntryCreateManyAccountInput | CreditEntryCreateManyAccountInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type BillingPaymentCreateWithoutAccountInput = {
+    id: string
+    priceId: string
+    subscription?: string | null
+    plan: string
+    amount: number
+    currency: string
+    credits: number
+    refunded?: number
+    disputed?: boolean
+    reversed?: boolean
+    createdAt?: Date | string
+  }
+
+  export type BillingPaymentUncheckedCreateWithoutAccountInput = {
+    id: string
+    priceId: string
+    subscription?: string | null
+    plan: string
+    amount: number
+    currency: string
+    credits: number
+    refunded?: number
+    disputed?: boolean
+    reversed?: boolean
+    createdAt?: Date | string
+  }
+
+  export type BillingPaymentCreateOrConnectWithoutAccountInput = {
+    where: BillingPaymentWhereUniqueInput
+    create: XOR<BillingPaymentCreateWithoutAccountInput, BillingPaymentUncheckedCreateWithoutAccountInput>
+  }
+
+  export type BillingPaymentCreateManyAccountInputEnvelope = {
+    data: BillingPaymentCreateManyAccountInput | BillingPaymentCreateManyAccountInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type BillingCheckoutCreateWithoutAccountInput = {
+    plan: string
+    nonce: string
+    expiresAt: Date | string
+    transactionId?: string | null
+    priceId: string
+    credits: number
+  }
+
+  export type BillingCheckoutUncheckedCreateWithoutAccountInput = {
+    plan: string
+    nonce: string
+    expiresAt: Date | string
+    transactionId?: string | null
+    priceId: string
+    credits: number
+  }
+
+  export type BillingCheckoutCreateOrConnectWithoutAccountInput = {
+    where: BillingCheckoutWhereUniqueInput
+    create: XOR<BillingCheckoutCreateWithoutAccountInput, BillingCheckoutUncheckedCreateWithoutAccountInput>
+  }
+
+  export type BillingCheckoutCreateManyAccountInputEnvelope = {
+    data: BillingCheckoutCreateManyAccountInput | BillingCheckoutCreateManyAccountInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type CreditEntryUpsertWithWhereUniqueWithoutAccountInput = {
+    where: CreditEntryWhereUniqueInput
+    update: XOR<CreditEntryUpdateWithoutAccountInput, CreditEntryUncheckedUpdateWithoutAccountInput>
+    create: XOR<CreditEntryCreateWithoutAccountInput, CreditEntryUncheckedCreateWithoutAccountInput>
+  }
+
+  export type CreditEntryUpdateWithWhereUniqueWithoutAccountInput = {
+    where: CreditEntryWhereUniqueInput
+    data: XOR<CreditEntryUpdateWithoutAccountInput, CreditEntryUncheckedUpdateWithoutAccountInput>
+  }
+
+  export type CreditEntryUpdateManyWithWhereWithoutAccountInput = {
+    where: CreditEntryScalarWhereInput
+    data: XOR<CreditEntryUpdateManyMutationInput, CreditEntryUncheckedUpdateManyWithoutAccountInput>
+  }
+
+  export type CreditEntryScalarWhereInput = {
+    AND?: CreditEntryScalarWhereInput | CreditEntryScalarWhereInput[]
+    OR?: CreditEntryScalarWhereInput[]
+    NOT?: CreditEntryScalarWhereInput | CreditEntryScalarWhereInput[]
+    id?: StringFilter<"CreditEntry"> | string
+    userId?: StringFilter<"CreditEntry"> | string
+    amount?: IntFilter<"CreditEntry"> | number
+    reason?: StringFilter<"CreditEntry"> | string
+    reference?: StringNullableFilter<"CreditEntry"> | string | null
+    actor?: StringNullableFilter<"CreditEntry"> | string | null
+    pending?: BoolFilter<"CreditEntry"> | boolean
+    createdAt?: DateTimeFilter<"CreditEntry"> | Date | string
+  }
+
+  export type BillingPaymentUpsertWithWhereUniqueWithoutAccountInput = {
+    where: BillingPaymentWhereUniqueInput
+    update: XOR<BillingPaymentUpdateWithoutAccountInput, BillingPaymentUncheckedUpdateWithoutAccountInput>
+    create: XOR<BillingPaymentCreateWithoutAccountInput, BillingPaymentUncheckedCreateWithoutAccountInput>
+  }
+
+  export type BillingPaymentUpdateWithWhereUniqueWithoutAccountInput = {
+    where: BillingPaymentWhereUniqueInput
+    data: XOR<BillingPaymentUpdateWithoutAccountInput, BillingPaymentUncheckedUpdateWithoutAccountInput>
+  }
+
+  export type BillingPaymentUpdateManyWithWhereWithoutAccountInput = {
+    where: BillingPaymentScalarWhereInput
+    data: XOR<BillingPaymentUpdateManyMutationInput, BillingPaymentUncheckedUpdateManyWithoutAccountInput>
+  }
+
+  export type BillingPaymentScalarWhereInput = {
+    AND?: BillingPaymentScalarWhereInput | BillingPaymentScalarWhereInput[]
+    OR?: BillingPaymentScalarWhereInput[]
+    NOT?: BillingPaymentScalarWhereInput | BillingPaymentScalarWhereInput[]
+    id?: StringFilter<"BillingPayment"> | string
+    userId?: StringFilter<"BillingPayment"> | string
+    priceId?: StringFilter<"BillingPayment"> | string
+    subscription?: StringNullableFilter<"BillingPayment"> | string | null
+    plan?: StringFilter<"BillingPayment"> | string
+    amount?: IntFilter<"BillingPayment"> | number
+    currency?: StringFilter<"BillingPayment"> | string
+    credits?: IntFilter<"BillingPayment"> | number
+    refunded?: IntFilter<"BillingPayment"> | number
+    disputed?: BoolFilter<"BillingPayment"> | boolean
+    reversed?: BoolFilter<"BillingPayment"> | boolean
+    createdAt?: DateTimeFilter<"BillingPayment"> | Date | string
+  }
+
+  export type BillingCheckoutUpsertWithWhereUniqueWithoutAccountInput = {
+    where: BillingCheckoutWhereUniqueInput
+    update: XOR<BillingCheckoutUpdateWithoutAccountInput, BillingCheckoutUncheckedUpdateWithoutAccountInput>
+    create: XOR<BillingCheckoutCreateWithoutAccountInput, BillingCheckoutUncheckedCreateWithoutAccountInput>
+  }
+
+  export type BillingCheckoutUpdateWithWhereUniqueWithoutAccountInput = {
+    where: BillingCheckoutWhereUniqueInput
+    data: XOR<BillingCheckoutUpdateWithoutAccountInput, BillingCheckoutUncheckedUpdateWithoutAccountInput>
+  }
+
+  export type BillingCheckoutUpdateManyWithWhereWithoutAccountInput = {
+    where: BillingCheckoutScalarWhereInput
+    data: XOR<BillingCheckoutUpdateManyMutationInput, BillingCheckoutUncheckedUpdateManyWithoutAccountInput>
+  }
+
+  export type BillingCheckoutScalarWhereInput = {
+    AND?: BillingCheckoutScalarWhereInput | BillingCheckoutScalarWhereInput[]
+    OR?: BillingCheckoutScalarWhereInput[]
+    NOT?: BillingCheckoutScalarWhereInput | BillingCheckoutScalarWhereInput[]
+    userId?: StringFilter<"BillingCheckout"> | string
+    plan?: StringFilter<"BillingCheckout"> | string
+    nonce?: StringFilter<"BillingCheckout"> | string
+    expiresAt?: DateTimeFilter<"BillingCheckout"> | Date | string
+    transactionId?: StringNullableFilter<"BillingCheckout"> | string | null
+    priceId?: StringFilter<"BillingCheckout"> | string
+    credits?: IntFilter<"BillingCheckout"> | number
+  }
+
+  export type BillingAccountCreateWithoutEntriesInput = {
+    userId: string
+    email?: string | null
+    balance?: number
+    suspended?: boolean
+    identityUpdatedAt?: Date | string | null
+    deletedAt?: Date | string | null
+    paddleCustomerId?: string | null
+    byok?: boolean
+    useOwnKeys?: boolean
+    geminiCipher?: string | null
+    routerCipher?: string | null
+    createdAt?: Date | string
+    payments?: BillingPaymentCreateNestedManyWithoutAccountInput
+    checkouts?: BillingCheckoutCreateNestedManyWithoutAccountInput
+  }
+
+  export type BillingAccountUncheckedCreateWithoutEntriesInput = {
+    userId: string
+    email?: string | null
+    balance?: number
+    suspended?: boolean
+    identityUpdatedAt?: Date | string | null
+    deletedAt?: Date | string | null
+    paddleCustomerId?: string | null
+    byok?: boolean
+    useOwnKeys?: boolean
+    geminiCipher?: string | null
+    routerCipher?: string | null
+    createdAt?: Date | string
+    payments?: BillingPaymentUncheckedCreateNestedManyWithoutAccountInput
+    checkouts?: BillingCheckoutUncheckedCreateNestedManyWithoutAccountInput
+  }
+
+  export type BillingAccountCreateOrConnectWithoutEntriesInput = {
+    where: BillingAccountWhereUniqueInput
+    create: XOR<BillingAccountCreateWithoutEntriesInput, BillingAccountUncheckedCreateWithoutEntriesInput>
+  }
+
+  export type BillingAccountUpsertWithoutEntriesInput = {
+    update: XOR<BillingAccountUpdateWithoutEntriesInput, BillingAccountUncheckedUpdateWithoutEntriesInput>
+    create: XOR<BillingAccountCreateWithoutEntriesInput, BillingAccountUncheckedCreateWithoutEntriesInput>
+    where?: BillingAccountWhereInput
+  }
+
+  export type BillingAccountUpdateToOneWithWhereWithoutEntriesInput = {
+    where?: BillingAccountWhereInput
+    data: XOR<BillingAccountUpdateWithoutEntriesInput, BillingAccountUncheckedUpdateWithoutEntriesInput>
+  }
+
+  export type BillingAccountUpdateWithoutEntriesInput = {
+    userId?: StringFieldUpdateOperationsInput | string
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    balance?: IntFieldUpdateOperationsInput | number
+    suspended?: BoolFieldUpdateOperationsInput | boolean
+    identityUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    paddleCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    byok?: BoolFieldUpdateOperationsInput | boolean
+    useOwnKeys?: BoolFieldUpdateOperationsInput | boolean
+    geminiCipher?: NullableStringFieldUpdateOperationsInput | string | null
+    routerCipher?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    payments?: BillingPaymentUpdateManyWithoutAccountNestedInput
+    checkouts?: BillingCheckoutUpdateManyWithoutAccountNestedInput
+  }
+
+  export type BillingAccountUncheckedUpdateWithoutEntriesInput = {
+    userId?: StringFieldUpdateOperationsInput | string
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    balance?: IntFieldUpdateOperationsInput | number
+    suspended?: BoolFieldUpdateOperationsInput | boolean
+    identityUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    paddleCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    byok?: BoolFieldUpdateOperationsInput | boolean
+    useOwnKeys?: BoolFieldUpdateOperationsInput | boolean
+    geminiCipher?: NullableStringFieldUpdateOperationsInput | string | null
+    routerCipher?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    payments?: BillingPaymentUncheckedUpdateManyWithoutAccountNestedInput
+    checkouts?: BillingCheckoutUncheckedUpdateManyWithoutAccountNestedInput
+  }
+
+  export type BillingAccountCreateWithoutCheckoutsInput = {
+    userId: string
+    email?: string | null
+    balance?: number
+    suspended?: boolean
+    identityUpdatedAt?: Date | string | null
+    deletedAt?: Date | string | null
+    paddleCustomerId?: string | null
+    byok?: boolean
+    useOwnKeys?: boolean
+    geminiCipher?: string | null
+    routerCipher?: string | null
+    createdAt?: Date | string
+    entries?: CreditEntryCreateNestedManyWithoutAccountInput
+    payments?: BillingPaymentCreateNestedManyWithoutAccountInput
+  }
+
+  export type BillingAccountUncheckedCreateWithoutCheckoutsInput = {
+    userId: string
+    email?: string | null
+    balance?: number
+    suspended?: boolean
+    identityUpdatedAt?: Date | string | null
+    deletedAt?: Date | string | null
+    paddleCustomerId?: string | null
+    byok?: boolean
+    useOwnKeys?: boolean
+    geminiCipher?: string | null
+    routerCipher?: string | null
+    createdAt?: Date | string
+    entries?: CreditEntryUncheckedCreateNestedManyWithoutAccountInput
+    payments?: BillingPaymentUncheckedCreateNestedManyWithoutAccountInput
+  }
+
+  export type BillingAccountCreateOrConnectWithoutCheckoutsInput = {
+    where: BillingAccountWhereUniqueInput
+    create: XOR<BillingAccountCreateWithoutCheckoutsInput, BillingAccountUncheckedCreateWithoutCheckoutsInput>
+  }
+
+  export type BillingAccountUpsertWithoutCheckoutsInput = {
+    update: XOR<BillingAccountUpdateWithoutCheckoutsInput, BillingAccountUncheckedUpdateWithoutCheckoutsInput>
+    create: XOR<BillingAccountCreateWithoutCheckoutsInput, BillingAccountUncheckedCreateWithoutCheckoutsInput>
+    where?: BillingAccountWhereInput
+  }
+
+  export type BillingAccountUpdateToOneWithWhereWithoutCheckoutsInput = {
+    where?: BillingAccountWhereInput
+    data: XOR<BillingAccountUpdateWithoutCheckoutsInput, BillingAccountUncheckedUpdateWithoutCheckoutsInput>
+  }
+
+  export type BillingAccountUpdateWithoutCheckoutsInput = {
+    userId?: StringFieldUpdateOperationsInput | string
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    balance?: IntFieldUpdateOperationsInput | number
+    suspended?: BoolFieldUpdateOperationsInput | boolean
+    identityUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    paddleCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    byok?: BoolFieldUpdateOperationsInput | boolean
+    useOwnKeys?: BoolFieldUpdateOperationsInput | boolean
+    geminiCipher?: NullableStringFieldUpdateOperationsInput | string | null
+    routerCipher?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    entries?: CreditEntryUpdateManyWithoutAccountNestedInput
+    payments?: BillingPaymentUpdateManyWithoutAccountNestedInput
+  }
+
+  export type BillingAccountUncheckedUpdateWithoutCheckoutsInput = {
+    userId?: StringFieldUpdateOperationsInput | string
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    balance?: IntFieldUpdateOperationsInput | number
+    suspended?: BoolFieldUpdateOperationsInput | boolean
+    identityUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    paddleCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    byok?: BoolFieldUpdateOperationsInput | boolean
+    useOwnKeys?: BoolFieldUpdateOperationsInput | boolean
+    geminiCipher?: NullableStringFieldUpdateOperationsInput | string | null
+    routerCipher?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    entries?: CreditEntryUncheckedUpdateManyWithoutAccountNestedInput
+    payments?: BillingPaymentUncheckedUpdateManyWithoutAccountNestedInput
+  }
+
+  export type BillingAccountCreateWithoutPaymentsInput = {
+    userId: string
+    email?: string | null
+    balance?: number
+    suspended?: boolean
+    identityUpdatedAt?: Date | string | null
+    deletedAt?: Date | string | null
+    paddleCustomerId?: string | null
+    byok?: boolean
+    useOwnKeys?: boolean
+    geminiCipher?: string | null
+    routerCipher?: string | null
+    createdAt?: Date | string
+    entries?: CreditEntryCreateNestedManyWithoutAccountInput
+    checkouts?: BillingCheckoutCreateNestedManyWithoutAccountInput
+  }
+
+  export type BillingAccountUncheckedCreateWithoutPaymentsInput = {
+    userId: string
+    email?: string | null
+    balance?: number
+    suspended?: boolean
+    identityUpdatedAt?: Date | string | null
+    deletedAt?: Date | string | null
+    paddleCustomerId?: string | null
+    byok?: boolean
+    useOwnKeys?: boolean
+    geminiCipher?: string | null
+    routerCipher?: string | null
+    createdAt?: Date | string
+    entries?: CreditEntryUncheckedCreateNestedManyWithoutAccountInput
+    checkouts?: BillingCheckoutUncheckedCreateNestedManyWithoutAccountInput
+  }
+
+  export type BillingAccountCreateOrConnectWithoutPaymentsInput = {
+    where: BillingAccountWhereUniqueInput
+    create: XOR<BillingAccountCreateWithoutPaymentsInput, BillingAccountUncheckedCreateWithoutPaymentsInput>
+  }
+
+  export type BillingAccountUpsertWithoutPaymentsInput = {
+    update: XOR<BillingAccountUpdateWithoutPaymentsInput, BillingAccountUncheckedUpdateWithoutPaymentsInput>
+    create: XOR<BillingAccountCreateWithoutPaymentsInput, BillingAccountUncheckedCreateWithoutPaymentsInput>
+    where?: BillingAccountWhereInput
+  }
+
+  export type BillingAccountUpdateToOneWithWhereWithoutPaymentsInput = {
+    where?: BillingAccountWhereInput
+    data: XOR<BillingAccountUpdateWithoutPaymentsInput, BillingAccountUncheckedUpdateWithoutPaymentsInput>
+  }
+
+  export type BillingAccountUpdateWithoutPaymentsInput = {
+    userId?: StringFieldUpdateOperationsInput | string
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    balance?: IntFieldUpdateOperationsInput | number
+    suspended?: BoolFieldUpdateOperationsInput | boolean
+    identityUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    paddleCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    byok?: BoolFieldUpdateOperationsInput | boolean
+    useOwnKeys?: BoolFieldUpdateOperationsInput | boolean
+    geminiCipher?: NullableStringFieldUpdateOperationsInput | string | null
+    routerCipher?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    entries?: CreditEntryUpdateManyWithoutAccountNestedInput
+    checkouts?: BillingCheckoutUpdateManyWithoutAccountNestedInput
+  }
+
+  export type BillingAccountUncheckedUpdateWithoutPaymentsInput = {
+    userId?: StringFieldUpdateOperationsInput | string
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    balance?: IntFieldUpdateOperationsInput | number
+    suspended?: BoolFieldUpdateOperationsInput | boolean
+    identityUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    paddleCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    byok?: BoolFieldUpdateOperationsInput | boolean
+    useOwnKeys?: BoolFieldUpdateOperationsInput | boolean
+    geminiCipher?: NullableStringFieldUpdateOperationsInput | string | null
+    routerCipher?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    entries?: CreditEntryUncheckedUpdateManyWithoutAccountNestedInput
+    checkouts?: BillingCheckoutUncheckedUpdateManyWithoutAccountNestedInput
+  }
+
   export type QuestionCreateManyQuizInput = {
     id?: string
     question: string
@@ -28120,6 +34277,138 @@ export namespace Prisma {
     order?: IntFieldUpdateOperationsInput | number
   }
 
+  export type CreditEntryCreateManyAccountInput = {
+    id?: string
+    amount: number
+    reason: string
+    reference?: string | null
+    actor?: string | null
+    pending?: boolean
+    createdAt?: Date | string
+  }
+
+  export type BillingPaymentCreateManyAccountInput = {
+    id: string
+    priceId: string
+    subscription?: string | null
+    plan: string
+    amount: number
+    currency: string
+    credits: number
+    refunded?: number
+    disputed?: boolean
+    reversed?: boolean
+    createdAt?: Date | string
+  }
+
+  export type BillingCheckoutCreateManyAccountInput = {
+    plan: string
+    nonce: string
+    expiresAt: Date | string
+    transactionId?: string | null
+    priceId: string
+    credits: number
+  }
+
+  export type CreditEntryUpdateWithoutAccountInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    amount?: IntFieldUpdateOperationsInput | number
+    reason?: StringFieldUpdateOperationsInput | string
+    reference?: NullableStringFieldUpdateOperationsInput | string | null
+    actor?: NullableStringFieldUpdateOperationsInput | string | null
+    pending?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CreditEntryUncheckedUpdateWithoutAccountInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    amount?: IntFieldUpdateOperationsInput | number
+    reason?: StringFieldUpdateOperationsInput | string
+    reference?: NullableStringFieldUpdateOperationsInput | string | null
+    actor?: NullableStringFieldUpdateOperationsInput | string | null
+    pending?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CreditEntryUncheckedUpdateManyWithoutAccountInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    amount?: IntFieldUpdateOperationsInput | number
+    reason?: StringFieldUpdateOperationsInput | string
+    reference?: NullableStringFieldUpdateOperationsInput | string | null
+    actor?: NullableStringFieldUpdateOperationsInput | string | null
+    pending?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type BillingPaymentUpdateWithoutAccountInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    priceId?: StringFieldUpdateOperationsInput | string
+    subscription?: NullableStringFieldUpdateOperationsInput | string | null
+    plan?: StringFieldUpdateOperationsInput | string
+    amount?: IntFieldUpdateOperationsInput | number
+    currency?: StringFieldUpdateOperationsInput | string
+    credits?: IntFieldUpdateOperationsInput | number
+    refunded?: IntFieldUpdateOperationsInput | number
+    disputed?: BoolFieldUpdateOperationsInput | boolean
+    reversed?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type BillingPaymentUncheckedUpdateWithoutAccountInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    priceId?: StringFieldUpdateOperationsInput | string
+    subscription?: NullableStringFieldUpdateOperationsInput | string | null
+    plan?: StringFieldUpdateOperationsInput | string
+    amount?: IntFieldUpdateOperationsInput | number
+    currency?: StringFieldUpdateOperationsInput | string
+    credits?: IntFieldUpdateOperationsInput | number
+    refunded?: IntFieldUpdateOperationsInput | number
+    disputed?: BoolFieldUpdateOperationsInput | boolean
+    reversed?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type BillingPaymentUncheckedUpdateManyWithoutAccountInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    priceId?: StringFieldUpdateOperationsInput | string
+    subscription?: NullableStringFieldUpdateOperationsInput | string | null
+    plan?: StringFieldUpdateOperationsInput | string
+    amount?: IntFieldUpdateOperationsInput | number
+    currency?: StringFieldUpdateOperationsInput | string
+    credits?: IntFieldUpdateOperationsInput | number
+    refunded?: IntFieldUpdateOperationsInput | number
+    disputed?: BoolFieldUpdateOperationsInput | boolean
+    reversed?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type BillingCheckoutUpdateWithoutAccountInput = {
+    plan?: StringFieldUpdateOperationsInput | string
+    nonce?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    transactionId?: NullableStringFieldUpdateOperationsInput | string | null
+    priceId?: StringFieldUpdateOperationsInput | string
+    credits?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type BillingCheckoutUncheckedUpdateWithoutAccountInput = {
+    plan?: StringFieldUpdateOperationsInput | string
+    nonce?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    transactionId?: NullableStringFieldUpdateOperationsInput | string | null
+    priceId?: StringFieldUpdateOperationsInput | string
+    credits?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type BillingCheckoutUncheckedUpdateManyWithoutAccountInput = {
+    plan?: StringFieldUpdateOperationsInput | string
+    nonce?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    transactionId?: NullableStringFieldUpdateOperationsInput | string | null
+    priceId?: StringFieldUpdateOperationsInput | string
+    credits?: IntFieldUpdateOperationsInput | number
+  }
+
 
 
   /**
@@ -28149,6 +34438,10 @@ export namespace Prisma {
      * @deprecated Use HomeworkAttemptCountOutputTypeDefaultArgs instead
      */
     export type HomeworkAttemptCountOutputTypeArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = HomeworkAttemptCountOutputTypeDefaultArgs<ExtArgs>
+    /**
+     * @deprecated Use BillingAccountCountOutputTypeDefaultArgs instead
+     */
+    export type BillingAccountCountOutputTypeArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = BillingAccountCountOutputTypeDefaultArgs<ExtArgs>
     /**
      * @deprecated Use QuizDefaultArgs instead
      */
@@ -28217,6 +34510,22 @@ export namespace Prisma {
      * @deprecated Use HomeworkAnswerDefaultArgs instead
      */
     export type HomeworkAnswerArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = HomeworkAnswerDefaultArgs<ExtArgs>
+    /**
+     * @deprecated Use BillingAccountDefaultArgs instead
+     */
+    export type BillingAccountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = BillingAccountDefaultArgs<ExtArgs>
+    /**
+     * @deprecated Use CreditEntryDefaultArgs instead
+     */
+    export type CreditEntryArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = CreditEntryDefaultArgs<ExtArgs>
+    /**
+     * @deprecated Use BillingCheckoutDefaultArgs instead
+     */
+    export type BillingCheckoutArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = BillingCheckoutDefaultArgs<ExtArgs>
+    /**
+     * @deprecated Use BillingPaymentDefaultArgs instead
+     */
+    export type BillingPaymentArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = BillingPaymentDefaultArgs<ExtArgs>
 
   /**
    * Batch Payload for updateMany & deleteMany & createMany

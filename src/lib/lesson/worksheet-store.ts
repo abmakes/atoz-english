@@ -1,6 +1,7 @@
 import { PrismaClient } from '../../../prisma/app/generated/prisma/client'
 import { prisma } from '@/lib/prisma'
 import type { WorksheetItem } from '@/lib/lesson/assess'
+import { normalizeStoredItems } from '@/lib/lesson/worksheet-editor'
 import type { WorksheetRunReport } from '@/lib/lesson/worksheet-generation'
 
 /**
@@ -144,14 +145,14 @@ export async function saveWorksheetSheet(input: {
   await prisma.$executeRawUnsafe(
     `INSERT INTO "WorksheetSheet"
       ("id", "authorId", "title", "level", "grammar", "source", "items", "createdAt", "updatedAt")
-     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, NOW(), NOW())`,
+     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, NOW() AT TIME ZONE 'UTC', NOW() AT TIME ZONE 'UTC')`,
     id,
     input.authorId,
     input.title.slice(0, 200),
     input.level,
     input.grammar.slice(0, 500),
     input.source.slice(0, 4000),
-    JSON.stringify(input.items)
+    JSON.stringify(normalizeStoredItems(input.items))
   )
   return id
 }
@@ -173,16 +174,43 @@ export async function readWorksheetSheet(authorId: string, id: string): Promise<
     id,
     authorId
   )
-  return rows[0] ?? null
+  const row = rows[0]
+  if (!row) return null
+  return { ...row, items: normalizeStoredItems(row.items) }
 }
 
-export async function updateWorksheetSheet(authorId: string, id: string, items: WorksheetItem[]): Promise<boolean> {
+export type WorksheetSheetUpdate =
+  | { ok: true; updatedAt: Date }
+  | { ok: false; reason: 'missing' }
+  | { ok: false; reason: 'stale'; updatedAt: Date }
+
+/**
+ * Compare the version atomically. The database column is a UTC timestamp
+ * without time zone, while Prisma binds Date parameters as timestamptz.
+ */
+export async function updateWorksheetSheet(
+  authorId: string,
+  id: string,
+  items: WorksheetItem[],
+  expectedUpdatedAt: string
+): Promise<WorksheetSheetUpdate> {
   await ensureWorksheetTables()
-  const count = await prisma.$executeRawUnsafe(
-    `UPDATE "WorksheetSheet" SET "items" = $3::jsonb, "updatedAt" = NOW() WHERE "id" = $1 AND "authorId" = $2`,
+  const payload = JSON.stringify(normalizeStoredItems(items))
+  const rows = await prisma.$queryRawUnsafe<Array<{ updatedAt: Date }>>(
+    `UPDATE "WorksheetSheet" SET "items" = $3::jsonb, "updatedAt" = GREATEST(NOW() AT TIME ZONE 'UTC', "updatedAt" + INTERVAL '1 millisecond')
+     WHERE "id" = $1 AND "authorId" = $2 AND "updatedAt" = $4::timestamptz AT TIME ZONE 'UTC'
+     RETURNING "updatedAt"`,
     id,
     authorId,
-    JSON.stringify(items)
+    payload,
+    new Date(expectedUpdatedAt)
   )
-  return count > 0
+  if (rows.length > 0) return { ok: true, updatedAt: asDate(rows[0].updatedAt) }
+  const current = await readWorksheetSheet(authorId, id)
+  if (!current) return { ok: false, reason: 'missing' }
+  return { ok: false, reason: 'stale', updatedAt: asDate(current.updatedAt) }
+}
+
+function asDate(value: Date | string): Date {
+  return value instanceof Date ? value : new Date(value)
 }

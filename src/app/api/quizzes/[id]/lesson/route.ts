@@ -4,23 +4,30 @@ import { Prisma } from '../../../../../../prisma/app/generated/prisma/client'
 import { requireAuth, isUnauthorized } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { finishWorksheetSentence } from '@/lib/lesson/assess'
+import { readWorksheetSectionStyle, worksheetSectionStyleSchema } from '@/lib/lesson/worksheet-style'
 import { ensureLessonKitTable } from '@/lib/lesson/lesson-kit-table'
 import { studentThoughtPath } from '@/lib/lesson/thought-assignment'
 
 const worksheetActivitySchema = z.enum(['gap', 'question', 'choice', 'rewrite', 'circle', 'matching', 'practice'])
+const verificationSchema = z.enum(['checked', 'review', 'unchecked', 'open']).optional()
 
 const worksheetItemSchema = z.object({
   questionId: z.string().optional(),
   line: z.string().trim().min(1).max(500),
   imageUrl: z.string().nullable().optional(),
-  choices: z.array(z.string().max(120)).max(4),
+  choices: z.array(z.string().max(200)).max(4),
   activity: worksheetActivitySchema.optional(),
   exercise: z.string().max(80).optional(),
   instruction: z.string().max(200).optional(),
   bank: z.string().max(60).optional(),
-  answer: z.string().max(200).optional(),
+  answer: z.string().max(500).optional(),
   example: z.boolean().optional(),
   warning: z.string().max(300).optional(),
+  verification: verificationSchema,
+  accepted: z.boolean().optional(),
+  sectionId: z.string().max(80).optional(),
+  sectionStyle: worksheetSectionStyleSchema.optional(),
+  task: z.enum(['jumbled', 'cues']).optional(),
   held: z.boolean().optional(),
 })
 
@@ -50,9 +57,14 @@ const storedWorksheetSchema = z.object({
   exercise: z.string().max(80).optional(),
   instruction: z.string().max(200).optional(),
   bank: z.string().max(60).optional(),
-  answer: z.string().max(200).optional(),
+  answer: z.string().max(500).optional(),
   example: z.boolean().optional(),
   warning: z.string().max(300).optional(),
+  verification: verificationSchema,
+  accepted: z.boolean().optional(),
+  sectionId: z.string().max(80).optional(),
+  sectionStyle: z.unknown().optional(),
+  task: z.enum(['jumbled', 'cues']).optional(),
   held: z.boolean().optional(),
 })
 
@@ -77,6 +89,11 @@ function readWorksheetItems(value: unknown) {
     answer: item.answer,
     example: item.example,
     warning: item.warning,
+    verification: item.verification,
+    accepted: item.accepted,
+    sectionId: item.sectionId,
+    sectionStyle: readWorksheetSectionStyle(item.sectionStyle),
+    task: item.task,
     held: item.held,
   }))
 }

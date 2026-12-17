@@ -15,10 +15,11 @@ const detectionSchema = z.object({
  * default placement the teacher can drag into place.
  */
 export async function detectMouthPlacement(image: {
+  apiKey: string;
   mimeType: string;
   base64: string;
 }): Promise<MouthPlacement> {
-  const apiKey = process.env.GEMINI_QUIZ_API_KEY;
+  const apiKey = image.apiKey;
   if (!apiKey) return DEFAULT_MOUTH;
 
   try {
@@ -34,7 +35,7 @@ Return ONLY JSON: {"found": true|false, "x": 0-1, "y": 0-1, "width": 0-1}
 - If no character face is visible, return {"found": false}`,
       },
       { inlineData: { mimeType: image.mimeType, data: image.base64 } },
-    ]);
+    ], { timeout: 8000 });
 
     const raw = (await result.response)
       .text()
@@ -55,8 +56,7 @@ Return ONLY JSON: {"found": true|false, "x": 0-1, "y": 0-1, "width": 0-1}
       // Exaggerate a little: the fun mouths should be bigger than the drawn one.
       scale: Math.min(0.4, Math.max(0.08, (detection.width ?? 0.1) * 1.6)),
     };
-  } catch (error) {
-    console.warn('Mouth detection failed; using default placement', error);
+  } catch {
     return DEFAULT_MOUTH;
   }
 }

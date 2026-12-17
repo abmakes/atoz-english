@@ -11,6 +11,8 @@ import {
 } from '@/lib/images/pasted-question-image'
 
 interface PasteQuestionImageButtonProps {
+  /** Let a parent confirm sharing before uploading the original file. */
+  onFileSelected?: (file: File) => void
   searchTerm?: string
   className?: string
   /** `zone` is the large paste target inside the image picker. */
@@ -25,6 +27,7 @@ export default function PasteQuestionImageButton({
   className,
   appearance = 'button',
   label = 'Paste image',
+  onFileSelected,
   onSaved,
 }: PasteQuestionImageButtonProps) {
   const { addToast } = useCustomToast()
@@ -33,6 +36,11 @@ export default function PasteQuestionImageButton({
 
   const store = useCallback(
     async (file: File) => {
+      if (onFileSelected) {
+        setListening(false)
+        onFileSelected(file)
+        return
+      }
       setSaving(true)
       setListening(false)
       try {
@@ -53,7 +61,7 @@ export default function PasteQuestionImageButton({
         setSaving(false)
       }
     },
-    [addToast, onSaved, searchTerm]
+    [addToast, onFileSelected, onSaved, searchTerm]
   )
 
   useEffect(() => {

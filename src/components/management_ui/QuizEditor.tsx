@@ -973,7 +973,7 @@ export default function QuizEditor({ mode, quizId, resumeDraftId, creationMethod
   // ============================================================================
   
   return (
-    <div className='flex flex-col h-[calc(100vh-120px)] px-2 lg:px-6'>
+    <div className='flex flex-col h-[calc(100vh-120px)] px-2 pt-6 lg:px-6 lg:pt-8'>
       <div className="container h-full w-full mx-auto flex flex-col items-center">
         
         {/* ========================================================================
@@ -1126,7 +1126,7 @@ export default function QuizEditor({ mode, quizId, resumeDraftId, creationMethod
               <div className="flex w-full items-stretch justify-center gap-2">
                 <Button
                   variant="outline"
-                  className="flex h-9 min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap border border-[--border-dark] bg-[--background] px-3 text-sm font-semibold text-[--text-color] shadow-[3px_3px_0px_0px_var(--border-dark)] transition-all duration-300 hover:border-[--border-dark] hover:bg-teal-50 lg:h-12 lg:flex-none lg:gap-2 lg:px-6 lg:text-lg lg:shadow-[4px_4px_0px_0px_var(--border-dark)] lg:hover:scale-105 lg:hover:shadow-[4px_6px_0px_0px_var(--border-dark)]"
+                  className="flex h-9 min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap border border-[--border-dark] bg-[--background] px-3 text-sm font-semibold text-[--text-color] shadow-[3px_3px_0px_0px_var(--border-dark)] transition-all duration-300 hover:border-[--border-dark] hover:bg-[#e6f6ff] lg:h-12 lg:flex-none lg:gap-2 lg:px-6 lg:text-lg lg:shadow-[4px_4px_0px_0px_var(--border-dark)] lg:hover:scale-105 lg:hover:shadow-[4px_6px_0px_0px_var(--border-dark)]"
                   onClick={() => setCreationStep('setup')}
                 >
                   <ArrowLeft className="-mt-0.5 h-4 w-4 shrink-0 lg:h-5 lg:w-5" /> Edit Info

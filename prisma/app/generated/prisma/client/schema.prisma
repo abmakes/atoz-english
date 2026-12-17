@@ -364,3 +364,71 @@ model HomeworkAnswer {
   @@index([attemptId, questionId])
   @@index([attemptId, order])
 }
+
+// One account per Clerk identity. CreditEntry is the audit trail for balance.
+model BillingAccount {
+  userId            String            @id
+  email             String?
+  balance           Int               @default(0)
+  suspended         Boolean           @default(false)
+  identityUpdatedAt DateTime?
+  deletedAt         DateTime?
+  paddleCustomerId  String?           @unique
+  byok              Boolean           @default(false)
+  useOwnKeys        Boolean           @default(false)
+  geminiCipher      String?
+  routerCipher      String?
+  createdAt         DateTime          @default(now())
+  entries           CreditEntry[]
+  payments          BillingPayment[]
+  checkouts         BillingCheckout[]
+
+  @@index([createdAt])
+}
+
+model CreditEntry {
+  id        String         @id @default(cuid())
+  userId    String
+  account   BillingAccount @relation(fields: [userId], references: [userId])
+  amount    Int
+  reason    String
+  reference String?        @unique
+  actor     String?
+  pending   Boolean        @default(false)
+  createdAt DateTime       @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model BillingCheckout {
+  userId        String
+  account       BillingAccount @relation(fields: [userId], references: [userId])
+  plan          String
+  nonce         String         @unique
+  expiresAt     DateTime
+  transactionId String?        @unique
+  priceId       String
+  credits       Int
+
+  @@id([userId, plan])
+}
+
+model BillingPayment {
+  id           String         @id
+  userId       String
+  account      BillingAccount @relation(fields: [userId], references: [userId])
+  priceId      String
+  subscription String?
+  plan         String
+  amount       Int
+  currency     String
+  credits      Int
+  refunded     Int            @default(0)
+  disputed     Boolean        @default(false)
+  reversed     Boolean        @default(false)
+  createdAt    DateTime       @default(now())
+
+  @@index([userId, createdAt])
+  @@index([subscription])
+  @@index([createdAt])
+}

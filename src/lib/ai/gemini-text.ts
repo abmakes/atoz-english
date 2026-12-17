@@ -1,14 +1,17 @@
-import { GoogleGenerativeAI } from '@google/generative-ai'
+import { GoogleGenerativeAI, type Part } from '@google/generative-ai'
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_QUIZ_API_KEY ?? '')
-
-/** Same Gemini text call used by quiz generation and the lesson check. */
-export async function generateText(prompt: string): Promise<string> {
-  if (!process.env.GEMINI_QUIZ_API_KEY) {
-    throw new Error('GEMINI_QUIZ_API_KEY is not configured')
+// Never include raw SDK errors in logs, worksheet reports or HTTP responses.
+export async function generateText(apiKey: string, prompt: string | Part[]): Promise<string> {
+  if (typeof prompt === 'string' && prompt.length > 100_000) throw new Error('Prompt too long')
+  try {
+    const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({
+      model: 'gemini-2.5-flash-lite',
+      generationConfig: { maxOutputTokens: 8192 },
+    })
+    const result = await model.generateContent(prompt, { timeout: 40_000 })
+    return result.response.text()
+  } catch (error) {
+    const status = error instanceof Error && 'status' in error ? error.status : undefined
+    throw Object.assign(new Error('Gemini request failed. Check your provider settings and try again.'), { status })
   }
-
-  const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash-lite' })
-  const result = await model.generateContent(prompt)
-  return (await result.response).text()
 }

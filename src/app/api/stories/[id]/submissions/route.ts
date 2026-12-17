@@ -33,7 +33,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
           .sort((a, b) => a.panelOrder - b.panelOrder)
           .map((recording) => ({
             panelOrder: recording.panelOrder,
-            audioUrl: recording.audioUrl,
+            audioUrl: `/api/story-session/${story.shareToken}/submissions/${submission.id}/audio/${recording.panelOrder}`,
             mimeType: recording.mimeType,
             durationMs: recording.durationMs,
             envelope: recording.envelope,

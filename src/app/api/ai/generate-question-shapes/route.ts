@@ -1,4 +1,5 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { withCredits } from '@/lib/billing/meter'
+import { generateText } from '@/lib/ai/gemini-text';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAuth, isUnauthorized } from '@/lib/auth';
@@ -14,23 +15,11 @@ import {
 } from '@/lib/ai/question-shapes';
 import { QuestionType } from '@/types/question_types';
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_QUIZ_API_KEY ?? '');
-
 const requestSchema = generationBriefSchema.extend({
   questionType: z.nativeEnum(QuestionType),
   language: z.literal('English').optional(),
   tags: z.array(z.string().trim().min(1)).max(12).optional(),
 });
-
-async function generateText(prompt: string): Promise<string> {
-  if (!process.env.GEMINI_QUIZ_API_KEY) {
-    throw new Error('GEMINI_QUIZ_API_KEY is not configured');
-  }
-
-  const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash-lite' });
-  const result = await model.generateContent(prompt);
-  return (await result.response).text();
-}
 
 export async function POST(request: NextRequest) {
   try {
@@ -59,16 +48,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const brief: GenerationBrief = briefFromRequest(input);
-    const shapes = finalizeShapeSample(
-      parseGeneratedShapes(await generateText(createQuestionShapePrompt(brief))),
-      brief.modelSentence
-    );
+    return await withCredits(authResult.userId, 'Question examples', async ({ gemini }) => {
+      const brief: GenerationBrief = briefFromRequest(input);
+      const shapes = finalizeShapeSample(
+        parseGeneratedShapes(await generateText(gemini, createQuestionShapePrompt(brief))),
+        brief.modelSentence
+      );
 
-    return NextResponse.json({
-      success: true,
-      shapes,
-    });
+      return NextResponse.json({
+        success: true,
+        shapes,
+      });
+    })
   } catch (error) {
     if (error instanceof z.ZodError || error instanceof SyntaxError) {
       console.error('Failed to parse question shapes:', error);

@@ -1,5 +1,6 @@
 "use client";
 
+import BillingLink from './BillingLink';
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
@@ -7,6 +8,7 @@ import { SignInButton, SignUpButton, UserButton, SignedIn, SignedOut } from '@cl
 import { usePathname } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
 import { useIsClerkActive } from '@/components/auth/ClerkActiveProvider';
+import { cn } from '@/lib/utils';
 
 function ClerkAuthControls({ mobile = false }: { mobile?: boolean }) {
   if (mobile) {
@@ -25,6 +27,7 @@ function ClerkAuthControls({ mobile = false }: { mobile?: boolean }) {
           </SignUpButton>
         </SignedOut>
         <SignedIn>
+          <Link href="/billing" className="grandstander py-2 text-blue-700">Credits & billing</Link>
           <div className="flex justify-center">
             <UserButton
               appearance={{
@@ -54,6 +57,7 @@ function ClerkAuthControls({ mobile = false }: { mobile?: boolean }) {
         </SignUpButton>
       </SignedOut>
       <SignedIn>
+        <BillingLink />
         <UserButton
           appearance={{
             elements: {
@@ -66,7 +70,13 @@ function ClerkAuthControls({ mobile = false }: { mobile?: boolean }) {
   );
 }
 
-export default function Navigation() {
+export default function Navigation({
+  leading,
+  className,
+}: {
+  leading?: React.ReactNode
+  className?: string
+} = {}) {
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const clerkActive = useIsClerkActive();
@@ -83,10 +93,13 @@ export default function Navigation() {
   }
 
   return (
-    <nav className="sticky top-0 h-14 w-full z-30 bg-white/50 backdrop-blur-sm flex items-center justify-between px-6">
-      <Link href="/" className="flex items-center w-44">
-        <h1 className="text-4xl font-bold grandstander text-[#114257] p-2">PlaytoZ</h1>
-      </Link>
+    <nav className={cn('sticky top-0 h-14 w-full z-30 bg-white/50 backdrop-blur-sm flex items-center justify-between px-6', className)}>
+      <div className="flex min-w-0 items-center">
+        {leading}
+        <Link href="/" className="flex items-center w-44">
+          <h1 className="text-4xl font-bold grandstander text-[#114257] p-2">PlaytoZ</h1>
+        </Link>
+      </div>
 
       <div className="hidden lg:flex gap-6 h-full items-center grandstander">
         <Link href="/games" className="text-[--text-color] transition-colors hover:font-semibold">Games</Link>
@@ -122,7 +135,7 @@ export default function Navigation() {
       </div>
 
       {isMobileMenuOpen && (
-        <div className="absolute top-14 left-0 right-0 bg-white/95 backdrop-blur-sm border-t border-gray-200 shadow-lg lg:hidden">
+        <div className={cn('absolute top-14 left-0 right-0 bg-white/95 backdrop-blur-sm border-t border-gray-200 shadow-lg lg:hidden', className)}>
           <div className="flex flex-col p-4 space-y-4">
             <Link
               href="/games"

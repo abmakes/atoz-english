@@ -334,6 +334,57 @@ exports.Prisma.HomeworkAnswerScalarFieldEnum = {
   order: 'order'
 };
 
+exports.Prisma.BillingAccountScalarFieldEnum = {
+  userId: 'userId',
+  email: 'email',
+  balance: 'balance',
+  suspended: 'suspended',
+  identityUpdatedAt: 'identityUpdatedAt',
+  deletedAt: 'deletedAt',
+  paddleCustomerId: 'paddleCustomerId',
+  byok: 'byok',
+  useOwnKeys: 'useOwnKeys',
+  geminiCipher: 'geminiCipher',
+  routerCipher: 'routerCipher',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.CreditEntryScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  amount: 'amount',
+  reason: 'reason',
+  reference: 'reference',
+  actor: 'actor',
+  pending: 'pending',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.BillingCheckoutScalarFieldEnum = {
+  userId: 'userId',
+  plan: 'plan',
+  nonce: 'nonce',
+  expiresAt: 'expiresAt',
+  transactionId: 'transactionId',
+  priceId: 'priceId',
+  credits: 'credits'
+};
+
+exports.Prisma.BillingPaymentScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  priceId: 'priceId',
+  subscription: 'subscription',
+  plan: 'plan',
+  amount: 'amount',
+  currency: 'currency',
+  credits: 'credits',
+  refunded: 'refunded',
+  disputed: 'disputed',
+  reversed: 'reversed',
+  createdAt: 'createdAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -431,7 +482,11 @@ exports.Prisma.ModelName = {
   ThoughtSubmission: 'ThoughtSubmission',
   HomeworkAssignment: 'HomeworkAssignment',
   HomeworkAttempt: 'HomeworkAttempt',
-  HomeworkAnswer: 'HomeworkAnswer'
+  HomeworkAnswer: 'HomeworkAnswer',
+  BillingAccount: 'BillingAccount',
+  CreditEntry: 'CreditEntry',
+  BillingCheckout: 'BillingCheckout',
+  BillingPayment: 'BillingPayment'
 };
 
 /**

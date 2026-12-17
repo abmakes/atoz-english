@@ -9,7 +9,7 @@ Interactive educational quiz games built with **Next.js 15**, **React 19**, **Ty
 - **Teacher Tools** (`/tools`, signed-in): Story Creator, temporary Image curator, and other classroom helpers
 - Modular engine: `EventBus`, `RuleEngine`, `ScoringManager`, `TimerManager`, `PowerUpManager`, `AssetLoader`
 - Quiz CRUD with Zod-validated REST APIs and Prisma/PostgreSQL
-- Optional **Clerk** auth (UI + mutating API routes)
+- **Clerk** authentication, Paddle Billing, credit accounting, personal AI keys and account administration
 - AI question generation via Google Gemini
 - [Quiz creation from a chat agent](QUIZ_AGENT_SETUP.md)
 - Image search/caching (Pixabay → Vercel Blob)
@@ -23,7 +23,7 @@ Interactive educational quiz games built with **Next.js 15**, **React 19**, **Ty
 | Games | PixiJS 8, Howler |
 | State | Zustand (quiz selection), Pixi managers (gameplay) |
 | Database | Prisma → PostgreSQL (Neon-friendly) |
-| Auth | Clerk (optional via env) |
+| Auth | Clerk |
 | API | REST routes under `src/app/api/` |
 | Validation | Zod |
 | Tests | Vitest |
@@ -51,7 +51,9 @@ Requires **Node.js 22.23.4+** (24.22.1+ or 26.12.1+ also fine). Node 20 is end-o
    ```
 5. Open [http://localhost:3000](http://localhost:3000).
 
-Without Clerk keys, auth falls back to a local `"admin"` user so you can develop offline.
+See [Production assessment and billing setup](PRODUCTION.md) before deploying. Teachers need Clerk. For local development only, omit the Clerk keys and set `ALLOW_LOCAL_ADMIN=true` to use the legacy identity. This identity cannot access account administration or make purchases.
+
+Use `npm run check:production` to check deployment configuration without printing secrets.
 
 ## Scripts
 
