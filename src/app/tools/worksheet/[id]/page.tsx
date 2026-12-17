@@ -3,8 +3,9 @@
 import { use, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import ProtectedRoute from '@/components/auth/ProtectedRoute'
-import WorksheetPaper from '@/components/lesson/WorksheetPaper'
+import WorksheetStudio from '@/components/lesson/WorksheetStudio'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import type { WorksheetItem } from '@/lib/lesson/assess'
 import { printWorksheet } from '@/lib/lesson/print-worksheet'
 import { generateWithBilling } from '@/lib/billing/client'
@@ -16,17 +17,16 @@ import {
   itemRetryBody,
   loadSheet,
   normalizeStoredItems,
-  recordEdit,
   rejectFailed,
   rejectStale,
   savePhase,
   takeSave,
-  undoEdit,
   unresolvedCount,
   type SaveClock,
-  type UndoStack,
 } from '@/lib/lesson/worksheet-editor'
-import { Loader2, Printer } from 'lucide-react'
+import { useWorksheetHistory } from '@/components/lesson/useWorksheetHistory'
+import { ArrowLeft, Loader2 } from 'lucide-react'
+import { useWorksheetStyle } from '@/components/lesson/useWorksheetStyle'
 
 interface SheetPayload {
   title?: string
@@ -62,6 +62,13 @@ function phaseLabel(phase: ReturnType<typeof savePhase> | 'loading'): string {
 
 export default function WorksheetSheetPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
+  return <WorksheetEditor key={id} id={id} />
+}
+
+function WorksheetEditor({ id }: { id: string }) {
+  const preferences = useWorksheetStyle()
+  const [preview, setPreview] = useState(false)
+  const [regenerating, setRegenerating] = useState<number | null>(null)
   const [title, setTitle] = useState('Worksheet')
   const [items, setItems] = useState<WorksheetItem[]>([])
   const [ready, setReady] = useState(false)
@@ -69,13 +76,12 @@ export default function WorksheetSheetPage({ params }: { params: Promise<{ id: s
   const [withKey, setWithKey] = useState(false)
   const [busy, setBusy] = useState(false)
   const [phase, setPhase] = useState<ReturnType<typeof savePhase> | 'loading'>('loading')
-  const [canUndo, setCanUndo] = useState(false)
+  const { reset, record, step, canUndo, canRedo } = useWorksheetHistory()
   const [pending, setPending] = useState<'sheet' | 'key' | null>(null)
   const [acknowledged, setAcknowledged] = useState(false)
 
   const meta = useRef({ level: 'A1', title: 'Worksheet', grammar: '', source: '' })
   const clock = useRef<SaveClock | null>(null)
-  const history = useRef<UndoStack | null>(null)
   const flushing = useRef(false)
   const mounted = useRef(true)
   const sheetId = useRef(id)
@@ -83,7 +89,7 @@ export default function WorksheetSheetPage({ params }: { params: Promise<{ id: s
   sheetId.current = id
 
   const printable = items.filter(item => !item.held)
-  const printDisabled = busy || printable.length === 0 || phase === 'saving' || phase === 'pending'
+  const printDisabled = busy || preferences.loading || printable.length === 0 || phase === 'saving' || phase === 'pending'
 
   useEffect(() => {
     mounted.current = true
@@ -108,10 +114,9 @@ export default function WorksheetSheetPage({ params }: { params: Promise<{ id: s
           source: body.sheet.source || '',
         }
         clock.current = loadSheet(next, version)
-        history.current = { past: [], present: next }
+        reset(next)
         setTitle(meta.current.title)
         setItems(next)
-        setCanUndo(false)
         setPhase('saved')
         setReady(true)
       })
@@ -123,7 +128,7 @@ export default function WorksheetSheetPage({ params }: { params: Promise<{ id: s
     return () => {
       cancelled = true
     }
-  }, [id])
+  }, [id, reset])
 
   const show = (update: () => void) => {
     if (mounted.current && sheetId.current === id) update()
@@ -187,33 +192,22 @@ export default function WorksheetSheetPage({ params }: { params: Promise<{ id: s
   }
   flushRef.current = flush
 
-  const commitItems = (next: WorksheetItem[]) => {
-    if (!clock.current || !history.current) return
+  const showDraft = (next?: WorksheetItem[]) => {
+    if (!next || !mounted.current || !clock.current) return
     setAcknowledged(false)
     setPending(null)
-    history.current = recordEdit(history.current, next)
-    clock.current = changeDraft(clock.current, history.current.present)
-    setItems(history.current.present)
-    setCanUndo(history.current.past.length > 0)
+    clock.current = changeDraft(clock.current, next)
+    setItems(next)
     setPhase(savePhase(clock.current))
     void flush()
   }
 
-  const undo = () => {
-    if (!clock.current || !history.current) return
-    setAcknowledged(false)
-    setPending(null)
-    history.current = undoEdit(history.current)
-    clock.current = changeDraft(clock.current, history.current.present)
-    setItems(history.current.present)
-    setCanUndo(history.current.past.length > 0)
-    setPhase(savePhase(clock.current))
-    void flush()
-  }
+  const commitItems = (next: WorksheetItem[]) => showDraft(record(next))
 
   const replace = async (index: number) => {
     const item = clock.current?.draft[index]
-    if (!item) return
+    if (!item || busy) return
+    setRegenerating(index)
     setBusy(true)
     setError('')
     try {
@@ -241,6 +235,7 @@ export default function WorksheetSheetPage({ params }: { params: Promise<{ id: s
     } catch (replaceError) {
       setError(replaceError instanceof Error ? replaceError.message : 'Could not replace that line.')
     } finally {
+      setRegenerating(null)
       setBusy(false)
     }
   }
@@ -280,48 +275,52 @@ export default function WorksheetSheetPage({ params }: { params: Promise<{ id: s
     )
   }
 
+  if (!clock.current) return (
+    <ProtectedRoute>
+      <div className="mx-auto max-w-xl p-8">
+        <p role="alert" className="mb-3 text-red-700">{error || 'Could not open this worksheet.'}</p>
+        <Link className="underline" href="/tools/worksheet">Back to worksheets</Link>
+      </div>
+    </ProtectedRoute>
+  )
+
   const openCount = unresolvedCount(printable)
+  const append = (additional: WorksheetItem[]) => {
+    const draft = clock.current?.draft
+    if (!draft || !additional.length || !mounted.current) return
+    if (draft.length + additional.length > 40) throw new Error('This worksheet can hold up to 40 questions.')
+    commitItems([...draft, ...additional])
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>(`[data-ws-index="${draft.length}"]`)?.scrollIntoView({ block: 'center' })
+    })
+  }
 
   return (
     <ProtectedRoute>
-      <div className="print-page mx-auto max-w-3xl px-6 py-8">
-        <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
-          <Link href="/tools/worksheet" className="text-sm font-semibold underline">← Worksheets</Link>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm text-slate-600">{phaseLabel(phase)}</span>
-            <Button type="button" variant="outline" onClick={undo} disabled={!canUndo || busy}>Undo</Button>
-            {phase === 'error' ? (
-              <Button type="button" variant="outline" onClick={() => void flush()}>Try saving again</Button>
-            ) : null}
-            <Button type="button" variant="outline" onClick={() => requestPrint('key')} disabled={printDisabled}>Print with answer key</Button>
-            <Button type="button" onClick={() => requestPrint('sheet')} disabled={printDisabled} className="bg-violet-700 text-white">
-              <Printer className="mr-2 h-4 w-4" /> Print
-            </Button>
-          </div>
-        </div>
-        {error ? <p className="no-print mb-3 text-sm text-red-700">{error}</p> : null}
-        {pending !== null ? (
-          <div className="no-print mb-3 rounded border border-amber-300 bg-amber-50 p-3" role="dialog" aria-labelledby="worksheet-review-title">
-            <p id="worksheet-review-title" className="text-sm text-amber-950">
-              {openCount === 1 ? '1 line still needs a teacher check.' : `${openCount} lines still need a teacher check.`} Confirm you have reviewed {openCount === 1 ? 'it' : 'them'} before printing.
-            </p>
-            <div className="mt-2 flex gap-2">
-              <Button type="button" onClick={confirmPrint} disabled={printDisabled}>I have reviewed them</Button>
+      <WorksheetStudio title={title} items={items} withKey={withKey} regenerating={regenerating}
+          onReplace={index => void replace(index)} error={error}
+          add={{ sheetId: id, onAdd: append, disabled: phase !== 'saved' }} preferences={preferences} preview={preview} onPreview={setPreview}
+          canUndo={canUndo} canRedo={canRedo} onHistory={direction => showDraft(step(direction))}
+          onChange={commitItems} disabled={busy} printDisabled={printDisabled}
+          onPrint={key => requestPrint(key ? 'key' : 'sheet')}>
+          <Link href="/tools/worksheet" className="inline-flex items-center gap-1 rounded-full px-2 py-2 text-sm font-semibold hover:bg-sky-50">
+            <ArrowLeft size={16} /> Worksheets
+          </Link>
+          <span role="status" className="min-w-16 max-w-48 px-1 text-xs text-slate-600">{phaseLabel(phase)}</span>
+          {phase === 'error' && <Button type="button" variant="outline" onClick={() => void flush()}>Try saving again</Button>}
+      </WorksheetStudio>
+      <Dialog open={pending !== null} onOpenChange={open => { if (!open) setPending(null) }}>
+          <DialogContent className="no-print max-w-md">
+            <DialogTitle>Ready to print?</DialogTitle>
+            <DialogDescription>
+              {openCount === 1 ? '1 question still needs a teacher check.' : `${openCount} questions still need a teacher check.`} Check the answers and pictures before printing.
+            </DialogDescription>
+            <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setPending(null)}>Cancel</Button>
-            </div>
-          </div>
-        ) : null}
-        {items.length > 0 ? (
-          <WorksheetPaper
-            title={title}
-            items={items}
-            withKey={withKey}
-            busy={busy}
-            onReplace={(index) => void replace(index)}
-            onChange={commitItems}
-          />
-        ) : null}
-      </div>
+              <Button type="button" onClick={confirmPrint} disabled={printDisabled}>I have reviewed {openCount === 1 ? 'it' : 'them'}</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
     </ProtectedRoute>
   )
 }

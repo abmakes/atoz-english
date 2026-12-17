@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import Image from 'next/image';
+import { ImagePlus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -88,6 +89,10 @@ export default function WorksheetImagePicker({ query, imageUrl, onSelect, disabl
   return (
     <div role="group" aria-label="Worksheet image" className="space-y-2">
       <div className="flex items-center gap-2">
+        {imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={imageUrl} alt="" className="h-14 w-14 shrink-0 rounded-md border border-slate-200 bg-white object-contain" />
+        ) : null}
         <div className="flex flex-wrap gap-1">
           <Button
             type="button"
@@ -95,13 +100,15 @@ export default function WorksheetImagePicker({ query, imageUrl, onSelect, disabl
             variant="outline"
             disabled={disabled}
             aria-expanded={expanded}
+            aria-label={expanded ? 'Close pictures' : imageUrl ? 'Replace image' : 'Add image'}
             onClick={() => setExpanded(!expanded)}
           >
-            {expanded ? 'Close pictures' : imageUrl ? 'Replace image' : 'Add image'}
+            <ImagePlus size={15} aria-hidden />
+            {expanded ? 'Close' : imageUrl ? 'Replace' : 'Add image'}
           </Button>
           {imageUrl ? (
-            <Button type="button" size="sm" variant="ghost" disabled={disabled} onClick={() => onSelect(null)}>
-              Remove image
+            <Button type="button" size="sm" variant="ghost" disabled={disabled} aria-label="Remove image" onClick={() => onSelect(null)}>
+              <Trash2 size={15} aria-hidden />
             </Button>
           ) : null}
         </div>

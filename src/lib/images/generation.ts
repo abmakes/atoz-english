@@ -12,7 +12,7 @@ export const VOCABULARY_PROMPT_CREDIT_COST = 1;
 export const IMAGE_STYLES = {
   comedic: {
     label: 'Comedic cartoon',
-    description: 'Expressive, exaggerated shapes, playful expressions, springy black ink, and bright flat colors.',
+    description: 'Expressive, exaggerated shapes, playful expressions, lively outlines around the subjects, and bright flat colors.',
   },
   manga: {
     label: 'Manga comic',
@@ -54,21 +54,30 @@ type SheetPanelDrawing = {
   description: string;
 };
 
+const BORDERLESS_RULE = 'NO BLACK LINES BETWEEN IMAGES. Leave both vertical cuts and the horizontal cut completely unmarked. Even a single pixel of divider ink will spoil the crops. Use ink outlines only on the illustrated subjects. Never outline a square or the outer edge of the sheet.';
+const BORDERLESS_CHECK = 'Before returning the image, check all three cuts. Remove any black lines, faint strokes or separator bands. Each background must meet its neighbor directly, edge to edge.';
+
+// The curator also reopens prompts saved by earlier versions.
+export function withBorderlessCuts(prompt: string) {
+  if (prompt.startsWith(BORDERLESS_RULE)) return prompt;
+  return [BORDERLESS_RULE, prompt, BORDERLESS_CHECK].join('\n\n');
+}
+
 export function buildVocabularySheetPrompt(
   style: ImageGenerationRequest['style'],
   panels: SheetPanelDrawing[],
 ) {
   if (panels.length !== PANELS_PER_SHEET) throw new Error('Each sheet needs six panels.');
   const art = IMAGE_STYLES[style];
-  return [
-    `Generate exactly one ${SHEET_WIDTH} × ${SHEET_HEIGHT} px landscape image with six different ${SHEET_PANEL_SIZE} × ${SHEET_PANEL_SIZE} px square pictures in a flush 3-column × 2-row grid.`,
+  return withBorderlessCuts([
+    `Generate exactly one ${SHEET_WIDTH} × ${SHEET_HEIGHT} px landscape image with six different ${SHEET_PANEL_SIZE} × ${SHEET_PANEL_SIZE} px square pictures arranged in two rows of three on one borderless canvas.`,
     `Cut locations are x=${SHEET_PANEL_SIZE}, x=${2 * SHEET_PANEL_SIZE}, and y=${SHEET_PANEL_SIZE}. These are invisible crop coordinates only. Tiles must touch edge to edge with zero pixels of spacing. Do not draw any divider lines, borders, gutters, grid marks, inner or outer frames, or white, colored, or transparent separator strips. Carry each tile's own background right up to its edges so it meets the next tile at the exact cut. Keep subjects and important details inside their own tile. Use no numbers, captions, lettering, logos, or watermarks.`,
     `Use the same ${art.label.toLowerCase()} style throughout. ${art.description}`,
     'Draw the following panels in order, left to right across the top row, then left to right across the bottom row. Treat the sentences and vocabulary as drawing references only. Keep every panel legible for young English learners.',
     ...panels.map((panel, position) => panel.kind === 'standalone'
       ? `${position + 1}. Illustrate the word “${panel.caption}”. ${panel.description} Keep the main subject isolated on a transparent background if supported, or on pure white. Include any described gesture, expression, features, or small prop that helps show the meaning. Leave out scenery and unrelated objects.`
       : `${position + 1}. Scene for “${panel.caption}” ${panel.description} Show the action and spatial relationships clearly with a simple background.`),
-  ].join('\n\n');
+  ].join('\n\n'));
 }
 
 export function createDeterministicStandaloneSheets(input: ImageGenerationRequest): ImagePromptSheet[] {
@@ -95,6 +104,10 @@ export function createDeterministicStandaloneSheets(input: ImageGenerationReques
       panels: sheet.map(panel => ({ caption: panel.caption, tags: [panel.caption] })),
     };
   }));
+}
+
+export function worksheetPictureSheet(words: string[]) {
+  return createDeterministicStandaloneSheets({ words, sheets: 1, style: 'comedic', standalone: true })[0];
 }
 
 const planSchema = z.object({

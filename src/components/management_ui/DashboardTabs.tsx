@@ -1,10 +1,12 @@
 'use client'
 
-import { Bookmark, ClipboardList, FileCheck2, FilePenLine, Heart, Plus } from 'lucide-react'
-import { TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useEffect, useRef } from 'react'
+import Link from 'next/link'
+import { Bookmark, ClipboardList, FileCheck2, FilePenLine, Heart, House } from 'lucide-react'
+import { dashboardHref, type DashboardView } from '@/components/management_ui/dashboard-home'
 
 const sections = [
-  { id: 'create', label: 'Create', icon: Plus },
+  { id: 'home', label: 'Home', icon: House },
   { id: 'published', label: 'Published', icon: FileCheck2 },
   { id: 'drafts', label: 'Drafts', icon: FilePenLine },
   { id: 'liked', label: 'Liked', icon: Heart },
@@ -14,34 +16,71 @@ const sections = [
 
 type Counts = Record<'published' | 'drafts' | 'liked' | 'favorites', number | undefined>
 
-export default function DashboardTabs({ counts, loading = false }: { counts?: Counts; loading?: boolean }) {
+export default function DashboardTabs({
+  counts,
+  loading = false,
+  active = 'home',
+  onSelect,
+}: {
+  counts?: Counts
+  loading?: boolean
+  active?: DashboardView
+  onSelect?: (view: DashboardView) => void
+}) {
+  const activeRef = useRef<HTMLAnchorElement>(null)
+
+  useEffect(() => {
+    const link = activeRef.current
+    const scroller = link?.closest('nav')
+    if (!link || !scroller) return
+    const scrollerRect = scroller.getBoundingClientRect()
+    const linkRect = link.getBoundingClientRect()
+    if (linkRect.left < scrollerRect.left || linkRect.right > scrollerRect.right) {
+      scroller.scrollLeft += linkRect.left - scrollerRect.left - 8
+    }
+  }, [active])
+
   return (
-    <TabsList
-      aria-label="Teacher dashboard sections"
-      className="mb-5 grid h-auto w-full grid-cols-3 items-stretch gap-1.5 rounded-2xl border border-sky-200 bg-white/90 p-1.5 shadow-sm sm:grid-cols-6"
-    >
-      {sections.map(({ id, label, icon: Icon }) => {
-        const hasCount = id !== 'create' && id !== 'assignments'
-        const count = hasCount ? counts?.[id] : undefined
-        return (
-          <TabsTrigger
-            key={id}
-            value={id}
-            disabled={loading}
-            className="group min-h-14 flex-col gap-1 rounded-xl border border-slate-200 bg-white px-1 py-2 text-xs font-semibold text-[#114257] hover:border-sky-400 hover:bg-sky-50 focus-visible:ring-sky-600 disabled:opacity-100 data-[state=active]:border-[#114257] data-[state=active]:bg-[#114257] data-[state=active]:text-white sm:text-sm"
-          >
-            <span className="inline-flex min-h-5 items-center gap-1.5">
-              <Icon size={16} aria-hidden="true" />
+    <nav aria-label="Teacher dashboard sections" className="mb-5 overflow-x-auto">
+      <div className="flex w-max min-w-full gap-1 rounded-xl border border-slate-200 bg-white p-1">
+        {sections.map(({ id, label, icon: Icon }) => {
+          const hasCount = id === 'published' || id === 'drafts' || id === 'liked' || id === 'favorites'
+          const count = hasCount ? counts?.[id] : undefined
+          const selected = active === id
+          return (
+            <Link
+              key={id}
+              href={dashboardHref(id)}
+              ref={selected ? activeRef : undefined}
+              scroll={false}
+              aria-current={selected ? 'page' : undefined}
+              aria-disabled={loading || undefined}
+              tabIndex={loading ? -1 : undefined}
+              onClick={(event) => {
+                if (loading) {
+                  event.preventDefault()
+                  return
+                }
+                if (!onSelect) return
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+                event.preventDefault()
+                onSelect(id)
+              }}
+              className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#49C8FF] ${
+                loading ? 'pointer-events-none' : ''
+              } ${selected ? 'bg-[#114257] text-white' : 'text-[#114257] hover:bg-[#e6f6ff]'}`}
+            >
+              <Icon size={15} aria-hidden="true" />
+              <span>{label}</span>
               {hasCount && (
-                <span className="min-w-5 rounded-full bg-sky-100 px-1.5 py-0.5 text-center text-[11px] leading-none tabular-nums text-[#114257] group-data-[state=active]:bg-white/20 group-data-[state=active]:text-white">
-                  {count ?? <span aria-hidden="true">–</span>}
+                <span className={`min-w-5 rounded-full px-1.5 text-center text-[11px] tabular-nums ${selected ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'}`}>
+                  {count ?? '–'}
                 </span>
               )}
-            </span>
-            <span>{label}</span>
-          </TabsTrigger>
-        )
-      })}
-    </TabsList>
+            </Link>
+          )
+        })}
+      </div>
+    </nav>
   )
 }

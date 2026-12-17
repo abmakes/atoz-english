@@ -34,6 +34,21 @@ describe('stored image search route', () => {
     ));
   });
 
+  it('looks up six exact transport terms in one read without calling billing', async () => {
+    const response = await request('?word=Train&word=plane&word=motorbike&word=Ferry&word=taxi&word=Helicopter');
+    expect(response.status).toBe(200);
+    expect(queryRaw).toHaveBeenCalledTimes(1);
+    expect(queryRaw.mock.calls[0][0].values).toEqual(['train', 'plane', 'motorbike', 'ferry', 'taxi', 'helicopter']);
+    expect((await response.json()).data.images[0].id).toBe(image.id);
+  });
+
+  it('rejects empty or oversized picture rounds before querying', async () => {
+    for (const query of ['?word=%20', '?word=' + 'a'.repeat(81), '?word=a&word=b&word=c&word=d&word=e&word=f&word=g']) {
+      expect((await request(query)).status).toBe(400);
+    }
+    expect(queryRaw).not.toHaveBeenCalled();
+  });
+
   it('returns a bounded page for a normalized term', async () => {
     const response = await request('?q=%20Ferry%20&page=1&limit=3');
     expect(response.status).toBe(200);

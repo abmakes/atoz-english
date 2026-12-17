@@ -1,0 +1,177 @@
+@media screen {
+  .ws-studio {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 56px);
+    min-height: 340px;
+    background: #edf1f5;
+    color: #1e293b;
+    font: 500 13px/1.5 'Inter Variable', sans-serif;
+    --edge: 1px solid #e2e8f0;
+  }
+  .ws-studio button:disabled { cursor: default; opacity: .47; }
+  .ws-studio :is(button, select, input):focus-visible { outline: 2px solid #0d9488; outline-offset: 1px; }
+  .ws-toolbar, .ws-status, .ws-panel-head, .ws-bar-group, .ws-command, .ws-end-add {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ws-toolbar, .ws-status, .ws-panel-head { background: white; border-bottom: var(--edge); }
+  .ws-toolbar { justify-content: space-between; flex-wrap: wrap; padding: 8px 12px; }
+  .ws-bar-group { flex-wrap: wrap; min-width: 0; gap: 4px; }
+  .ws-bar-group > span { margin-inline: 5px; }
+  .ws-bar-group > :is(button, a):not(.ws-command) { font-size: 12px; padding: 6px; }
+  .ws-command {
+    padding: 6px 8px;
+    border-radius: 7px;
+    min-height: 32px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .ws-command svg { flex-shrink: 0; }
+  .ws-command:hover:enabled { background: #f1f5f9; color: #0f172a; }
+  .ws-command[aria-pressed=true] { background: #e6f6ff; color: #114257; }
+  .ws-command.ws-accept-all { background: #047857; color: white; padding-inline: 11px; }
+  .ws-command.ws-accept-all:hover:enabled { background: #065f46; color: white; }
+  .ws-command.ws-accept-all:disabled { background: #ecfdf5; color: #047857; opacity: 1; }
+  .ws-command.ws-add { background: #f5f3ff; color: #6d28d9; }
+  .ws-command.ws-review { color: #92400e; background: #fffbeb; }
+  .ws-print-menu { position: relative; }
+  .ws-print-pop {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    z-index: 30;
+    display: grid;
+    min-width: 12.5rem;
+    padding: 4px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: white;
+    box-shadow: 0 10px 24px #0f172a1f;
+  }
+  .ws-print-pop button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #114257;
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+  .ws-print-pop button:hover:enabled { background: #e6f6ff; }
+  .ws-print-pop button:disabled { color: #94a3b8; cursor: default; }
+  .ws-command.ws-print { color: white; background: #114257; padding-inline: 12px; }
+  .ws-command.ws-print:hover:enabled { background: #0c3344; color: white; }
+  .ws-board {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    isolation: isolate;
+  }
+  .ws-canvas {
+    flex: 1;
+    min-width: 0;
+    overflow: auto;
+    padding: 24px;
+    overscroll-behavior: contain;
+    scroll-padding-top: 22px;
+  }
+  .ws-zoom { zoom: var(--ws-zoom); width: 210mm; margin-inline: auto; }
+  .ws-end-add {
+    margin: 20px auto 0;
+    padding: 14px;
+    color: #6d28d9;
+    font-weight: 600;
+    border: 1px dashed #a78bfa;
+    border-radius: 9px;
+    justify-content: center;
+    background: #faf9ff;
+    width: min(100%, 210mm);
+  }
+  .ws-end-add:hover { background: #ede9fe; }
+  .ws-outline, .ws-properties {
+    width: 230px;
+    flex: none;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: #fff;
+    border-right: var(--edge);
+  }
+  .ws-outline { overflow: hidden; }
+  .ws-properties { width: 284px; border-left: var(--edge); border-right: none; }
+  .ws-panel-head { position: sticky; top: 0; z-index: 1; padding: 8px 12px; }
+  .ws-panel-body, .ws-format { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+  .ws-panel-body { padding: 16px; }
+  .ws-format { padding-top: 0; }
+  .ws-band { display: grid; gap: 10px; min-width: 0; border-radius: 10px; padding: 10px; }
+  .ws-band-content { background: #fff; border: 1px solid #e2e8f0; }
+  .ws-band-layout { background: #e6f6ff; border: 1px solid #b9e6ff; }
+  .ws-band-title { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; font-weight: 700; }
+  .ws-band-content > .ws-band-title { color: #114257; }
+  .ws-band-layout > .ws-band-title { color: #1F6E91; }
+  .ws-ratio { display: grid; width: 26px; height: 16px; gap: 2px; }
+  .ws-ratio.is-half { grid-template-columns: 1fr 1fr; }
+  .ws-ratio.is-third.is-right { grid-template-columns: 2fr 1fr; }
+  .ws-ratio.is-third.is-left { grid-template-columns: 1fr 2fr; }
+  .ws-ratio i { display: block; border-radius: 2px; background: #cbd5e1; }
+  .ws-ratio i.is-photo { background: #49C8FF; }
+  .ws-label { float: left; font-size: 13px; font-weight: 650; }
+  .ws-caption { display: block; margin-bottom: 5px; font-size: 12px; color: #475569; }
+  .ws-input {
+    font-size: 13px;
+    line-height: 1.4;
+    padding: 7px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: white;
+    min-width: 0;
+  }
+  .ws-choice { display: flex; padding: 3px; gap: 2px; background: #f1f5f9; border-radius: 8px; }
+  .ws-choice button { flex: 1; display: grid; place-items: center; padding: 6px 2px; font-size: 12px; color: #475569; border-radius: 6px; }
+  .ws-choice button[aria-pressed=true] { background: white; color: #114257; box-shadow: 0 1px 3px #1e293b24; }
+  .ws-status { justify-content: center; padding: 3px 8px; border-top: var(--edge); color: #475569; font-size: 12px; }
+  .ws-status .ws-command { min-height: 26px; padding: 4px 7px; }
+  .ws-show-wide { display: none; }
+}
+@media screen and (min-width: 1520px) {
+  .ws-show-wide { display: inline; }
+  .ws-outline { width: 250px; }
+  .ws-properties { width: 304px; }
+}
+@media screen and (max-width: 1099px) {
+  .ws-board > :is(.ws-outline, .ws-properties) {
+    position: absolute;
+    inset-block: 0;
+    z-index: 2;
+    width: min(330px, 100%);
+    box-shadow: 0 0 22px #0f172a20;
+  }
+  .ws-properties { right: 0; }
+  .ws-outline { left: 0; }
+}
+@media screen and (max-width: 639px) {
+  .ws-toolbar { padding: 4px 6px; gap: 3px; max-height: 34dvh; overflow: auto; }
+  .ws-bar-group { gap: 2px; }
+  .ws-desktop-label { display: none; }
+  .ws-toolbar > .ws-bar-group { justify-content: space-between; width: 100%; }
+  .ws-toolbar .ws-command { font-size: 11px; gap: 3px; padding-inline: 5px; }
+  .ws-toolbar .ws-bar-group > span { margin-inline: 2px; }
+  .ws-canvas { padding: 12px 8px; }
+  .ws-zoom { width: 100%; }
+  .ws-command { padding-inline: 6px; }
+  .ws-canvas:has(.worksheet-field) { scroll-padding-block: 16px; }
+}
+@media print {
+  .ws-studio .no-print { display: none !important; }
+}

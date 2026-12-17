@@ -11,7 +11,7 @@ import { useCustomToast } from '@/components/ui/CustomToast';
 import GeneratedSheetImport from '@/components/management_ui/GeneratedSheetImport';
 import {
   IMAGE_STYLES, MAX_IMAGE_SHEETS, PANELS_PER_SHEET, VOCABULARY_PROMPT_CREDIT_COST,
-  createDeterministicStandaloneSheets, imageGenerationRequestSchema, imagePromptSheetsSchema,
+  createDeterministicStandaloneSheets, imageGenerationRequestSchema, imagePromptSheetsSchema, withBorderlessCuts,
   type ImageGenerationRequest, type ImagePromptSheet,
 } from '@/lib/images/generation';
 
@@ -39,6 +39,7 @@ export default function ImageGenerationPanel({ words, addWords, removeWord, clea
   const slots = sheets * PANELS_PER_SHEET;
   const needsMoreSheets = standalone && words.length > slots;
   const freeOverflow = words.length > slots;
+  const displaySheets = batch.sheets.map(sheet => ({ ...sheet, prompt: withBorderlessCuts(sheet.prompt) }));
 
   useEffect(() => {
     try {
@@ -258,7 +259,7 @@ export default function ImageGenerationPanel({ words, addWords, removeWord, clea
                 variant="outline"
                 onClick={() => void copyPrompt(
                   [`Generate ${batch.sheets.length} separate images, one file per sheet.`,
-                    ...batch.sheets.map((sheet, index) => `Sheet ${index + 1}\n${sheet.prompt}`)].join('\n\n'),
+                    ...displaySheets.map((sheet, index) => `Sheet ${index + 1}\n${sheet.prompt}`)].join('\n\n'),
                   'All sheet prompts copied.'
                 )}
               >
@@ -266,7 +267,7 @@ export default function ImageGenerationPanel({ words, addWords, removeWord, clea
               </Button>
             )}
           </div>
-          {batch.sheets.map((sheet, index) => (
+          {displaySheets.map((sheet, index) => (
             <details key={index} open={index === 0} className="rounded-lg border border-slate-200 p-2">
               <summary className="cursor-pointer text-sm font-medium">
                 Sheet {index + 1}

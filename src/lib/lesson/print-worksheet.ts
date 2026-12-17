@@ -19,6 +19,8 @@ export async function printWorksheet(includeKey: boolean, setKey: (show: boolean
   }
   flushSync(() => setKey(includeKey))
   try {
+    // A change of preset or mounting the key may start a new font download.
+    if (document.fonts) await document.fonts.ready
     window.print()
   } finally {
     setKey(false)

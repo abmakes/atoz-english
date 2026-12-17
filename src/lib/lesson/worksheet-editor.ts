@@ -4,6 +4,7 @@ import {
   type WorksheetItem,
   type WorksheetVerification,
 } from '@/lib/lesson/assess'
+import { readWorksheetSectionStyle } from '@/lib/lesson/worksheet-style'
 import { QuestionType } from '@/types/question_types'
 
 /** Class the print stylesheet already hides. Editor chrome uses this so a check, a warning, or the image picker is not printed. */
@@ -11,8 +12,15 @@ export const WORKSHEET_EDITOR_CHROME = 'no-print'
 
 export type WorksheetSectionId = 'choice' | 'gap' | 'circle' | 'rewrite' | 'unjumble' | 'write' | 'long'
 
-export type WorksheetItemPatch = Partial<Omit<WorksheetItem, 'imageUrl'>> & {
+export type WorksheetItemPatch = Partial<Omit<WorksheetItem, 'imageUrl' | 'accepted'>> & {
   imageUrl?: string | null
+}
+
+type PrintGateItem = {
+  verification?: unknown
+  warning?: string
+  accepted?: boolean
+  held?: boolean
 }
 
 const UNDO_LIMIT = 30
@@ -32,18 +40,28 @@ export function shownVerification(item: { verification?: unknown; warning?: stri
   return null
 }
 
-export function isUnresolved(item: { verification?: unknown; warning?: string }): boolean {
+/** Review and unchecked lines still need a teacher. Acceptance settles the line. Held lines are off the page. */
+export function isUnresolved(item: PrintGateItem): boolean {
+  if (item.accepted === true || item.held === true) return false
   const status = shownVerification(item)
   return status === 'review' || status === 'unchecked'
 }
 
-export function unresolvedCount(items: readonly { verification?: unknown; warning?: string }[]): number {
+export function unresolvedCount(items: readonly PrintGateItem[]): number {
   return items.filter(isUnresolved).length
 }
 
-/** Older sheets have no check mark and can still be printed. Open answers are already decided. */
-export function canPrint(items: readonly { verification?: unknown; warning?: string }[], acknowledged: boolean): boolean {
+/** Older sheets have no check mark and can still be printed. Open answers are already decided. Acceptance settles a line, and a held line is left off the page. */
+export function canPrint(items: readonly PrintGateItem[], acknowledged: boolean): boolean {
   return acknowledged || !items.some(isUnresolved)
+}
+
+/** Flip teacher acceptance. The solver mark and warning stay, so the next flip puts them back. */
+export function toggleAcceptance(item: WorksheetItem): WorksheetItem {
+  const next: WorksheetItem = { ...item, choices: [...item.choices] }
+  if (next.accepted === true) delete next.accepted
+  else next.accepted = true
+  return next
 }
 
 function pictureOf(value: string | null | undefined): string | undefined {
@@ -56,7 +74,8 @@ function sameList(left: readonly string[], right: readonly string[]): boolean {
 }
 
 /**
- * A wording, key, choice, picture, or word-bank edit is no longer the checked row.
+ * A wording, key, choice, picture, or word-bank edit is no longer the checked row,
+ * and it clears teacher acceptance. Holding the row or moving its section keeps acceptance.
  * Example and picture stay unless this patch replaces the picture.
  */
 export function applyItemPatch(item: WorksheetItem, patch: WorksheetItemPatch): WorksheetItem {
@@ -84,6 +103,15 @@ export function applyItemPatch(item: WorksheetItem, patch: WorksheetItemPatch): 
   if (patch.instruction !== undefined) next.instruction = patch.instruction
   if (patch.example !== undefined) next.example = patch.example
   if (patch.held !== undefined) next.held = patch.held
+  if (patch.sectionId !== undefined) {
+    const sectionId = patch.sectionId.trim().slice(0, 80)
+    if (sectionId) next.sectionId = sectionId
+    else delete next.sectionId
+  }
+  if (patch.sectionStyle !== undefined) {
+    const sectionStyle = readWorksheetSectionStyle(patch.sectionStyle)
+    if (sectionStyle) next.sectionStyle = sectionStyle
+  }
   if (patch.task !== undefined) next.task = patch.task
   if (patch.warning !== undefined) {
     const warning = patch.warning.trim()
@@ -99,9 +127,12 @@ export function applyItemPatch(item: WorksheetItem, patch: WorksheetItemPatch): 
     (next.bank ?? '') !== (item.bank ?? '') ||
     !sameList(next.choices, item.choices)
 
-  if (changed && patch.verification === undefined) {
-    next.verification = 'unchecked'
-    if (patch.warning === undefined) delete next.warning
+  if (changed || Boolean(next.example) !== Boolean(item.example)) delete next.accepted
+  if (changed) {
+    if (patch.verification === undefined) {
+      next.verification = 'unchecked'
+      if (patch.warning === undefined) delete next.warning
+    }
   }
   return next
 }
@@ -129,6 +160,7 @@ export function replacementSections(item: {
   if (item.line.includes(' / ')) return ['write']
   if (item.line.trim().endsWith('?')) return ['long']
   if (/write the sentence/i.test(item.exercise ?? '')) return ['rewrite']
+  if (item.activity === 'practice') return ['long']
   return ['choice']
 }
 
@@ -206,7 +238,10 @@ export function applyReplacement(
     task: fresh.task ?? row.task,
     held: row.held,
     questionId: row.questionId,
+    ...(row.sectionId ? { sectionId: row.sectionId } : {}),
+    ...(row.sectionStyle ? { sectionStyle: { ...row.sectionStyle } } : {}),
   }
+  delete next.accepted
   const answer = fresh.correctAnswer?.trim()
   if (answer) next.answer = answer
   else delete next.answer
@@ -244,7 +279,11 @@ export interface UndoStack {
 }
 
 export function cloneWorksheetItems(items: readonly WorksheetItem[]): WorksheetItem[] {
-  return items.map((item) => ({ ...item, choices: [...item.choices] }))
+  return items.map((item) => ({
+    ...item,
+    choices: [...item.choices],
+    ...(item.sectionStyle ? { sectionStyle: { ...item.sectionStyle } } : {}),
+  }))
 }
 
 function sameItems(left: readonly WorksheetItem[], right: readonly WorksheetItem[]): boolean {
@@ -342,6 +381,7 @@ export function normalizeStoredItems(value: unknown): WorksheetItem[] {
     const verification = readWorksheetVerification(row.verification)
     const task = row.task === 'jumbled' || row.task === 'cues' ? row.task : undefined
     const image = text(row.imageUrl, 2000)
+    const sectionStyle = readWorksheetSectionStyle(row.sectionStyle)
     items.push({
       line,
       choices,
@@ -356,6 +396,9 @@ export function normalizeStoredItems(value: unknown): WorksheetItem[] {
       ...(verification ? { verification } : {}),
       ...(task ? { task } : {}),
       ...(row.held === true ? { held: true } : {}),
+      ...(row.accepted === true ? { accepted: true } : {}),
+      ...(text(row.sectionId, 80) ? { sectionId: text(row.sectionId, 80) } : {}),
+      ...(sectionStyle ? { sectionStyle } : {}),
       ...(text(row.answer, 500) ? { answer: text(row.answer, 500) } : {}),
     })
   }

@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { requireAuth, isUnauthorized } from '@/lib/auth'
 import { readWorksheetSheet, updateWorksheetSheet } from '@/lib/lesson/worksheet-store'
 import { normalizeStoredItems } from '@/lib/lesson/worksheet-editor'
+import { worksheetSectionStyleSchema } from '@/lib/lesson/worksheet-style'
 
 const itemSchema = z.object({
   questionId: z.string().optional(),
@@ -19,6 +20,9 @@ const itemSchema = z.object({
   verification: z.enum(['checked', 'review', 'unchecked', 'open']).optional(),
   task: z.enum(['jumbled', 'cues']).optional(),
   held: z.boolean().optional(),
+  accepted: z.boolean().optional(),
+  sectionId: z.string().max(80).optional(),
+  sectionStyle: worksheetSectionStyleSchema.optional(),
 })
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {

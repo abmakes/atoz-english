@@ -4,6 +4,7 @@ import type { LanguageAuditIssue } from '@/lib/lexicon/types'
 import type { CefrLevelId } from '@/lib/taxonomy/quiz-taxonomy'
 import { QuestionType } from '@/types/question_types'
 import { generateWorksheet, type WorksheetRunReport } from '@/lib/lesson/worksheet-generation'
+import type { WorksheetSectionStyle } from '@/lib/lesson/worksheet-style'
 import {
   finishDraft,
   finishWorksheetSentence,
@@ -75,6 +76,18 @@ export interface WorksheetItem {
   task?: 'jumbled' | 'cues'
   /** Left off the printed page until the teacher puts it back. */
   held?: boolean
+  /**
+   * Teacher accepted this line for printing.
+   * The solver mark and warning stay, so removing acceptance puts them back. Not printed.
+   */
+  accepted?: boolean
+  /** Section this line belongs to. Edits, replacements, undo, and saving keep it. */
+  sectionId?: string
+  /**
+   * Typography shared by every row in the section.
+   * Edits, replacements, undo, and saving keep it. A bad stored value is dropped.
+   */
+  sectionStyle?: WorksheetSectionStyle
   /** Answer key for the teacher. Never printed on the student sheet. */
   answer?: string
 }
@@ -378,6 +391,7 @@ async function assessWorksheet(input: {
   title?: string
   description?: string
   scope?: 'set' | 'item'
+  sectionCount?: number
   sourceText?: string
   sections?: Array<'choice' | 'gap' | 'circle' | 'rewrite' | 'unjumble' | 'write' | 'long'>
   pages?: 1 | 2
@@ -398,6 +412,7 @@ async function assessWorksheet(input: {
       level: input.level,
       generate: input.generate,
       scope: input.scope,
+      sectionCount: input.sectionCount,
       sections: input.sections,
       pages: input.pages,
       solve: input.solve,
@@ -445,6 +460,7 @@ export async function assessLessonQuestions(input: {
   title?: string
   description?: string
   scope?: 'set' | 'item'
+  sectionCount?: number
   sourceText?: string
   sections?: Array<'choice' | 'gap' | 'circle' | 'rewrite' | 'unjumble' | 'write' | 'long'>
   pages?: 1 | 2

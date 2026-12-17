@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import "../styles/globals.css";
-import Navigation from "@/components/layout/Navigation";
+import "../styles/teacher-workspace.css";
+import AppShell from "@/components/layout/AppShell";
 import { CustomToastProvider } from "@/components/ui/CustomToast";
 import { ClerkProvider } from "@clerk/nextjs";
 import { ClerkActiveProvider } from "@/components/auth/ClerkActiveProvider";
-import PlaytozWaves from "@/components/layout/PlaytozWaves";
 
 export const metadata: Metadata = {
   title: "PlaytoZ — Classroom games for English teachers",
@@ -23,10 +23,7 @@ export default function RootLayout({
   const body = (
     <ClerkActiveProvider active={clerkActive}>
       <CustomToastProvider>
-        <Navigation />
-        <main className="relative z-10">
-          {children}
-        </main>
+        <AppShell>{children}</AppShell>
       </CustomToastProvider>
     </ClerkActiveProvider>
   );
@@ -34,7 +31,6 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen bg-white">
-        <PlaytozWaves />
         {clerkActive ? (
           <ClerkProvider publishableKey={clerkPublishableKey}>
             {body}

@@ -47,6 +47,28 @@ const imageColumns = Prisma.sql`
   image."createdAt" AS "createdAt"
 `;
 
+// A round needs the best matches for *each* word. A shared LIMIT would let
+// one common term crowd out the other words. Deduplicate repeated tags first.
+export function pictureRoundQuery(words: string[]) {
+  return Prisma.sql`
+    WITH matches AS (
+      SELECT image."id", keyword, row_number() OVER (
+        PARTITION BY keyword ORDER BY image."createdAt" DESC, image."id"
+      ) AS position
+      FROM "StoredImage" image
+      CROSS JOIN LATERAL (
+        SELECT DISTINCT ${normalized(Prisma.sql`term`)} AS keyword
+        FROM unnest(array_prepend(image."searchTerm", image."tags")) AS terms(term)
+      ) keywords
+      WHERE keyword IN (${Prisma.join(words)})
+    )
+    SELECT image."id", image."blobUrl", image."searchTerm", image."tags"
+    FROM "StoredImage" image
+    WHERE image."id" IN (SELECT "id" FROM matches WHERE position <= 40)
+    ORDER BY image."createdAt" DESC, image."id"
+  `;
+}
+
 export function storedImageSearchQueries(params: ImageSearchParams) {
   const where = storedImageSearchWhere(params.query, params.tags);
   return {

@@ -1,16 +1,25 @@
 'use client'
 
-import { generateWithBilling } from '@/lib/billing/client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import {
+  Check, ChevronDown, FileText, Images, Loader2, Pencil, SlidersHorizontal, Sparkles, Tags, X,
+} from 'lucide-react'
 import ProtectedRoute from '@/components/auth/ProtectedRoute'
-import ImageSelectModal from '@/components/management_ui/ImageSelectModal'
-import WorksheetSetup, { type WorksheetPick } from '@/components/lesson/WorksheetSetup'
-import { Button } from '@/components/ui/button'
-
-import PictureRound from '@/components/lesson/PictureRound'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { TagDrawer } from '@/components/management_ui/TagDrawer'
+import WorksheetSetup, { defaultWorksheetSections, type WorksheetPick } from '@/components/lesson/WorksheetSetup'
+import WorksheetStart from '@/components/lesson/WorksheetStart'
+import WorksheetPictures from '@/components/lesson/WorksheetPictures'
+import WorksheetPresets from '@/components/lesson/WorksheetPresets'
+import { useWorksheetStyle } from '@/components/lesson/useWorksheetStyle'
+import { WorkspaceAction, WorkspaceCard, WorkspacePage, WorkspaceTitle } from '@/components/workspace'
+import { ALL_TAG_CATEGORIES } from '@/lib/tags'
+import { CEFR_LEVELS, levelFromTags, levelLabelFromId, normalizeCefrLevel, type CefrLevelId } from '@/lib/taxonomy/quiz-taxonomy'
+import { generateWithBilling } from '@/lib/billing/client'
 import { validPictureDraft, type PictureDraft } from '@/lib/lesson/picture-round'
+import { extractPage, looksLikeExample, suggestedPictureWords, worksheetBrief } from '@/lib/lesson/worksheet-brief'
 
 interface SheetSummary {
   id: string
@@ -18,22 +27,15 @@ interface SheetSummary {
   level: string
 }
 
-const LEVELS = ['PRE_A1', 'A1', 'A2', 'B1'] as const
+type Choice = { pages: 1 | 2; sections: WorksheetPick[] }
+const sectionNames: Record<WorksheetPick, string> = {
+  choice: 'multiple choice', gap: 'fill the gaps', circle: 'circle the word',
+  unjumble: 'word order', write: 'sentence writing', long: 'long answers',
+}
 
-export default function WorksheetToolPage() {
-  const router = useRouter()
-  const [title, setTitle] = useState('')
-  const [level, setLevel] = useState<(typeof LEVELS)[number]>('A1')
-  const [grammar, setGrammar] = useState('')
-  const [source, setSource] = useState('')
-  const [step, setStep] = useState<'details' | 'options'>('details')
-  const [pictures, setPictures] = useState<PictureDraft[]>([])
-  const [picking, setPicking] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+function SavedWorksheets() {
   const [sheets, setSheets] = useState<SheetSummary[]>([])
   const [libraryStatus, setLibraryStatus] = useState<'loading' | 'ready' | 'error'>('loading')
-
   useEffect(() => {
     const controller = new AbortController()
     void fetch('/api/tools/worksheets', { signal: controller.signal })
@@ -52,144 +54,261 @@ export default function WorksheetToolPage() {
     return () => controller.abort()
   }, [])
 
-  const generate = async (choice: { pages: 1 | 2; sections: WorksheetPick[] }) => {
-    if (choice.sections.includes('choice') && pictures.some(picture => !validPictureDraft(picture))) {
-      setError('Give each picture a question, distinct choices and one correct answer.')
-      setStep('details')
+
+  return (
+    <section id="saved-worksheets" className="tw-section">
+      <div className="tw-section-head">
+        <WorkspaceTitle as="h2">Saved worksheets</WorkspaceTitle>
+        <Link href="/tools/worksheet-runs" className="tw-textlink">Generation reports</Link>
+      </div>
+      <ul className="tw-sheet-list">
+        {sheets.map(sheet => (
+          <li key={sheet.id}>
+            <Link href={`/tools/worksheet/${sheet.id}`} className="tw-sheet">
+              <FileText className="tw-sheet-icon" size={18} />
+              <span className="tw-truncate">{sheet.title}</span>
+              <span className="tw-sheet-level">{sheet.level.replace('_', '-')}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {libraryStatus === 'loading' && <p className="tw-note" role="status">Loading saved worksheets…</p>}
+      {libraryStatus === 'error' && <p className="tw-note tw-note-bad" role="status">Could not load saved worksheets.</p>}
+      {libraryStatus === 'ready' && !sheets.length && <p className="tw-note">Your first worksheet will appear here.</p>}
+    </section>
+  )
+}
+
+function WorksheetCreator() {
+  const router = useRouter()
+  const preferences = useWorksheetStyle()
+  const [notes, setNotes] = useState('')
+  const [page, setPage] = useState<ReturnType<typeof extractPage> | null>(null)
+  const [manualLevel, setManualLevel] = useState<CefrLevelId | null>(null)
+  const [manualTags, setManualTags] = useState<string[]>([])
+  const [title, setTitle] = useState('')
+  const [grammar, setGrammar] = useState('')
+  const [pictures, setPictures] = useState<PictureDraft[]>([])
+  const [options, setOptions] = useState<Choice | null>(null)
+  const [editingOptions, setEditingOptions] = useState(false)
+  const [editingTitle, setEditingTitle] = useState(false)
+  const [scanning, setScanning] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [writing, setWriting] = useState(false)
+  const [personal, setPersonal] = useState<boolean | null>(null)
+  const [error, setError] = useState('')
+  const picturePanel = useRef<HTMLDetailsElement>(null)
+  const submitting = useRef(false)
+  const busy = scanning || uploading || writing
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void fetch('/api/billing/account', { signal: controller.signal, cache: 'no-store' })
+      .then(response => response.ok ? response.json() : null)
+      .then(account => { if (typeof account?.personal === 'boolean') setPersonal(account.personal) })
+      .catch(() => undefined)
+    return () => controller.abort()
+  }, [])
+
+  const cost = personal === null ? '1 credit or personal key' : personal ? 'Personal key' : '1 credit'
+  const level = manualLevel ?? page?.level ?? 'A1'
+  const tags = [...new Set([...manualTags, ...(page?.tags ?? [])])]
+  const brief = worksheetBrief({ tags, level, notes, title, grammar, pictures, pageText: page?.text ?? '', vocabulary: page?.vocabulary })
+  const suggestions = suggestedPictureWords(notes, page?.vocabulary ?? [])
+  const useQuestions = looksLikeExample(notes) && notes.trim().split('\n')[0].endsWith('?')
+  const automatic: Choice = { pages: 1, sections: defaultWorksheetSections(level, !!pictures.length || useQuestions) }
+  const choice = options ?? automatic
+  const includePictures = pictures.length > 0 && choice.sections.includes('choice')
+  const invalidPicture = includePictures && pictures.some(picture => !validPictureDraft(picture))
+  const toggleTag = (tag: string) => {
+    if (normalizeCefrLevel(tag)) {
+      setManualLevel(null)
       return
     }
-    setBusy(true)
+    if (tags.includes(tag)) {
+      setManualTags(manualTags.filter(value => value !== tag))
+      if (page) setPage({ ...page, tags: page.tags.filter(value => value !== tag) })
+    } else setManualTags([...manualTags, tag])
+    setError('')
+  }
+
+  function changePictures(next: PictureDraft[]) {
+    if (options && next.length > pictures.length && !options.sections.includes('choice')) {
+      setOptions({ ...options, sections: ['choice', ...options.sections] })
+    }
+    setPictures(next)
+    setError('')
+  }
+
+  async function generate() {
+    if (busy || submitting.current || !brief.ready || brief.error) return
+    if (invalidPicture) {
+      if (picturePanel.current) {
+        picturePanel.current.open = true
+        picturePanel.current.scrollIntoView({ block: 'center' })
+      }
+      setError('Select one correct answer and give each choice a different name.')
+      return
+    }
+    submitting.current = true
+    setWriting(true)
     setError('')
     try {
       const response = await generateWithBilling('/api/tools/worksheets', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, level, grammar, source, sections: choice.sections, pages: choice.pages, pictures: choice.sections.includes('choice') ? pictures : [] }),
+        body: JSON.stringify({
+          title: brief.title, level, source: brief.source, grammar: brief.grammar,
+          ...choice, pictures: includePictures ? pictures : [],
+        }),
       })
       const body = (await response.json()) as { id?: string; error?: string }
       if (!response.ok || !body.id) throw new Error(body.error || 'Could not write the worksheet.')
       router.push(`/tools/worksheet/${body.id}`)
-    } catch (generateError) {
-      setError(generateError instanceof Error ? generateError.message : 'Could not write the worksheet.')
-      setBusy(false)
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : 'Could not write the worksheet.')
+      submitting.current = false
+      setWriting(false)
     }
   }
 
   return (
-    <ProtectedRoute>
-      <div className="mx-auto max-w-3xl px-6 py-10">
-        <Link href="/tools" className="text-sm font-semibold text-violet-700 underline">
-          ← Teacher tools
-        </Link>
-        <h1 className="grandstander mt-3 text-4xl font-bold text-[#114257]">Worksheet</h1>
-        <p className="mt-2 text-slate-600">
-          Start with your lesson notes or a grammar goal. Add picture questions from your vocabulary list or choose an image yourself.
-        </p>
-        {step === 'options' ? (
-          <div className="mt-6">
-            <WorksheetSetup
-              level={level}
-              hasPictures={pictures.length > 0}
-              busy={busy}
-              onBack={() => setStep('details')}
-              onWrite={(choice) => void generate(choice)}
-            />
-            {error ? <p className="mt-3 text-sm text-red-700">{error}</p> : null}
-          </div>
-        ) : null}
-        <div className={`mt-6 flex flex-col gap-4 ${step === 'options' ? 'hidden' : ''}`}>
-          <label className="text-sm font-semibold">
-            Title
-            <input className="mt-1 w-full rounded border px-3 py-2" maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} />
-          </label>
-          <label className="text-sm font-semibold">
-            Level
-            <select className="mt-1 w-full rounded border px-3 py-2" value={level} onChange={(event) => setLevel(event.target.value as (typeof LEVELS)[number])}>
-              {LEVELS.map((option) => (
-                <option key={option} value={option}>{option.replace('_', '-')}</option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm font-semibold">
-            Grammar
-            <textarea className="mt-1 w-full rounded border px-3 py-2" maxLength={500} rows={2} value={grammar} onChange={(event) => setGrammar(event.target.value)} placeholder="comparatives, there is / there are" />
-          </label>
-          <label className="text-sm font-semibold">
-            Paste a page or notes
-            <textarea className="mt-1 w-full rounded border px-3 py-2" rows={5} value={source} onChange={(event) => setSource(event.target.value)} />
-            <span className={source.length > 4000 ? 'text-red-700' : 'text-xs font-normal text-slate-600'}>
-              {source.length.toLocaleString('en-US')} / 4,000 characters {source.length > 4000 ? '· Shorten your notes to continue.' : '· Leave out student names and personal details.'}
-            </span>
-          </label>
-          <PictureRound pictures={pictures} onAdd={picture => setPictures(current => [...current, picture].slice(0, 6))} />
-          <div>
-            <Button type="button" variant="outline" onClick={() => setPicking(true)} disabled={pictures.length >= 6}>
-              Add a picture question
-            </Button>
-            <ul className="mt-3 flex flex-col gap-3">
-              {pictures.map((picture, index) => (
-                <li key={`${picture.imageUrl}-${index}`} className="rounded border p-3 text-sm">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={picture.imageUrl} alt="" className="mb-2 h-24 w-32 object-contain" />
-                  <input aria-label={`Picture question ${index + 1}`} maxLength={300} className="mb-2 w-full rounded border px-2 py-1" value={picture.question} placeholder="Question" onChange={(event) => setPictures(pictures.map((row, rowIndex) => (rowIndex === index ? { ...row, question: event.target.value } : row)))} />
-                  <p className="mb-1 text-xs font-medium">Select the correct answer</p>
-                  {picture.answers.map((answer, answerIndex) => (
-                    <label key={answerIndex} className="mb-1 flex items-center gap-2">
-                      <input type="radio" name={`picture-${index}`} aria-label={`Mark answer ${answerIndex + 1} correct`} disabled={!answer.trim()} checked={!!answer && picture.correctAnswer === answer} onChange={() => setPictures(pictures.map((row, rowIndex) => (rowIndex === index ? { ...row, correctAnswer: answer } : row)))} />
-                      <input aria-label={`Choice ${answerIndex + 1}`} maxLength={80} className="w-full rounded border px-2 py-1" value={answer} onChange={(event) => {
-                        const answers = picture.answers.map((value, valueIndex) => (valueIndex === answerIndex ? event.target.value : value))
-                        setPictures(pictures.map((row, rowIndex) => (rowIndex === index ? { ...row, answers, correctAnswer: answer && row.correctAnswer === answer ? event.target.value : row.correctAnswer } : row)))
-                      }} />
-                    </label>
-                  ))}
-                  <button type="button" className="text-xs underline" onClick={() => setPictures(pictures.filter((_, rowIndex) => rowIndex !== index))}>Remove</button>
-                </li>
-              ))}
-            </ul>
-          </div>
-          {error ? <p className="text-sm text-red-700">{error}</p> : null}
-          <Button
-            type="button"
-            disabled={!title.trim() || source.length > 4000}
-            onClick={() => {
-              if (pictures.some(picture => !validPictureDraft(picture))) {
-                setError('Give each picture a question, distinct choices and one correct answer.')
-                return
-              }
-              setError('')
-              setStep('options')
-            }}
-            className="bg-violet-700 text-white"
-          >
-            Choose the questions
-          </Button>
+    <WorkspacePage>
+      <header className="tw-top">
+        <WorkspaceTitle
+          icon={<FileText size={22} />}
+          lede="Turn a photo, topic or sample question into exercises with an answer key."
+        >
+          Make a worksheet
+        </WorkspaceTitle>
+        <div className="tw-toolbar">
+          <a className="tw-textlink" href="#saved-worksheets">My worksheets</a>
+          {preferences.failed ? (
+            <button type="button" className="tw-textlink" onClick={preferences.retry}>Retry loading presets</button>
+          ) : (
+            <WorksheetPresets style={preferences.style} canBrand={preferences.canBrand}
+              disabled={busy || preferences.loading} onSave={preferences.save} />
+          )}
         </div>
-        <div id="saved-worksheets" className="mt-10 scroll-mt-20">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold">Saved worksheets</h2>
-            <Link href="/tools/worksheet-runs" className="text-sm underline">Generation reports</Link>
+      </header>
+      <WorkspaceCard as="fieldset" disabled={busy}>
+        <WorksheetStart notes={notes} onNotes={text => { setNotes(text); setError('') }}
+          scanning={scanning} setScanning={setScanning} cost={cost} hasPage={!!page}
+          disabled={writing || uploading || editingOptions}
+          onScan={result => { setPage(extractPage(result)); setError('') }} />
+        {page && (
+          <div className="tw-status">
+            <div className="tw-status-head">
+              <span role="status" className="tw-status-label"><Check size={17} /> Page scanned · {levelLabelFromId(page.level)} suggested</span>
+              <button type="button" aria-label="Remove scanned page" className="tw-icon" onClick={() => setPage(null)}><X size={16} /></button>
+            </div>
+            <p className="tw-status-line tw-break">{page.text.split('\n')[0]}</p>
+            {page.vocabulary.length > 0 && (
+              <div className="tw-tags">
+                {page.vocabulary.map((word, index) => <button type="button" key={index}
+                  className="tw-tag"
+                  aria-label={`Remove word ${word}`}
+                  onClick={() => setPage({ ...page, vocabulary: page.vocabulary.filter((_, i) => i !== index) })}>
+                  <span className="tw-break">{word}</span><X size={12} />
+                </button>)}
+              </div>
+            )}
+            <details className="tw-fold">
+              <summary className="tw-fold-summary">Edit extracted notes</summary>
+              <textarea className="tw-textarea" rows={5} aria-label="Extracted lesson notes"
+                value={page.text} onChange={event => setPage({ ...page, text: event.target.value })} />
+            </details>
           </div>
-          <ul className="mt-2 text-sm">
-            {sheets.map((sheet) => (
-              <li key={sheet.id}>
-                <Link href={`/tools/worksheet/${sheet.id}`} className="underline">{sheet.title}</Link>
-                <span className="text-slate-500"> · {sheet.level}</span>
-              </li>
+        )}
+        <div className="tw-row tw-block">
+          <TagDrawer allTags={ALL_TAG_CATEGORIES} selectedTags={[levelLabelFromId(level), ...tags]}
+            onTagToggle={toggleTag}
+            onSelectedTagsChange={next => setManualLevel(levelFromTags(next) ?? level)}
+            title="Topics and grammar" description="Pick a topic, a grammar point or both. You can generate from these choices alone."
+            triggerElement={
+              <WorkspaceAction tone="quiet">
+                <Tags size={16} /> Topics &amp; grammar
+              </WorkspaceAction>
+            } />
+          {tags.map(tag => (
+            <button key={tag} type="button" className="tw-tag"
+              aria-label={`Remove ${tag}`} onClick={() => toggleTag(tag)}>
+              <span className="tw-break">{tag}</span><X size={14} />
+            </button>
+          ))}
+          {!tags.length && <span className="tw-hint">Choose from the list instead of typing.</span>}
+        </div>
+        <div className="tw-level-row">
+          <div role="group" aria-label="English level" className="tw-row">
+            <span className="tw-level-name">Level</span>
+            {CEFR_LEVELS.map(item => (
+              <button key={item.id} type="button" title={item.description} aria-pressed={level === item.id}
+                className="tw-chip"
+                onClick={() => setManualLevel(item.id)}>{item.label}</button>
             ))}
-          </ul>
-          {libraryStatus === 'loading' && <p className="mt-2 text-sm text-slate-600" role="status">Loading saved worksheets…</p>}
-          {libraryStatus === 'error' && <p className="mt-2 text-sm text-red-700" role="status">Could not load saved worksheets.</p>}
-          {libraryStatus === 'ready' && sheets.length === 0 && <p className="mt-2 text-sm text-slate-600">Your saved worksheets will appear here.</p>}
+          </div>
+          <WorkspaceAction tone="quiet" className="tw-action-wrap"
+            onClick={() => setEditingOptions(true)} aria-label="Customize length and exercises">
+            <SlidersHorizontal size={16} />{choice.pages === 1 ? '1 page' : '2 pages'} · {options ? `${choice.sections.length} exercise types` : 'Mixed practice'}<ChevronDown size={15} />
+          </WorkspaceAction>
         </div>
-        <ImageSelectModal
-          isOpen={picking}
-          onClose={() => setPicking(false)}
-          onImageSelect={(imageUrl) => {
-            setPictures([...pictures, { imageUrl, question: '', answers: ['', '', ''], correctAnswer: '' }])
-            setPicking(false)
-          }}
-        />
-      </div>
-    </ProtectedRoute>
+        <details ref={picturePanel} className="tw-details">
+          <summary className="tw-summary">
+            <Images className="tw-sheet-icon" size={18} />
+            <span className="tw-summary-label">
+              {pictures.length ? `${pictures.length} picture question${pictures.length === 1 ? '' : 's'}` :
+                suggestions.length >= 3 ? `Find pictures for ${suggestions.length} lesson words` : 'Add picture questions'}
+            </span>
+            <span className="tw-summary-note">{pictures.length ? 'Edit' : 'Optional'}</span>
+            <ChevronDown className="tw-chevron" size={15} />
+          </summary>
+          <WorksheetPictures pictures={pictures} onChange={changePictures} suggestions={suggestions}
+            uploading={uploading} setUploading={setUploading} />
+        </details>
+        {!!pictures.length && !includePictures && <p role="status" className="tw-warn">Select Multiple choice in exercise settings to include your pictures.</p>}
+        {editingTitle && (
+          <div className="tw-split">
+            <label className="tw-label">Worksheet title
+              <input className="tw-input" maxLength={160} value={title} placeholder={brief.title}
+                onChange={event => setTitle(event.target.value)} />
+            </label>
+            <label className="tw-label">Additional grammar
+              <input className="tw-input" maxLength={500} value={grammar} placeholder="e.g. irregular past tense verbs"
+                onChange={event => setGrammar(event.target.value)} />
+            </label>
+          </div>
+        )}
+        {(error || brief.error) && <p className="tw-alert" role="alert">{brief.error || error}</p>}
+        <div className="tw-footer">
+          <div className="tw-footer-copy">
+            <button type="button" aria-expanded={editingTitle} className="tw-edit" onClick={() => setEditingTitle(!editingTitle)}>
+              <span className="tw-truncate">{brief.ready ? brief.title : 'Title & extra details'}</span><Pencil size={14} />
+            </button>
+            <p className="tw-sub">{choice.sections.map(section => sectionNames[section]).join(' · ')}</p>
+          </div>
+          <WorkspaceAction onClick={() => void generate()} disabled={busy || !brief.ready || !!brief.error}>
+            {writing ? <><Loader2 className="animate-spin" size={18} /> Writing worksheet…</> : <>
+              <Sparkles size={18} /> Make worksheet <span className="tw-cost">{personal ? 'Personal key' : personal === null ? '1 credit / key' : '1 credit'}</span>
+            </>}
+          </WorkspaceAction>
+        </div>
+      </WorkspaceCard>
+      <p className="tw-fineprint">Leave out student names and personal details. Scans extract lesson content. Choose worksheet pictures separately.</p>
+      <Dialog open={editingOptions} onOpenChange={setEditingOptions}>
+        <DialogContent className="teacher-workspace max-h-[88dvh] w-[94vw] max-w-2xl overflow-y-auto rounded-2xl border-slate-200">
+          <DialogTitle className="sr-only">Worksheet settings</DialogTitle>
+          <DialogDescription className="sr-only">Choose the page count and exercise types.</DialogDescription>
+          <WorksheetSetup level={level} hasPictures={!!pictures.length} busy={busy} appearance="workspace" initialChoice={options ?? (useQuestions ? automatic : undefined)}
+            actionLabel="Apply settings" onBack={() => setEditingOptions(false)}
+            onWrite={next => { setOptions(next); setEditingOptions(false); setError('') }} />
+          {options && <button className="tw-textlink tw-reset" type="button" onClick={() => { setOptions(null); setEditingOptions(false) }}>Reset to automatic choices</button>}
+        </DialogContent>
+      </Dialog>
+      <SavedWorksheets />
+    </WorkspacePage>
   )
+}
+
+export default function WorksheetToolPage() {
+  return <ProtectedRoute><WorksheetCreator /></ProtectedRoute>
 }

@@ -1,11 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { pictureChoice, pictureTerms, validPictureDraft } from '@/lib/lesson/picture-round'
+import { firstPicturePerWord, pictureChoice, pictureMatches, pictureTerms, validPictureDraft } from '@/lib/lesson/picture-round'
 import { generateWorksheet } from '@/lib/lesson/worksheet-generation'
 
 const image = { id: '1', filename: 'a.webp', blobUrl: '/a.webp', searchTerm: 'Red fruit', tags: [' Apple ', 'banana'] }
 const words = pictureTerms('apple, banana, pear, peach')
 
 describe('picture vocabulary', () => {
+  it('adds one choice per transport word, keeping existing questions and avoiding repeated panels', () => {
+    const terms = pictureTerms('Train, plane, motorbike, Ferry, taxi, Helicopter')
+    const images = terms.map((word, i) => ({ ...image, id: String(i), tags: [word], blobUrl: '/' + word }))
+    const matches = pictureMatches(terms, [...images, ...images])
+    const all = firstPicturePerWord(matches, [])
+    expect(all.map(row => row.correctAnswer)).toEqual(terms)
+    expect(all.every(validPictureDraft)).toBe(true)
+    expect(firstPicturePerWord(matches, [all[1]])).toEqual(all.filter(row => row !== all[1]))
+    const three = terms.slice(0, 3)
+    expect(firstPicturePerWord(pictureMatches(three, images), [])).toHaveLength(3)
+  })
   it('normalizes typed vocabulary, punctuation and duplicates without splitting phrases', () => {
     expect(pictureTerms('APPLE, apple!; Ice   Cream\npear, ')).toEqual(['apple', 'ice cream', 'pear'])
   })

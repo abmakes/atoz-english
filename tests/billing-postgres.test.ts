@@ -89,6 +89,27 @@ describe.skipIf(!process.env.BILLING_TEST_DATABASE_URL)('billing on migrated Pos
     expect((await account()).balance).toBe(0)
   })
 
+  it('reserves free library sheets at zero balance and enforces both caps atomically', async () => {
+    const { reserveLibrarySheet } = await import('@/lib/billing/library-sheets')
+    const other = 'other_' + randomUUID()
+    await prisma.billingAccount.create({ data: { userId: other, useOwnKeys: true } })
+    try {
+      vi.stubEnv('LIBRARY_SHEETS_PER_TEACHER', '1')
+      vi.stubEnv('LIBRARY_SHEETS_PER_DAY', '2')
+      const first = await Promise.all([reserveLibrarySheet(other), reserveLibrarySheet(other)])
+      expect(first.map(r => r?.status ?? 200).sort()).toEqual([200, 429])
+      vi.stubEnv('LIBRARY_SHEETS_PER_TEACHER', '3')
+      const last = await Promise.all([reserveLibrarySheet(userId), reserveLibrarySheet(other)])
+      expect(last.map(r => r?.status ?? 200).sort()).toEqual([200, 429])
+      const entries = await prisma.creditEntry.findMany({ where: { reason: 'Library picture sheet' } })
+      expect(entries.map(entry => entry.amount)).toEqual([0, 0])
+      expect((await prisma.billingAccount.findUniqueOrThrow({ where: { userId: other } })).balance).toBe(0)
+    } finally {
+      await prisma.creditEntry.deleteMany({ where: { userId: other } })
+      await prisma.billingAccount.delete({ where: { userId: other } })
+    }
+  })
+
   it('checks server orders, grants per completed transaction and deduplicates partial refunds', async () => {
     await prisma.billingAccount.update({ where, data: { paddleCustomerId: customer } })
     const txn = transaction('txn_' + userId, 'price_m', 'sub_' + userId)

@@ -49,10 +49,13 @@ describe('generated image sheet import', () => {
   it('stores one batch of six WebPs with the matching captions and tags', async () => {
     const response = await POST(importRequest());
     expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({ savedCount: 6 });
+    const result = await response.json();
+    expect(result.savedCount).toBe(6);
     expect(put).toHaveBeenCalledTimes(6);
     expect(createMany).toHaveBeenCalledTimes(1);
     const rows = createMany.mock.calls[0][0].data;
+    expect(result.images).toEqual(rows.map(({ id, blobUrl, searchTerm, tags }: Record<string, unknown>) =>
+      ({ id, blobUrl, searchTerm, tags })));
     expect(rows.map((row: { searchTerm: string; tags: string[] }) =>
       ({ caption: row.searchTerm, tags: row.tags }))).toEqual(panels);
     expect(rows[0]).toMatchObject({
@@ -63,6 +66,7 @@ describe('generated image sheet import', () => {
     findMany.mockResolvedValue(rows);
     const repeated = await POST(importRequest());
     expect(repeated.status).toBe(200);
+    expect(await repeated.json()).toEqual(result);
     expect(findMany.mock.calls[0][0]).toEqual(findMany.mock.calls[1][0]);
     expect(put).toHaveBeenCalledTimes(6);
     expect(createMany).toHaveBeenCalledTimes(1);

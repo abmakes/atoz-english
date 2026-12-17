@@ -151,7 +151,8 @@ describe('free standalone vocabulary sheets', () => {
       })),
     }), { ...input, words: ['Ferry'] });
     expect(planned[0].prompt).toContain('invisible crop coordinates only');
-    expect(planned[0].prompt.split('\n\n')[0]).toBe(sheets[0].prompt.split('\n\n')[0]);
+    expect(sheets[0].prompt).toMatch(/^NO BLACK LINES BETWEEN IMAGES\./);
+    expect(planned[0].prompt.split('\n\n').slice(0, 3)).toEqual(sheets[0].prompt.split('\n\n').slice(0, 3));
   });
 
   it('rejects scene mode, an empty list, too many words, and a short panel list', () => {

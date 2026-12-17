@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { assessLessonQuestions } from '@/lib/lesson/assess'
+import { writeWorksheetSection } from '@/lib/lesson/worksheet-section'
 import { reviewWorksheetRows, worksheetCheckStatus } from '@/lib/lesson/worksheet-check'
 import {
   WORKSHEET_SOURCE_CHARS,
@@ -37,6 +39,39 @@ function gapItem(index: number) {
 }
 
 describe('worksheet source text', () => {
+  it('keeps a true or false question in the same format on regeneration', async () => {
+    const [row] = await generateWorksheet({
+      level: 'A1', scope: 'item', sections: ['choice'],
+      questions: [{ question: 'Cats have wings.', answers: ['True', 'False'], correctAnswer: 'False' }],
+      generate: async prompt => {
+        expect(prompt).toContain('true-or-false statement')
+        return JSON.stringify({ pictures: [{ question: 'Cats have tails.', answers: ['True', 'False'], correctAnswer: 'True' }] })
+      },
+    })
+    expect(row).toMatchObject({ line: 'Cats have tails.', choices: ['True', 'False'], correctAnswer: 'True' })
+  })
+  it('writes a full additional section and checks every row in one solver pass', async () => {
+    const generate = vi.fn(async (prompt: string) => {
+      if (prompt.includes('You are a student')) {
+        expect(prompt).toContain('3. ')
+        return JSON.stringify({ answers: { '1': 'bigger', '2': 'slower', '3': 'taller' } })
+      }
+      expect(prompt).toContain('Compare animals')
+      return JSON.stringify({ gaps: [
+        { sentence: 'An elephant is ______ than a mouse.', answer: 'bigger', base: 'big' },
+        { sentence: 'A snail is ______ than a rabbit.', answer: 'slower', base: 'slow' },
+        { sentence: 'A giraffe is ______ than a dog.', answer: 'taller', base: 'tall' },
+      ] })
+    })
+    const rows = await generateWorksheet({
+      level: 'A1', description: 'Compare animals', questions: [], solve: true,
+      sections: ['gap'], sectionCount: 3, generate,
+    })
+    expect(generate).toHaveBeenCalledTimes(2)
+    expect(rows.map(row => row.verification)).toEqual(['checked', 'checked', 'checked'])
+    expect(rows.some(row => row.example)).toBe(false)
+  })
+
   it('keeps a fact near character 3900 and drops text past the accepted 4000', () => {
     const token = 'LATEFACT3900'
     const source = `${'a'.repeat(3900)}${token}`
@@ -297,6 +332,28 @@ describe('worksheet generation', () => {
     }
     return JSON.stringify({ sentences: [{ answer: 'The bus is faster than the bike.' }] })
   }
+
+  it.each(['choice', 'gap', 'circle', 'unjumble', 'write', 'rewrite', 'long'] as const)(
+    'appends a %s exercise using the teacher brief, without pre-accepting it',
+    async section => {
+      const items = await writeWorksheetSection({
+        section, level: 'A1', title: 'Our class', grammar: ['comparatives'], source: sourceText,
+        count: 1, description: 'Keep it short.', existingLines: ['Old question.'], usedSectionIds: [], solve: false,
+      }, draft => assessLessonQuestions({
+        ...draft, target: 'worksheet', questions: [], sections: [draft.section], sectionCount: draft.count,
+        generate: async prompt => {
+          expect(prompt).toContain('Keep it short.')
+          expect(prompt).toContain('Old question.')
+          expect(prompt).toContain(token)
+          return payload(section, prompt).replace('"pic-9"', 'null')
+        },
+      }))
+      expect(items).toHaveLength(1)
+      expect(items[0].accepted).toBeUndefined()
+      expect(items[0].answer).toBeTruthy()
+      expect(items[0].example).toBeUndefined()
+    }
+  )
 
   it('uses the named section for one replacement, including the full pasted source', async () => {
     const cases: Array<{ section: WorksheetSectionId; level: 'A1' | 'B1'; activity: string; task?: string }> = [

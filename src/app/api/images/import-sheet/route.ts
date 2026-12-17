@@ -63,10 +63,17 @@ export async function POST(request: Request) {
     const ids = panels.map((_, index) => `curated_${key}_${index + 1}`);
     const findSaved = () => prisma.storedImage.findMany({
       where: { id: { in: ids } },
-      select: { blobUrl: true },
+      select: { id: true, blobUrl: true, searchTerm: true, tags: true },
+      orderBy: { id: 'asc' },
     });
-    if ((await findSaved()).length === PANELS_PER_SHEET) {
-      return NextResponse.json({ savedCount: PANELS_PER_SHEET });
+    const savedResponse = (images: Awaited<ReturnType<typeof findSaved>>, status = 200) =>
+      NextResponse.json({
+        savedCount: images.length,
+        images: images.map(({ id, blobUrl, searchTerm, tags }) => ({ id, blobUrl, searchTerm, tags })),
+      }, { status });
+    const existing = await findSaved();
+    if (existing.length === PANELS_PER_SHEET) {
+      return savedResponse(existing);
     }
 
     const attempt = randomUUID();
@@ -104,13 +111,13 @@ export async function POST(request: Request) {
         const referencedUrls = new Set(saved.map(row => row.blobUrl));
         await cleanUpUploads(urls.filter(url => !referencedUrls.has(url)));
         if (saved.length === PANELS_PER_SHEET) {
-          return NextResponse.json({ savedCount: PANELS_PER_SHEET });
+          return savedResponse(saved);
         }
       }
       throw error;
     }
 
-    return NextResponse.json({ savedCount: PANELS_PER_SHEET }, { status: 201 });
+    return savedResponse(rows, 201);
   } catch (error) {
     console.error('Could not save generated sheet:', error);
     return NextResponse.json({ error: 'Could not save the sheet to the image library. Try saving again.' }, { status: 500 });

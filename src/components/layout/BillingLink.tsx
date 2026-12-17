@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { useAuth } from '@clerk/nextjs'
 
-export default function BillingLink() {
+export default function BillingLink({ className }: { className?: string }) {
   const { userId } = useAuth()
   const pathname = usePathname()
   const [label, setLabel] = useState('Billing')
@@ -33,5 +33,13 @@ export default function BillingLink() {
       window.removeEventListener('playtoz:billing', refresh)
     }
   }, [userId, pathname])
-  return <Link href="/billing" title="Credits and billing" className="grandstander rounded-full bg-sky-100 px-3 py-1 text-sky-900">{label}</Link>
+  return (
+    <Link
+      href="/billing"
+      title="Credits and billing"
+      className={className ?? 'grandstander rounded-full bg-sky-100 px-3 py-1 text-sky-900'}
+    >
+      {label}
+    </Link>
+  )
 }

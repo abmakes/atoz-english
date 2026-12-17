@@ -1,17 +1,13 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Tabs, TabsContent } from '@/components/ui/tabs'
 import QuizList from '@/components/management_ui/QuizList'
 import ProfileQuizListSkeleton from '@/components/management_ui/ProfileQuizListSkeleton'
 import type { Quiz } from '@/types'
 import { getQuizStatistics } from '@/lib/quiz-statistics'
-import { useIsClerkActive } from '@/components/auth/ClerkActiveProvider'
-import { useUser } from '@clerk/nextjs'
 import {
   emptyProfileQuizLists,
   type ProfileQuizLists,
@@ -26,40 +22,123 @@ import { FileEdit, Heart, Trash2 } from 'lucide-react'
 import AssignmentsPanel from '@/components/management_ui/AssignmentsPanel'
 import TeacherDashboardActions from '@/components/management_ui/TeacherDashboardActions'
 import DashboardTabs from '@/components/management_ui/DashboardTabs'
+import { WorkspaceTitle } from '@/components/workspace'
+import DashboardContinue from '@/components/management_ui/DashboardContinue'
+import {
+  dashboardHref,
+  dashboardViewFromTab,
+  quizDraftHref,
+  type ContinueDraft,
+  type DashboardView,
+} from '@/components/management_ui/dashboard-home'
 
-type InitialTab = 'create' | 'published' | 'assignments'
+const titles: Record<DashboardView, string> = {
+  home: 'Teacher dashboard',
+  published: 'Published quizzes',
+  drafts: 'Drafts',
+  liked: 'Liked quizzes',
+  favorites: 'Favorites',
+  assignments: 'Assignments',
+}
 
-/**
- * Profile shell — Published, Drafts, Liked, Favorites.
- * Quiz cards arrive with the page. Drafts stay on this device.
- */
+const primaryLink =
+  'inline-flex h-10 items-center rounded-lg bg-[#114257] px-4 text-sm font-semibold text-white hover:bg-[#0c3344] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#49C8FF]'
+const quietLink =
+  'inline-flex h-10 items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-[#114257] hover:border-[#49C8FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#49C8FF]'
+
+function EmptyState({ title, body, action }: { title: string; body?: string; action?: ReactNode }) {
+  return (
+    <div className="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-10 text-center">
+      <p className="text-base font-medium text-slate-900">{title}</p>
+      {body && <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">{body}</p>}
+      {action && <div className="mt-4">{action}</div>}
+    </div>
+  )
+}
+
 function ProfileShell({
-  displayName,
-  imageUrl,
   initialLists,
   ready,
   initialTab,
+  worksheetsEnabled,
 }: {
-  displayName: string
-  imageUrl?: string
   initialLists: ProfileQuizLists
   ready: boolean
-  initialTab: InitialTab
+  initialTab: DashboardView
+  worksheetsEnabled: boolean
 }) {
   const router = useRouter()
+  const [view, setView] = useState<DashboardView>(initialTab)
   const [owned, setOwned] = useState<Quiz[]>(initialLists.owned)
   const [favorites, setFavorites] = useState<Quiz[]>(initialLists.favorites)
   const [liked, setLiked] = useState<Quiz[]>(initialLists.liked)
   const [drafts, setDrafts] = useState<QuizDraftSnapshot[]>([])
   const [loadingRemote, setLoadingRemote] = useState(!ready)
+  const [sheets, setSheets] = useState<unknown>([])
+  const [worksheetStatus, setWorksheetStatus] = useState<'loading' | 'ready' | 'error'>(worksheetsEnabled ? 'loading' : 'ready')
 
   const refreshDrafts = useCallback(() => {
     setDrafts(listQuizDrafts().filter(draftHasContent))
   }, [])
 
+  const openView = useCallback((next: DashboardView) => {
+    const href = dashboardHref(next)
+    const current = new URL(window.location.href)
+    const target = new URL(href, window.location.origin)
+    if (current.pathname !== target.pathname || current.search !== target.search) {
+      window.history.pushState(null, '', href)
+    }
+    setView(next)
+  }, [])
+
   useEffect(() => {
     refreshDrafts()
   }, [refreshDrafts])
+
+  useEffect(() => {
+    const read = () => dashboardViewFromTab(new URLSearchParams(window.location.search).get('tab'))
+    setView((current) => {
+      const next = read()
+      return next === current ? current : next
+    })
+    const onPop = () => setView(read())
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [initialTab])
+
+  useEffect(() => {
+    if (!worksheetsEnabled) {
+      setSheets([])
+      setWorksheetStatus('ready')
+      return
+    }
+    const controller = new AbortController()
+    void (async () => {
+      try {
+        const response = await fetch('/api/tools/worksheets', {
+          signal: controller.signal,
+          cache: 'no-store',
+        })
+        if (response.status === 401 || response.status === 403) {
+          if (!controller.signal.aborted) {
+            setSheets([])
+            setWorksheetStatus('ready')
+          }
+          return
+        }
+        if (!response.ok) throw new Error('Could not load worksheets.')
+        const body = await response.json() as { sheets?: unknown }
+        if (controller.signal.aborted) return
+        setSheets(Array.isArray(body.sheets) ? body.sheets : [])
+        setWorksheetStatus('ready')
+      } catch (error) {
+        if (controller.signal.aborted) return
+        console.error('Failed to load recent worksheets:', error)
+        setWorksheetStatus('error')
+      }
+    })()
+    return () => controller.abort()
+  }, [worksheetsEnabled])
 
   useEffect(() => {
     if (ready) {
@@ -100,12 +179,20 @@ function ProfileShell({
     [owned]
   )
 
+  const continueDrafts = useMemo<ContinueDraft[]>(
+    () => drafts.map((draft) => ({
+      id: draft.id,
+      mode: draft.mode,
+      quizId: draft.quizId,
+      updatedAt: draft.updatedAt,
+      title: draft.quizSetup.title,
+      questionCount: draft.questions.length,
+    })),
+    [drafts]
+  )
+
   const resumeDraft = (draft: QuizDraftSnapshot) => {
-    if (draft.mode === 'edit' && draft.quizId) {
-      router.push(`/quizzes/${draft.quizId}/edit`)
-      return
-    }
-    router.push(`/create?draft=${encodeURIComponent(draft.id)}`)
+    router.push(quizDraftHref(draft))
   }
 
   const removeDraft = (id: string) => {
@@ -114,51 +201,47 @@ function ProfileShell({
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-2 pb-12 pt-6 sm:px-6">
-      <header className="mb-7 flex items-start gap-4 sm:items-center">
-        <div className="relative h-12 w-12 rounded-full overflow-hidden border-2 border-[#1E5167] bg-white shrink-0 sm:h-16 sm:w-16">
-          {imageUrl ? (
-            <Image src={imageUrl} alt="" fill className="object-cover" unoptimized />
-          ) : (
-            <div className="h-full w-full flex items-center justify-center text-2xl font-bold grandstander text-[#114257]">
-              {displayName.charAt(0).toUpperCase()}
-            </div>
+    <div className="text-[#114257]">
+      <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <WorkspaceTitle lede={view === 'home' ? 'Start a new activity or continue where you left off.' : undefined}>
+            {titles[view]}
+          </WorkspaceTitle>
+          {view === 'published' && !loadingRemote && (
+            <p className="inline-flex items-center gap-1.5 text-sm text-slate-600">
+              <Heart size={15} className="text-rose-600" aria-hidden="true" />
+              {totalLikesReceived} likes received
+            </p>
           )}
-        </div>
-        <div className="flex-1 min-w-0">
-          <h1 className="grandstander text-3xl font-bold text-[#114257] sm:text-4xl">Teacher dashboard</h1>
-          <p className="mt-1 truncate text-sm font-semibold text-slate-700">{displayName}</p>
-        </div>
-      </header>
+        </header>
 
-      <Tabs key={initialTab} defaultValue={initialTab} className="w-full">
-        <DashboardTabs counts={{
-          published: loadingRemote ? undefined : owned.length,
-          drafts: drafts.length,
-          liked: loadingRemote ? undefined : liked.length,
-          favorites: loadingRemote ? undefined : favorites.length,
-        }} />
+        <DashboardTabs
+          active={view}
+          onSelect={openView}
+          counts={{
+            published: loadingRemote ? undefined : owned.length,
+            drafts: drafts.length,
+            liked: loadingRemote ? undefined : liked.length,
+            favorites: loadingRemote ? undefined : favorites.length,
+          }}
+        />
 
-        <TabsContent value="create">
-          <TeacherDashboardActions />
-        </TabsContent>
-
-        <TabsContent value="assignments">
-          <h2 className="grandstander mb-3 text-2xl font-bold text-[#114257]">Assignments</h2>
-          <AssignmentsPanel />
-        </TabsContent>
-
-        <TabsContent value="published">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="grandstander text-2xl font-bold text-[#114257]">Published quizzes</h2>
-            {!loadingRemote && (
-              <p className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-700">
-                <Heart size={15} className="text-rose-600" aria-hidden="true" />
-                {totalLikesReceived} likes received
-              </p>
-            )}
+        {view === 'home' && (
+          <div className="grid items-start gap-4 lg:grid-cols-2">
+            <TeacherDashboardActions />
+            <DashboardContinue
+              drafts={continueDrafts}
+              sheets={sheets}
+              status={worksheetStatus}
+              onOpenDrafts={() => openView('drafts')}
+            />
           </div>
-          {loadingRemote ? (
+        )}
+
+        {view === 'assignments' && <AssignmentsPanel />}
+
+        {view === 'published' && (
+          loadingRemote ? (
             <ProfileQuizListSkeleton count={4} />
           ) : owned.length > 0 ? (
             <QuizList
@@ -171,95 +254,75 @@ function ProfileShell({
               }}
             />
           ) : (
-            <div className="text-center py-10 border-2 border-dashed border-[#1E5167] rounded-2xl">
-              <p className="text-xl text-gray-500 mb-4 grandstander">
-                You haven&apos;t published any quizzes yet.
-              </p>
-              <Link href="/create" passHref>
-                <Button size="lg" className="grandstander">
-                  Create Your First Quiz
-                </Button>
-              </Link>
-            </div>
-          )}
-        </TabsContent>
+            <EmptyState
+              title="You haven't published any quizzes yet."
+              action={<Link href="/create" className={primaryLink}>Create Your First Quiz</Link>}
+            />
+          )
+        )}
 
-        <TabsContent value="drafts">
-          <h2 className="grandstander mb-3 text-2xl font-bold text-[#114257]">Drafts</h2>
-          {drafts.length > 0 ? (
-            <div className="grid gap-4">
-              {drafts.map((draft) => (
-                <div
-                  key={draft.id}
-                  className="bg-white border-2 border-[#1E5167] shadow-[4px_4px_0px_0px_#1E5167] rounded-xl p-4 flex flex-col gap-3"
-                >
-                  <div className="flex gap-3">
-                    <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg border border-[#1E5167] bg-slate-100">
-                      <Image
-                        src={draft.quizSetup.coverImageUrl || '/images/placeholder.webp'}
-                        alt=""
-                        fill
-                        className="object-cover"
-                        unoptimized
-                      />
+        {view === 'drafts' && (
+          drafts.length > 0 ? (
+            <div className="grid gap-3">
+              {drafts.map((draft) => {
+                const title = draft.quizSetup.title?.trim() || 'Untitled draft'
+                return (
+                  <article key={draft.id} className="rounded-xl border border-slate-200 bg-white p-4">
+                    <div className="flex gap-3">
+                      <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
+                        <Image
+                          src={draft.quizSetup.coverImageUrl || '/images/placeholder.webp'}
+                          alt=""
+                          fill
+                          className="object-cover"
+                          unoptimized
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h2 className="truncate text-base font-semibold text-slate-900">{title}</h2>
+                        <p className="mt-1 line-clamp-2 text-sm text-slate-600">
+                          {draft.quizSetup.description?.trim() || 'No description yet'}
+                        </p>
+                        <p className="mt-2 text-xs text-slate-600">
+                          {draft.questions.length} question{draft.questions.length === 1 ? '' : 's'} · Step: {draft.creationStep} · Saved{' '}
+                          {new Date(draft.updatedAt).toLocaleString()}
+                        </p>
+                        <p className="mt-1 text-xs text-amber-800">Stored on this device only (not synced to the cloud yet).</p>
+                      </div>
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="font-semibold grandstander text-[#114257] truncate">
-                        {draft.quizSetup.title?.trim() || 'Untitled draft'}
-                      </h3>
-                      <p className="text-xs text-muted-foreground line-clamp-2 inclusive-sans mt-1">
-                        {draft.quizSetup.description?.trim() || 'No description yet'}
-                      </p>
-                      <p className="text-xs text-[#114257] mt-2 font-semibold">
-                        {draft.questions.length} question{draft.questions.length === 1 ? '' : 's'} ·{' '}
-                        Step: {draft.creationStep} · Saved{' '}
-                        {new Date(draft.updatedAt).toLocaleString()}
-                      </p>
-                      <p className="text-[11px] text-amber-700 mt-1">
-                        Stored on this device only (not synced to the cloud yet).
-                      </p>
+                    <div className="mt-3 flex justify-end gap-4">
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1 text-sm font-semibold text-[#114257]"
+                        onClick={() => resumeDraft(draft)}
+                      >
+                        <FileEdit className="h-4 w-4" aria-hidden="true" />
+                        Resume
+                      </button>
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1 text-sm font-semibold text-rose-700"
+                        onClick={() => removeDraft(draft.id)}
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        Delete
+                      </button>
                     </div>
-                  </div>
-                  <div className="flex justify-end gap-3">
-                    <button
-                      type="button"
-                      className="text-sm grandstander flex items-center gap-1 font-semibold text-blue-700"
-                      onClick={() => resumeDraft(draft)}
-                    >
-                      <FileEdit className="h-4 w-4" />
-                      Resume
-                    </button>
-                    <button
-                      type="button"
-                      className="text-sm grandstander flex items-center gap-1 font-semibold text-red-700"
-                      onClick={() => removeDraft(draft.id)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
+                  </article>
+                )
+              })}
             </div>
           ) : (
-            <div className="text-center py-10 border-2 border-dashed border-[#1E5167] rounded-2xl">
-              <p className="text-xl text-gray-500 mb-2 grandstander">No drafts on this device.</p>
-              <p className="text-sm text-muted-foreground mb-4 inclusive-sans px-4">
-                Start creating a quiz — progress autosaves here so a failed publish won&apos;t wipe
-                your work.
-              </p>
-              <Link href="/create" passHref>
-                <Button size="lg" className="grandstander">
-                  Start a quiz
-                </Button>
-              </Link>
-            </div>
-          )}
-        </TabsContent>
+            <EmptyState
+              title="No drafts on this device."
+              body="Start creating a quiz — progress autosaves here so a failed publish won't wipe your work."
+              action={<Link href="/create" className={primaryLink}>Start a quiz</Link>}
+            />
+          )
+        )}
 
-        <TabsContent value="liked">
-          <h2 className="grandstander mb-3 text-2xl font-bold text-[#114257]">Liked quizzes</h2>
-          {loadingRemote ? (
+        {view === 'liked' && (
+          loadingRemote ? (
             <ProfileQuizListSkeleton count={4} />
           ) : liked.length > 0 ? (
             <QuizList
@@ -268,20 +331,15 @@ function ProfileShell({
               onUnlike={(id) => setLiked((prev) => prev.filter((quiz) => quiz.id !== id))}
             />
           ) : (
-            <div className="text-center py-10 border-2 border-dashed border-[#1E5167] rounded-2xl">
-              <p className="text-xl text-gray-500 mb-4 grandstander">No liked quizzes yet.</p>
-              <Link href="/games" passHref>
-                <Button size="lg" variant="outline" className="grandstander border-2 border-[#1E5167]">
-                  Browse Games
-                </Button>
-              </Link>
-            </div>
-          )}
-        </TabsContent>
+            <EmptyState
+              title="No liked quizzes yet."
+              action={<Link href="/games" className={quietLink}>Browse Games</Link>}
+            />
+          )
+        )}
 
-        <TabsContent value="favorites">
-          <h2 className="grandstander mb-3 text-2xl font-bold text-[#114257]">Favorites</h2>
-          {loadingRemote ? (
+        {view === 'favorites' && (
+          loadingRemote ? (
             <ProfileQuizListSkeleton count={4} />
           ) : favorites.length > 0 ? (
             <QuizList
@@ -290,47 +348,15 @@ function ProfileShell({
               onUnfavorite={(id) => setFavorites((prev) => prev.filter((quiz) => quiz.id !== id))}
             />
           ) : (
-            <div className="text-center py-10 border-2 border-dashed border-[#1E5167] rounded-2xl">
-              <p className="text-xl text-gray-500 mb-4 grandstander">No favorites yet.</p>
-              <p className="text-sm text-muted-foreground mb-4">
-                Browse the catalog and tap the bookmark icon to save quizzes here.
-              </p>
-              <Link href="/games" passHref>
-                <Button size="lg" variant="outline" className="grandstander border-2 border-[#1E5167]">
-                  Browse Games
-                </Button>
-              </Link>
-            </div>
-          )}
-        </TabsContent>
-      </Tabs>
+            <EmptyState
+              title="No favorites yet."
+              body="Browse the catalog and tap the bookmark icon to save quizzes here."
+              action={<Link href="/games" className={quietLink}>Browse Games</Link>}
+            />
+          )
+        )}
+      </div>
     </div>
-  )
-}
-
-function ProfileWithClerk({
-  initialLists,
-  ready,
-  initialTab,
-}: {
-  initialLists: ProfileQuizLists
-  ready: boolean
-  initialTab: InitialTab
-}) {
-  const { user } = useUser()
-  const displayName =
-    user?.fullName ||
-    user?.username ||
-    user?.primaryEmailAddress?.emailAddress ||
-    'Your profile'
-  return (
-    <ProfileShell
-      displayName={displayName}
-      imageUrl={user?.imageUrl}
-      initialLists={initialLists}
-      ready={ready}
-      initialTab={initialTab}
-    />
   )
 }
 
@@ -338,16 +364,19 @@ export default function ProfilePage({
   initialLists,
   ready,
   initialTab,
+  worksheetsEnabled,
 }: {
   initialLists: ProfileQuizLists
   ready: boolean
-  initialTab: InitialTab
+  initialTab: DashboardView
+  worksheetsEnabled: boolean
 }) {
-  const clerkActive = useIsClerkActive()
-
-  if (clerkActive) {
-    return <ProfileWithClerk initialLists={initialLists} ready={ready} initialTab={initialTab} />
-  }
-
-  return <ProfileShell displayName="Your profile" initialLists={initialLists} ready={ready} initialTab={initialTab} />
+  return (
+    <ProfileShell
+      initialLists={initialLists}
+      ready={ready}
+      initialTab={initialTab}
+      worksheetsEnabled={worksheetsEnabled}
+    />
+  )
 }
